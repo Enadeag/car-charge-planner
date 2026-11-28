@@ -849,11 +849,13 @@ class TripPlanningTest {
         assertThat(advice.day()).isEqualTo(FRI);
         assertThat(advice.endLevelPct()).isCloseTo(-88, CLOSE);
         assertThat(advice.deficitPct()).isCloseTo(118, CLOSE);
-        // the battery takes the 80 % (88.9 kWh) its 20 % start leaves, before the trip's grid charge from 15:45 there
-        // is no room for it, and a full battery still runs out 8 points short
-        assertThat(advice.energyKwh()).isCloseTo(80 / 0.9, CLOSE);
-        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
-        assertThat(advice.window()).isEmpty();
+        // the battery takes the 80 % (88.9 kWh) its 20 % start leaves, but before the trip's grid charge from 15:45
+        // there is time for 8.75 hours at 32 A: 64.4 kWh (57.96 %)
+        assertThat(advice.energyKwh()).isCloseTo(64.4, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-30.04, CLOSE);
+        var window = advice.window().orElseThrow();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(FRI, 7), at(FRI, 15, 45));
+        assertThat(advice.chargeLimitPct()).contains(new Percent(78));
     }
 
     @ParameterizedTest
@@ -1082,5 +1084,26 @@ class TripPlanningTest {
     @CsvSource({"99.01", "100"})
     void aDayWhoseDrivingRunsTheCarOutWithLessThanAPointOfRoomGetsNoGridAdvice(double startPct) {
         assertThat(plan(system(600), dark(3), startPct, at(FRI, 0)).gridAdvice()).isEmpty();
+    }
+
+    @Test
+    void aRunOutDayLeavesItsOwnSunTheRoomItNeeds() {
+        // three phases; Friday starts at 50 % and the sun from 11:00 to 16:25 brings it to 80 % (its window counts
+        // 30.27 %, 33.6 kWh), after which 108 % of driving leave it 28 points short. The morning's 50 % would leave
+        // that sun no room; besides it the battery takes 19.73 % (21.9 kWh), and ends 8.27 points short. Before the
+        // sun and after it the window takes as much from the grid, so the earliest start, at the lowest current, wins
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.THREE);
+        var sun = Map.of(11, 8.0, 12, 8.0, 13, 8.0, 14, 8.0, 15, 8.0, 16, 8.0);
+        var advice = plan(system, days(List.of(Map.of(), sun, Map.of())), 50, at(FRI, 0)).gridAdvice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.endLevelPct()).isCloseTo(-28, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(19.72625 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8.27375, CLOSE);
+        var window = advice.window().orElseThrow();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(FRI, 7), at(FRI, 11));
+        assertThat(window.amps()).isEqualTo(8);
+        assertThat(window.energyKwh()).isCloseTo(advice.energyKwh(), CLOSE);
+        assertThat(advice.chargeLimitPct()).contains(new Percent(70));
     }
 }

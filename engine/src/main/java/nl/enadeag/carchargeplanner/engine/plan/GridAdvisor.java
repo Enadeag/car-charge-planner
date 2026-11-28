@@ -10,7 +10,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -185,9 +187,9 @@ public final class GridAdvisor {
     /**
      * The charge and its best window on the last of the days that has room for it. A window does not cross midnight.
      * A day the car runs out on needs its charge before its driving, so there the charge is at most the room up to a
-     * full battery at the window's start: the largest such charge that has a window, and a charge smaller than the
-     * noise is none. Without a window the charge is the largest of the last day with room; empty when the car runs out
-     * and no day has room.
+     * full battery at the window's start, the sun still to come that day kept out: the largest such charge that has
+     * a window, and a charge smaller than the noise is none. Without a window the charge is the largest of the last
+     * day with room; empty when the car runs out and no day has room.
      */
     private Optional<Charge> latestPlacement(List<DayPlan> days, List<TripAdvice> trips, double deficitPct,
             boolean runsOut, List<ForecastStep> forecast, Instant notBefore, List<BlockedTime> tripGrid) {
@@ -200,40 +202,81 @@ public final class GridAdvisor {
             unavailable.addAll(tripGrid);
             day.windows().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
             var quarters = placements.quarterHours(day.date(), day.date(), forecast, unavailable);
-            var charges = runsOut ? chargesWithRoom(days, trips, quarters, deficitPct, notBefore) : List.of(deficitPct);
+            var rooms = runsOut ? roomsFrom(day, trips, quarters, notBefore) : Map.<Instant, Double>of();
+            var charges = runsOut ? chargesWithRoom(quarters, rooms, deficitPct) : List.of(deficitPct);
             for (double chargePct : charges) {
                 var window = bestPlacement(quarters, energyKwh(chargePct), notBefore,
-                        candidate -> !runsOut || roomPct(days, trips, candidate.start()) >= chargePct);
+                        candidate -> !runsOut || rooms.get(candidate.start()) >= chargePct);
                 if (window.isPresent()) {
                     return Optional.of(new Charge(chargePct, window));
                 }
             }
-            if (withoutWindow == null && !charges.isEmpty()) {
-                withoutWindow = new Charge(charges.get(0), Optional.empty());
+            if (withoutWindow == null) {
+                withoutWindow = (runsOut ? largestRoom(rooms, deficitPct) : Optional.of(deficitPct))
+                        .map(chargePct -> new Charge(chargePct, Optional.empty()))
+                        .orElse(null);
             }
         }
         return Optional.ofNullable(withoutWindow);
     }
 
     /**
-     * The charges a window can bring on a day the car runs out on, largest first: the deficit, or the room up to a full
-     * battery at a moment a window can start when that is less, and not less than the noise.
+     * The room up to a full battery at each quarter's start from {@code notBefore} on: 100 less the level there and
+     * less the solar charging the plan still puts in that day, so a grid charge takes no room the plan's own sun
+     * needs.
      */
-    private List<Double> chargesWithRoom(List<DayPlan> days, List<TripAdvice> trips,
-            List<GridPlacements.QuarterHour> quarters, double deficitPct, Instant notBefore) {
-        return quarters.stream()
-                .map(GridPlacements.QuarterHour::start)
-                .filter(start -> !start.isBefore(notBefore))
-                .map(start -> Math.min(deficitPct, roomPct(days, trips, start)))
+    private Map<Instant, Double> roomsFrom(DayPlan day, List<TripAdvice> trips,
+            List<GridPlacements.QuarterHour> quarters, Instant notBefore) {
+        var rooms = new HashMap<Instant, Double>();
+        for (var quarter : quarters) {
+            if (!quarter.start().isBefore(notBefore)) {
+                rooms.put(quarter.start(), 100 - levelAtPct(List.of(day), trips, quarter.start())
+                        - solarAheadPct(day, quarter.start()));
+            }
+        }
+        return rooms;
+    }
+
+    /** The solar charging of a day from a moment on, also after a trip's return, so the room is never too large. */
+    private double solarAheadPct(DayPlan day, Instant moment) {
+        return day.windows().stream()
+                .filter(solar -> solar.end().isAfter(moment))
+                .mapToDouble(solar -> percentOf(solar.solarKwh()))
+                .sum();
+    }
+
+    /**
+     * The charges a window can bring on a day the car runs out on, largest first: for each start in the charging
+     * hours, the deficit, or less when the room there or what the charger delivers at its highest current in the free
+     * time from there is less, and not less than the noise.
+     */
+    private List<Double> chargesWithRoom(List<GridPlacements.QuarterHour> quarters, Map<Instant, Double> rooms,
+            double deficitPct) {
+        var maxKwhPerQuarter = Charging.powerKw(system.charger().maxAmps(), system.charger()) / 4;
+        var charges = new ArrayList<Double>();
+        int free = 0;
+        for (int i = quarters.size() - 1; i >= 0; i--) {
+            var quarter = quarters.get(i);
+            free = quarter.free() ? free + 1 : 0;
+            var roomPct = rooms.get(quarter.start());
+            // a start that is not free gets 0, which the noise floor drops
+            if (roomPct != null && preferences.chargingHours().allowStart(quarter.start(), zone)) {
+                charges.add(Math.min(Math.min(deficitPct, roomPct), percentOf(free * maxKwhPerQuarter)));
+            }
+        }
+        return charges.stream()
                 .filter(chargePct -> chargePct >= MIN_DEFICIT_PCT)
                 .distinct()
                 .sorted(Comparator.reverseOrder())
                 .toList();
     }
 
-    /** The percentage points a charge from a moment can add before the battery is full. */
-    private double roomPct(List<DayPlan> days, List<TripAdvice> trips, Instant moment) {
-        return 100 - levelAtPct(days, trips, moment);
+    /** The largest charge the room up to a full battery allows from {@code notBefore} on, when not below the noise. */
+    private static Optional<Double> largestRoom(Map<Instant, Double> rooms, double deficitPct) {
+        return rooms.values().stream()
+                .map(roomPct -> Math.min(deficitPct, roomPct))
+                .filter(chargePct -> chargePct >= MIN_DEFICIT_PCT)
+                .max(Comparator.naturalOrder());
     }
 
     /**
