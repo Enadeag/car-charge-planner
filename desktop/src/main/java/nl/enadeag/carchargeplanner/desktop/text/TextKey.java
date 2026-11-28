@@ -184,6 +184,26 @@ public enum TextKey {
     TRIP_ADVICE_AT,
     /** The evening of today, in a sentence. */
     TRIP_ADVICE_TONIGHT,
+    /**
+     * Why a trip leaves short, it needs more than a full battery: {0} the minimum charge level in %, {1} the level the
+     * trip needs in %, above 100, {2} a full battery in %.
+     */
+    TRIP_ADVICE_BEYOND_BATTERY,
+    /**
+     * Why a trip leaves short, the daily distance alone takes more than the battery holds above the minimum charge
+     * level: {0} the minimum charge level in %.
+     */
+    TRIP_ADVICE_DAILY_BEYOND_BATTERY,
+    /**
+     * Why a trip leaves short, the driving between its grid charge and its departure: {0} the battery level at the
+     * departure in %, {1} the level the trip needs in %.
+     */
+    TRIP_ADVICE_DRIVING_AFTER_CHARGE,
+    /**
+     * Why a trip leaves short, the trip before it uses the charge: {0} the battery level at the departure in %, {1} the
+     * level the trip needs in %.
+     */
+    TRIP_ADVICE_TRIP_BEFORE,
     /** A trip the battery cannot hold: {0} the distance it lacks, rounded up, {1} its unit. */
     TRIP_ADVICE_SHORT,
     /** The battery level a trip's advice starts from, while it is assumed: {0} the level in %. */

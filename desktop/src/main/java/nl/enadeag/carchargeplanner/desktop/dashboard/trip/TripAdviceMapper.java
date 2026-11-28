@@ -3,6 +3,7 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
+import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay;
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardView;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName;
@@ -11,6 +12,7 @@ import nl.enadeag.carchargeplanner.engine.dashboard.StartLevel;
 import nl.enadeag.carchargeplanner.engine.dashboard.TripAdviceView;
 import nl.enadeag.carchargeplanner.engine.dashboard.TripGridStart;
 import nl.enadeag.carchargeplanner.engine.dashboard.TripPlan;
+import nl.enadeag.carchargeplanner.engine.dashboard.TripShortfall;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +20,8 @@ import java.util.stream.Collectors;
 
 /**
  * The engine's advice for each trip in words: the trip, how far to charge, the solar windows and the grid charge it
- * takes, when to start the grid charge and with what charge limit, and the battery level it starts from. The level on
+ * takes, when to start the grid charge and with what charge limit, why and how far the battery falls short, and the
+ * battery level it starts from. The level on
  * solar power alone is left out: the engine gives it at the departure, after the driving in between, so it would read
  * as less than the solar windows bring.
  */
@@ -83,7 +86,10 @@ public final class TripAdviceMapper {
         return names == DayNames.RELATIVE ? messages.inSentence(day) : messages.weekday(day.date());
     }
 
-    /** What to charge, when to start the grid charge and what to set for it, and how far the battery falls short. */
+    /**
+     * What to charge, when to start the grid charge and what to set for it, and why and how far the battery falls
+     * short.
+     */
     private String plan(TripAdviceView advice, DayNames names) {
         var sentences = new ArrayList<String>();
         switch (advice.plan()) {
@@ -105,9 +111,25 @@ public final class TripAdviceMapper {
             case TripPlan.Leaves leaves -> sentences.add(messages.text(TextKey.TRIP_ADVICE_LEAVES,
                     messages.whole(leaves.departureLevelPct().value())));
         }
+        advice.shortfall().ifPresent(shortfall -> sentences.add(why(shortfall)));
         advice.shortKm().ifPresent(km -> sentences.add(messages.text(TextKey.TRIP_ADVICE_SHORT,
                 messages.whole(Math.ceil(units.distance(km))), units.distanceUnit())));
         return String.join(" ", sentences);
+    }
+
+    /** Why the battery leaves short, with the levels that say it. */
+    private String why(TripShortfall shortfall) {
+        var departure = messages.whole(shortfall.departureLevelPct().value());
+        var required = messages.whole(shortfall.requiredPct());
+        var minimum = messages.whole(shortfall.minimumPct().value());
+        return switch (shortfall.reason()) {
+            case BEYOND_A_FULL_BATTERY -> messages.text(TextKey.TRIP_ADVICE_BEYOND_BATTERY, minimum, required,
+                    messages.whole(Percent.MAX));
+            case DAILY_DISTANCE_BEYOND_THE_BATTERY -> messages.text(TextKey.TRIP_ADVICE_DAILY_BEYOND_BATTERY, minimum);
+            case DRIVING_AFTER_THE_CHARGE -> messages.text(TextKey.TRIP_ADVICE_DRIVING_AFTER_CHARGE, departure,
+                    required);
+            case TRIP_BEFORE_USES_THE_CHARGE -> messages.text(TextKey.TRIP_ADVICE_TRIP_BEFORE, departure, required);
+        };
     }
 
     /** When to start the grid charge, and what to set for it. */
