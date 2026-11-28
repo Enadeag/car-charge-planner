@@ -88,7 +88,7 @@ class DashboardTest {
 
     @Test
     fun theGridAdviceIsTheEnginesAndWithoutOneThereIsNone() {
-        val advice = GridAdvice(today.plusDays(1), 12.0, 8.0, 7.4, Optional.empty(), Optional.empty())
+        val advice = GridAdvice(today.plusDays(1), 12.0, 8.0, 7.4, 20.0, Optional.empty(), Optional.empty())
         val shown = dashboard(gridAdvice = advice)
 
         assertThat(shown.gridAdvice).isEqualTo(shown.view.gridAdvice().orElseThrow())
@@ -99,7 +99,7 @@ class DashboardTest {
 
     @Test
     fun gridAdviceShowsOnTodaysTabAndNoOther() {
-        val advice = GridAdvice(today.plusDays(1), 12.0, 8.0, 7.4, Optional.empty(), Optional.empty())
+        val advice = GridAdvice(today.plusDays(1), 12.0, 8.0, 7.4, 20.0, Optional.empty(), Optional.empty())
         val shown = dashboard(gridAdvice = advice)
 
         assertThat(shown.days.map { shown.adviceOn(it) }).containsExactly(shown.gridAdvice, null, null)
@@ -136,7 +136,7 @@ class DashboardTest {
             val date = today.plusDays(index)
             if (date == windowOn) listOf(Plans.window(amsterdam, date, 11, 12)) else listOf()
         }
-        val grid = gridDay?.let { GridAdvice(it, 12.0, 8.0, 4.2, Optional.empty(), Optional.empty()) }
+        val grid = gridDay?.let { GridAdvice(it, 12.0, 8.0, 4.2, 20.0, Optional.empty(), Optional.empty()) }
         return Dashboard.of(Plans.planned(madeAt, days, gridAdvice = grid, tripAdvice = advice), listOf(), trips)
     }
 

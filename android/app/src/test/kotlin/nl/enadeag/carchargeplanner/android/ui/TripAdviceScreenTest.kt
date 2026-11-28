@@ -143,7 +143,7 @@ class TripAdviceScreenTest {
     private fun week(freshness: Freshness = Freshness.FRESH, advice: List<TripAdvice> = listOf(asks(), enough())) =
         Plans.planned(today.atTime(9, 0).atZone(lisbon),
             listOf(listOf(Plans.window(lisbon, today, 13, 15)), listOf(), listOf(), listOf()),
-            gridAdvice = GridAdvice(today.plusDays(3), 2.0, 22.0, 6.0, Optional.empty(), Optional.empty()),
+            gridAdvice = GridAdvice(today.plusDays(3), 2.0, 22.0, 6.0, 24.0, Optional.empty(), Optional.empty()),
             source = Plans.source(today.atTime(8, 51).atZone(lisbon).toInstant(), freshness),
             tripAdvice = advice, endPct = { if (it == today.plusDays(1)) 25.0 else null })
 

@@ -59,7 +59,7 @@ class NoticeWordsTest {
     private fun NoticeWords.of(notice: Notice): NoticeText = of(notice, NoticePlan.of(notice).lockScreen)
 
     private fun solar() = Announcement(AnnouncementKind.SOLAR_WINDOW, window, amsterdam, Phases.ONE, Percent(30.0),
-        Optional.empty())
+        Optional.empty(), false)
 
     /** The text with the narrow spaces that some clocks put before AM and PM made plain ones. */
     private fun plain(text: String) = text.replace(' ', ' ').replace(' ', ' ')
@@ -88,7 +88,7 @@ class NoticeWordsTest {
     @Test
     fun aGridChargeOnThreePhasesSaysTheCurrentPerPhaseTheMinimumAndTheChargeLimit() {
         val grid = Announcement(AnnouncementKind.GRID_CHARGE, window, amsterdam, Phases.THREE, Percent(30.0),
-            Optional.of(Percent(80.0)))
+            Optional.of(Percent(80.0)), false)
 
         assertThat(words("en").of(grid)).isEqualTo(NoticeText("Grid charge window 11:15 to 14:30",
             "Set the charge current to 10 A per phase (2.3 kW) in your charger's app. About 7.9 kWh, needed to stay " +
@@ -97,6 +97,19 @@ class NoticeWordsTest {
             "Stel in de app van je laadpaal de laadstroom in op 10 A per fase (2,3 kW). Ongeveer 7,9 kWh, nodig om " +
                 "boven 30% te blijven. Stel de laadlimiet in de auto of de laadpaal in op 80%.",
             "Laadvenster binnenkort"))
+    }
+
+    @Test
+    fun aGridChargeThatFillsTheBatterySaysSoInsteadOfTheMinimum() {
+        val grid = Announcement(AnnouncementKind.GRID_CHARGE, window, amsterdam, Phases.ONE, Percent(30.0),
+            Optional.of(Percent(100.0)), true)
+
+        assertThat(words("en").of(grid).body).isEqualTo("Set the charge current to 10 A (2.3 kW) in your charger's " +
+            "app. About 7.9 kWh, as much as the battery can take. Set the charge limit in the car or the charger to " +
+            "100%.")
+        assertThat(words("nl").of(grid).body).isEqualTo("Stel in de app van je laadpaal de laadstroom in op 10 A " +
+            "(2,3 kW). Ongeveer 7,9 kWh, zoveel als de accu kan hebben. Stel de laadlimiet in de auto of de laadpaal " +
+            "in op 100%.")
     }
 
     @Test
@@ -169,7 +182,7 @@ class NoticeWordsTest {
         val overTheChange = Window(Instant.parse("2026-10-25T00:30:00Z"), Instant.parse("2026-10-25T02:30:00Z"), 6,
             1.4, 2.8, 0.0)
         val notice = Announcement(AnnouncementKind.SOLAR_WINDOW, overTheChange, amsterdam, Phases.ONE, Percent(30.0),
-            Optional.empty())
+            Optional.empty(), false)
 
         assertThat(Duration.between(overTheChange.start(), overTheChange.end())).isEqualTo(Duration.ofHours(2))
         assertThat(words("en").of(notice).title).isEqualTo("Charge window 02:30 to 03:30")

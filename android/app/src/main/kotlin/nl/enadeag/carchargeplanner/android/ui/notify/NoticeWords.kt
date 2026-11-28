@@ -81,9 +81,15 @@ internal class NoticeWords(private val resources: Resources, private val locale:
             AnnouncementKind.SOLAR_WINDOW -> text(R.string.notice_window_title, span) to
                 "$setting ${text(R.string.notice_window_body, energy, words.whole(window.solarSharePct().value()))}"
             AnnouncementKind.GRID_CHARGE -> text(R.string.notice_grid_title, span) to
-                "$setting ${text(R.string.notice_grid_body, energy, words.whole(announcement.minimumPct().value()),
-                    words.whole(announcement.chargeLimitPct().orElseThrow().value()))}"
+                "$setting ${gridBody(announcement, energy, words)}"
         }
+    }
+
+    /** A charge that fills the battery says so instead of the minimum it cannot keep. */
+    private fun gridBody(announcement: Announcement, energy: String, words: DashboardWords): String {
+        val limit = words.whole(announcement.chargeLimitPct().orElseThrow().value())
+        return if (announcement.fillsBattery()) text(R.string.notice_grid_full_body, energy, limit)
+            else text(R.string.notice_grid_body, energy, words.whole(announcement.minimumPct().value()), limit)
     }
 
     private fun chargeStart(start: TripChargeStart, words: DashboardWords): Pair<String, String> {

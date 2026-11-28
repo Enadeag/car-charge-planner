@@ -29,10 +29,10 @@ class NoticePlanTest {
     private val trip = Trip(departure, departure.plus(Duration.ofHours(8)), 240.0, false)
 
     private fun solar() = Announcement(AnnouncementKind.SOLAR_WINDOW, window, zone, Phases.ONE, Percent(30.0),
-        Optional.empty())
+        Optional.empty(), false)
 
     private fun grid() = Announcement(AnnouncementKind.GRID_CHARGE, window, zone, Phases.ONE, Percent(30.0),
-        Optional.of(Percent(80.0)))
+        Optional.of(Percent(80.0)), false)
 
     @Test
     fun aSolarWindowIsTaggedByItsStartInTheChargeWindowsUntilItsEndAndAlertsOnce() {
@@ -93,7 +93,7 @@ class NoticePlanTest {
     @Test
     fun aWindowThatMovedIsANotificationOfItsOwn() {
         val moved = Announcement(AnnouncementKind.SOLAR_WINDOW, Window(start.plusSeconds(900), end, 10, 2.3, 7.0, 0.0),
-            zone, Phases.ONE, Percent(30.0), Optional.empty())
+            zone, Phases.ONE, Percent(30.0), Optional.empty(), false)
 
         assertThat(NoticePlan.of(moved).tag).isNotEqualTo(NoticePlan.of(solar()).tag)
     }

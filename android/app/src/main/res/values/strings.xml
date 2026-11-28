@@ -285,6 +285,13 @@
   <!-- %1$s the day as in a sentence (today, tomorrow, Sunday); %2$s the battery level it ends at; %3$s the minimum
        charge level; both written already -->
   <string name="advice_ends_low">Without it the battery ends %1$s at %2$s%%, below the minimum of %3$s%%.</string>
+  <!-- after advice_runs_empty or advice_ends_low when the battery cannot take what the day needs: %1$s the day as in a
+       sentence (today, tomorrow, Sunday); %2$s the battery level it ends at with the grid charge; %3$s the minimum
+       charge level; both written already -->
+  <string name="advice_still_ends_low">Even with it, the battery ends %1$s at %2$s%%, below the minimum of %3$s%%.</string>
+  <!-- after advice_runs_empty when even a full battery runs empty: %1$s the day as in a sentence (today, tomorrow,
+       Sunday) -->
+  <string name="advice_still_runs_empty">Even with it, the battery runs empty %1$s: that day\'s driving is more than a full battery holds.</string>
 
   <!-- the advice for a trip, on the tab of its departure day and on today's when it asks the owner to act: its
        heading, drawn in the colours of where the charge comes from -->
@@ -666,6 +673,9 @@
   <!-- %1$s the energy in kWh, such as 8.4; %2$s the minimum charge level in whole percent; %3$s the charge limit in
        whole percent -->
   <string name="notice_grid_body">About %1$s kWh, needed to stay above %2$s%%. Set the charge limit in the car or the charger to %3$s%%.</string>
+  <!-- instead of notice_grid_body when the grid charge is as much as the battery can take: %1$s the energy in kWh,
+       such as 55.6; %2$s the charge limit in whole percent -->
+  <string name="notice_grid_full_body">About %1$s kWh, as much as the battery can take. Set the charge limit in the car or the charger to %2$s%%.</string>
   <!-- a trip's grid charge as planned, under notice_grid_title: %1$s the time to start, such as 09:00; %2$s the
        weekday of the departure, as in a sentence, such as Sunday; %3$s its time; %4$s the charge limit in whole
        percent -->

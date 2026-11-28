@@ -216,18 +216,25 @@ internal class DashboardWords(private val resources: Resources, private val loca
     }
 
     /**
-     * @param levels the plan's charge levels, whose minimum the advice's end level is told against
-     * @return such as "Without it the battery ends Sunday at 17%, below the minimum of 30%. Set 16 A (3.7 kW), …"
+     * @param levels the plan's charge levels, whose minimum the advice's end levels are told against
+     * @return such as "Without it the battery ends Sunday at 17%, below the minimum of 30%. Set 16 A (3.7 kW), …",
+     *     with what the charge cannot fix between them when the battery cannot take what the day needs
      */
     fun adviceDetail(advice: GridAdviceView, levels: ChargeLevels): String {
         val minimum = whole(levels.minimumPct().value())
-        val why = if (advice.runsEmpty()) text(R.string.advice_runs_empty, inSentence(advice.day()), minimum)
-            else text(R.string.advice_ends_low, inSentence(advice.day()), whole(advice.endLevelPct()), minimum)
+        val day = inSentence(advice.day())
+        val why = if (advice.runsEmpty()) text(R.string.advice_runs_empty, day, minimum)
+            else text(R.string.advice_ends_low, day, whole(advice.endLevelPct()), minimum)
+        val still = when {
+            !advice.leavesShort() -> null
+            advice.runsEmptyCharged() -> text(R.string.advice_still_runs_empty, day)
+            else -> text(R.string.advice_still_ends_low, day, whole(advice.chargedEndLevelPct()), minimum)
+        }
         val window = advice.window().orElse(null)
         val settings = if (window != null) text(R.string.advice_set, window.window().amps(),
             decimal(window.window().powerKw()), whole(window.chargeLimitPct().value()))
             else text(R.string.advice_no_room)
-        return "$why $settings"
+        return listOfNotNull(why, still, settings).joinToString(" ")
     }
 
     /**
