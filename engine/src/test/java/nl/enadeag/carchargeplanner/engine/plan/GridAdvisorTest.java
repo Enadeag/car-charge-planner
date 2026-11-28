@@ -287,7 +287,8 @@ class GridAdvisorTest {
         // the first day ends about 0.5 points under the minimum
         double soc = PREFERENCES.minimumPct().value() - 0.5 + DAILY_DRIVING_PCT;
         var advised = advise(dull(1), soc, fridayAt(0));
-        assertThat(PREFERENCES.minimumPct().value() - advised.days().get(0).endLevelPct().value()).isCloseTo(0.5, CLOSE);
+        assertThat(PREFERENCES.minimumPct().value() - advised.days().get(0).endLevelPct().value())
+                .isCloseTo(0.5, CLOSE);
         assertThat(advised.advice()).isNull();
     }
 

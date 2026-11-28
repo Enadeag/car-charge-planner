@@ -204,8 +204,9 @@ public final class GridAdvisor {
      * before its driving, after the solar charging the plan still puts in that day, so the charge limit never stops
      * that sun. The charge is the deficit, or less when the room or what the free time can deliver is less: of the
      * days, the one whose window brings the most, on a tie the latest, so a whole charge goes on the last of the days
-     * that has room and free time for it; a charge smaller than the noise is none. Without a window the charge is the deficit for an ordinary dip and
-     * the largest room of the last day with room for a run-out; empty when the car runs out and no day has room.
+     * that has room and free time for it; a charge smaller than the noise is none. Without a window the charge is
+     * the deficit for an ordinary dip and the largest room of the last day with room for a run-out; empty when the
+     * car runs out and no day has room.
      */
     private Optional<Charge> placement(List<DayPlan> days, List<TripAdvice> trips, double deficitPct,
             boolean runsOut, List<ForecastStep> forecast, Instant notBefore, List<BlockedTime> tripGrid) {
@@ -254,14 +255,17 @@ public final class GridAdvisor {
                 .map(window -> new Charge(chargePct, Optional.of(window), 100 - rooms.afterPct()));
     }
 
-    /** Whether a charge brings more energy than another, to the kWh's sixth decimal, so a rounding is no tie-breaker. */
+    /**
+     * Whether a charge brings more energy than another, to the kWh's sixth decimal, so a rounding is no tie-breaker.
+     */
     private boolean bringsMore(Charge charge, Charge than) {
         return Charging.roundKwh(energyKwh(charge.chargePct())) > Charging.roundKwh(energyKwh(than.chargePct()));
     }
 
     /**
-     * The rooms of a day from {@code notBefore} on. Before the driving they are measured at each quarter's start, on
-     * a day the car runs out on only from the end of the day's last solar window on.
+     * The rooms of a day from {@code notBefore} on. Before the driving they are measured at each quarter's start;
+     * when the dip is a day the car runs out on, on that day and on every day before it only from the end of the
+     * day's last solar window on.
      *
      * @param runsOut whether the dip is a day the car runs out on
      * @param beforeOnly whether the day is that day, whose charge must come before its driving
@@ -321,8 +325,8 @@ public final class GridAdvisor {
     }
 
     /**
-     * The window that starts the latest, as a charge after the day's driving runs in the evening, as a trip's grid
-     * charge does. On a tie the one that takes the least from the grid, and then the lowest current.
+     * The window that starts the latest, as a charge after the day's driving runs in the evening. On a tie the one
+     * that takes the least from the grid, and then the lowest current.
      */
     private Optional<Window> latestPlacement(List<GridPlacements.QuarterHour> quarters, double energyKwh,
             Instant notBefore) {
