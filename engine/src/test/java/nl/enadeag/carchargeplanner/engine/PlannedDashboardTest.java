@@ -61,7 +61,7 @@ class PlannedDashboardTest {
         var leaving = new Trip(TODAY.plusDays(1).atTime(7, 0).atZone(SunnyDays.TZ).toInstant(),
                 TODAY.plusDays(2).atTime(20, 0).atZone(SunnyDays.TZ).toInstant(), 300, false);
         var advice = new TripAdvice(leaving, new Percent(60), List.of(), new Percent(60), Optional.empty(),
-                new Percent(60), 0, new Percent(20));
+                new Percent(60), 0, new Percent(20), 60, new Percent(60), Optional.empty());
         var grid = new GridAdvice(TODAY, 10, 10, 3, Optional.empty(), Optional.empty());
         var plain = planned(0.4);
         var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, plain.days(), new Percent(40), true,

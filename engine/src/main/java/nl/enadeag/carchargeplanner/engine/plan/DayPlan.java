@@ -69,8 +69,8 @@ public record DayPlan(
 
     /**
      * The level the day's solar charging aims at as a level to charge to: rounded up to a whole percent, the way
-     * {@link TripAdvice#chargeLimitPct()} gives a trip's level, so a battery shown at this number holds what the plan
-     * wanted.
+     * {@link TripAdvice#chargeLimitPct()} gives a trip's charge limit, so a battery shown at this number holds what the
+     * plan wanted.
      *
      * @return {@link #chargeToPct()} rounded up to a whole percent, at most 100
      */

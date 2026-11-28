@@ -281,7 +281,7 @@ class OutlookMapperTest {
     void eachDayCarriesTheTripAdviceTheEngineShowsWithItInTheOwnersUnits() {
         var trip = new Trip(at(TODAY.plusDays(1), 8, 15), at(TODAY.plusDays(1), 19, 0), 160.9344, false);
         var advice = new TripAdvice(trip, new Percent(70), List.of(), new Percent(75), Optional.empty(),
-                new Percent(75), 0, new Percent(40));
+                new Percent(75), 0, new Percent(40), 70, new Percent(70), Optional.empty());
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(TODAY.plusDays(1))),
                 new Percent(50), false, Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30),
                 new Percent(80));
@@ -322,7 +322,8 @@ class OutlookMapperTest {
                 DayPlans.of(TODAY.plusDays(4), new Percent(32), List.of(), new Percent(32), new Percent(80),
                         new Percent(20), 12, List.of()));
         var advice = new TripAdvice(LONG_TRIP, new Percent(94), List.of(), new Percent(94), Optional.empty(),
-                new Percent(94), 0, new Percent(42));
+                new Percent(94), 0, new Percent(42), 94, new Percent(94),
+                Optional.empty());
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, days, new Percent(50), false, Optional.empty(),
                 List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
         return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),
@@ -423,7 +424,8 @@ class OutlookMapperTest {
                 new Percent(32), 70, List.of());
         var grid = new TripGridCharge(window(TODAY, 20, 22, 14.6), TripGridCharge.Start.PLANNED);
         var advice = new TripAdvice(LONG_TRIP, new Percent(94), List.of(), new Percent(80), Optional.of(grid),
-                new Percent(94), 0, new Percent(42));
+                new Percent(94), 0, new Percent(42), 94, new Percent(94),
+                Optional.empty());
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(today, saturday), new Percent(80), false,
                 Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
         return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),

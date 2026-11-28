@@ -1,5 +1,6 @@
 package nl.enadeag.carchargeplanner.engine.dashboard;
 
+import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
@@ -25,12 +26,14 @@ final class TripAdviceBuilder {
     private final Instant madeAt;
     private final LocalDate today;
     private final double targetPct;
+    private final Percent minimumPct;
 
     TripAdviceBuilder(PlanParts parts) {
         this.zone = parts.zone();
         this.madeAt = parts.madeAt();
         this.today = parts.today();
         this.targetPct = parts.targetPct().value();
+        this.minimumPct = parts.minimumPct();
     }
 
     /**
@@ -42,7 +45,9 @@ final class TripAdviceBuilder {
                 && (advice.solarWindows().isEmpty() || advice.neededPct().value() <= targetPct);
         return new TripAdviceView(advice.trip(), name(advice.trip().firstDay(zone)),
                 enough ? new TripPlan.Enough(advice.departureLevelPct()) : plan(advice),
-                kmShort > 0 ? OptionalDouble.of(kmShort) : OptionalDouble.empty());
+                kmShort > 0 ? OptionalDouble.of(kmShort) : OptionalDouble.empty(),
+                advice.shortfall().map(reason -> new TripShortfall(reason, advice.departureLevelPct(),
+                        advice.requiredPct(), minimumPct)));
     }
 
     /** Grid before solar alone; without either, the trip only leaves. */

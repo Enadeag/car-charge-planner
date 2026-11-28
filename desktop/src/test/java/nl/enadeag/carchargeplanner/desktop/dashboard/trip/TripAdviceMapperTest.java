@@ -52,7 +52,8 @@ class TripAdviceMapperTest {
     private static TripAdvice advice(double neededPct, List<Window> solar, double solarPct,
             Optional<TripGridCharge> grid, double departurePct, double kmShort) {
         return new TripAdvice(TRIP, new Percent(neededPct), solar, new Percent(solarPct), grid,
-                new Percent(departurePct), kmShort, new Percent(Math.max(0, departurePct - 52)));
+                new Percent(departurePct), kmShort, new Percent(Math.max(0, departurePct - 52)), neededPct,
+                new Percent(Math.ceil(neededPct)), Optional.empty());
     }
 
     /** Made at 10:20 today from a battery level of 45%, with a target of 80%, for today and the next two days. */
@@ -235,19 +236,11 @@ class TripAdviceMapperTest {
     }
 
     @Test
-    void aLevelOnlyAFractionAboveAWholePercentageIsNotRoundedUpToTheNext() {
-        var model = onToday(advice(85 + 1e-9, List.of(), 45, Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 85,
-                0));
-
-        assertThat(model.plan()).startsWith("Charge to 85% from the grid.").contains("a charge limit of 85%");
-    }
-
-    @Test
     void aTabShowsItsTripsAdviceInOrder() {
         var sunday = new Trip(at(TODAY.plusDays(2), 9, 0), at(TODAY.plusDays(2), 12, 0), 40, true);
         var grid = Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED));
         var second = new TripAdvice(sunday, new Percent(90), List.of(), new Percent(45), grid, new Percent(90), 0,
-                new Percent(86));
+                new Percent(86), 90, new Percent(90), Optional.empty());
         var planned = planned(true, advice(90, List.of(), 45, grid, 90, 0), second);
 
         var today = byDay(planned, Language.ENGLISH, Units.METRIC).getFirst();

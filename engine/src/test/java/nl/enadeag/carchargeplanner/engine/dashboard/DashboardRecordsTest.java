@@ -262,7 +262,7 @@ class DashboardRecordsTest {
         var trip = new Trip(NOON, NOON.plusSeconds(3600), 10, false);
         var trips = new ArrayList<>(List.of(trip));
         var advice = new ArrayList<>(List.of(new TripAdvice(trip, new Percent(60), List.of(), new Percent(60),
-                Optional.empty(), new Percent(60), 0, new Percent(20))));
+                Optional.empty(), new Percent(60), 0, new Percent(20), 60, new Percent(60), Optional.empty())));
         var parts = new PlanParts(NOON, ZoneId.of("Europe/Amsterdam"), List.<DayPlan>of(), 0.3, new Percent(40),
                 false, Optional.empty(), advice, new Percent(20), new Percent(80), List.of(), trips,
                 Parts.source(NOON));
@@ -354,7 +354,7 @@ class DashboardRecordsTest {
             new TripGridStart(WINDOW, TripGridCharge.Start.PLANNED, new DayName.Today(DAY), TripGridStart.When.LATER));
 
     private static TripAdviceView tripAdvice(TripPlan plan, OptionalDouble shortKm) {
-        return new TripAdviceView(TRIP, new DayName.Tomorrow(DAY.plusDays(1)), plan, shortKm);
+        return new TripAdviceView(TRIP, new DayName.Tomorrow(DAY.plusDays(1)), plan, shortKm, Optional.empty());
     }
 
     @ParameterizedTest
@@ -385,6 +385,34 @@ class DashboardRecordsTest {
         assertThat(tripAdvice(leaves, OptionalDouble.of(10)).plan()).isEqualTo(leaves);
         assertThatThrownBy(() -> tripAdvice(leaves, OptionalDouble.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static final TripShortfall SHORTFALL = new TripShortfall(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE,
+            new Percent(91), 92.82, new Percent(30));
+
+    @Test
+    void aTripAdvicesReasonForAShortfallComesWithItsDistanceShort() {
+        var withReason = new TripAdviceView(TRIP, new DayName.Tomorrow(DAY.plusDays(1)), GRID_PLAN,
+                OptionalDouble.of(8.8), Optional.of(SHORTFALL));
+
+        assertThat(withReason.shortfall()).contains(SHORTFALL);
+        assertThatThrownBy(() -> new TripAdviceView(TRIP, new DayName.Tomorrow(DAY.plusDays(1)), GRID_PLAN,
+                OptionalDouble.empty(), Optional.of(SHORTFALL))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"91", "90.9", "NaN", "Infinity"})
+    void aShortfallNeedsAFiniteLevelAboveTheDepartureLevel(double requiredPct) {
+        assertThatThrownBy(() -> new TripShortfall(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY, new Percent(91),
+                requiredPct, new Percent(30))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aShortfallTakesALevelJustAboveTheDepartureLevelAndOneAboveAFullBattery() {
+        assertThat(new TripShortfall(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY, new Percent(91), 91.001,
+                new Percent(30)).requiredPct()).isEqualTo(91.001);
+        assertThat(new TripShortfall(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY, new Percent(100), 123.15,
+                new Percent(30)).requiredPct()).isEqualTo(123.15);
     }
 
     @Test

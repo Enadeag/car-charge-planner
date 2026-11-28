@@ -492,16 +492,18 @@ class TripAdviceWordsTest {
 
     @Test
     fun theCardsChargeLimitIsTheNotificationsForTheSameAdvice() {
-        listOf(84.2, 85 + 1e-9).forEach { needed ->
-            val advice = advice(needed, listOf(), 45.0, grid(at(TODAY, 21, 0), Start.PLANNED), needed, 0.0)
+        listOf(84.2 to 85, 92.82 to 100).forEach { (needed, limit) ->
+            val advice = advice(needed, listOf(), 45.0, grid(at(TODAY, 21, 0), Start.PLANNED), needed, 0.0,
+                limitPct = limit.toDouble())
 
             val notice = chargeStartTold(advice)
             val card = onToday(model(advice)).plan
             val body = NoticeWords(resources, Locale.ENGLISH, true).of(notice, LockScreen.WINDOW_SOON).body
 
             assertThat((model(advice).plan() as TripPlan.Grid).chargeLimitPct()).isEqualTo(notice.chargeLimitPct())
-            assertThat(card).contains("a charge limit of 85% in the car")
-            assertThat(body).contains("set the charge limit to 85%")
+            assertThat(card).contains("a charge limit of $limit% in the car")
+            assertThat(body).contains("set the charge limit to $limit%")
         }
     }
+
 }

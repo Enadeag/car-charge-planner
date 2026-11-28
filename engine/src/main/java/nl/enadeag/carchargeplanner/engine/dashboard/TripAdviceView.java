@@ -1,6 +1,7 @@
 package nl.enadeag.carchargeplanner.engine.dashboard;
 
 import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
@@ -12,14 +13,18 @@ import java.util.OptionalDouble;
  * @param plan what the plan does for the trip, never null
  * @param shortKm how many km of the trip the battery cannot hold at the departure, finite and more than 0; never null,
  *     empty when the car can make it
+ * @param shortfall why the battery leaves short, never null; empty when the car can make it, or when the reason is
+ *     too little time to charge or the car not being at home
  */
-public record TripAdviceView(Trip trip, DayName departureDay, TripPlan plan, OptionalDouble shortKm) {
+public record TripAdviceView(Trip trip, DayName departureDay, TripPlan plan, OptionalDouble shortKm,
+        Optional<TripShortfall> shortfall) {
 
     /**
-     * Checks the distance short against the plan.
+     * Checks the distance short against the plan and the reason for it.
      *
      * @throws IllegalArgumentException when the distance short is not finite and more than 0, when a plan that charges
-     *     enough is short, or when a plan that only leaves is not
+     *     enough is short, when a plan that only leaves is not, or when there is a reason for a shortfall without km
+     *     short
      */
     public TripAdviceView {
         if (shortKm.isPresent() && (!(shortKm.getAsDouble() > 0) || Double.isInfinite(shortKm.getAsDouble()))) {
@@ -32,6 +37,9 @@ public record TripAdviceView(Trip trip, DayName departureDay, TripPlan plan, Opt
         }
         if (plan instanceof TripPlan.Leaves && shortKm.isEmpty()) {
             throw new IllegalArgumentException("a plan that only leaves is short");
+        }
+        if (shortfall.isPresent() && shortKm.isEmpty()) {
+            throw new IllegalArgumentException("a reason for a shortfall needs km short");
         }
     }
 

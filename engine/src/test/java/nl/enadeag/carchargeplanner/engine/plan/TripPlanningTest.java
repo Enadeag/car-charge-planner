@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The trip comes first. The car has a 100 kWh battery, so a percent is a kWh, and uses 18 kWh per 100 km; with the
@@ -284,6 +286,7 @@ class TripPlanningTest {
         assertThat(List.of(window.start(), window.end())).containsExactly(at(FRI, 20), at(FRI, 22));
         assertThat(advice.departureLevelPct().value()).isCloseTo(63.248, CLOSE);
         assertThat(advice.kmShort()).isCloseTo(28.852 / 0.207, CLOSE);
+        assertThat(advice.shortfall()).isEmpty();
     }
 
     @Test
@@ -302,6 +305,7 @@ class TripPlanningTest {
         assertThat(advice.grid()).isEmpty();
         assertThat(advice.departureLevelPct().value()).isCloseTo(40, CLOSE);
         assertThat(advice.kmShort()).isCloseTo(10.7 / 0.207, CLOSE);
+        assertThat(advice.shortfall()).isEmpty();
     }
 
     @Test
@@ -310,13 +314,27 @@ class TripPlanningTest {
         var advice = planned.trip();
         // 30 % + 93.15 % = 123.15 %: charged to 100 %, 23.15 kWh or 111.8 km short
         assertThat(advice.neededPct().value()).isCloseTo(100, CLOSE);
+        assertThat(advice.requiredPct()).isCloseTo(123.15, CLOSE);
+        assertThat(advice.chargeLimitPct()).isEqualTo(new Percent(100));
         assertThat(advice.departureLevelPct().value()).isCloseTo(100, CLOSE);
         assertThat(advice.kmShort()).isCloseTo(23.15 / 0.207, CLOSE);
+        assertThat(advice.shortfall()).contains(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY);
         assertThat(advice.returnLevelPct().value()).isCloseTo(6.85, CLOSE);
         var grid = planned.grid();
         // a start at 07:00 is too late to be done by 11:00, so it starts at 22:00 the evening before
         assertThat(List.of(grid.start(), grid.end())).containsExactly(at(FRI, 22), at(SAT, 10, 45));
         assertThat(planned.gridAdvice()).isEmpty(); // the trip's own day is left to its advice
+    }
+
+    @Test
+    void aTripOfSeveralDaysThatNeedsMoreThanAFullBatteryWithItsDaysDrivingSaysSo() {
+        // from Saturday to Monday: 30 % + 300 km (62.1 %) + three days of 50 km (9 % each) = 119.1 %
+        var trip = new Trip(at(SAT, 8), at(SUN.plusDays(1), 18), 300, false);
+        var advice = plan(system(50), dark(5), 50, at(FRI, 0), trip).trip();
+        assertThat(advice.requiredPct()).isCloseTo(119.1, CLOSE);
+        assertThat(advice.departureLevelPct().value()).isCloseTo(100, CLOSE);
+        assertThat(advice.kmShort()).isCloseTo(19.1 / 0.207, CLOSE);
+        assertThat(advice.shortfall()).contains(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY);
     }
 
     @Test
@@ -430,15 +448,18 @@ class TripPlanningTest {
     }
 
     @Test
-    void whatCannotFitEvenAtAFullBatteryLeavesTheLaterTripShort() {
+    void whatCannotFitEvenAtAFullBatteryLeavesTheLaterTripShortAsTheTripBeforeUsesTheCharge() {
         var first = new Trip(at(SAT, 8), at(SUN, 8), 300, false);
         var second = new Trip(at(SUN, 8), at(SUN, 18), 300, false);
         var advice = plan(dark(4), 50, at(FRI, 0), first, second).plan().trips();
         // 30 % + 2 × 62.1 % does not fit: the first leaves full and makes it, the second leaves at 37.9 %
         assertThat(advice.get(0).departureLevelPct().value()).isCloseTo(100, CLOSE);
         assertThat(advice.get(0).kmShort()).isZero();
+        assertThat(advice.get(0).shortfall()).isEmpty();
         assertThat(advice.get(1).departureLevelPct().value()).isCloseTo(37.9, CLOSE);
+        assertThat(advice.get(1).requiredPct()).isCloseTo(92.1, CLOSE);
         assertThat(advice.get(1).kmShort()).isCloseTo((92.1 - 37.9) / 0.207, CLOSE);
+        assertThat(advice.get(1).shortfall()).contains(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE);
     }
 
     @Test
@@ -475,7 +496,8 @@ class TripPlanningTest {
                 List.of());
         var tripGrid = new Window(at(FRI, 7), at(FRI, 9), 32, 7.36, 0, 14.72);
         var trip = new TripAdvice(trip(SAT, 8, 18, 100), new Percent(59.7), List.of(), new Percent(17),
-                Optional.of(new TripGridCharge(tripGrid, TripGridCharge.Start.PLANNED)), new Percent(59.7), 0, new Percent(39));
+                Optional.of(new TripGridCharge(tripGrid, TripGridCharge.Start.PLANNED)), new Percent(59.7), 0, new Percent(39),
+                59.7, new Percent(60), Optional.empty());
         var advice = new GridAdvisor(system(50), PREFERENCES, AwayTimes.NONE)
                 .advise(new Plan(days, List.of(trip)), forecast, at(FRI, 0)).orElseThrow();
         // Friday ends at 26 %: 4.44 kWh, 3.22 h at 6 A, from the end of the trip's grid charge
@@ -646,20 +668,98 @@ class TripPlanningTest {
     }
 
     @Test
-    void anEarlierDaysGridChargeStopsAtAFullBattery() {
+    void anEarlierDaysGridChargeChargesToAFullBatteryAndSaysTheDrivingAfterItLeavesTheTripShort() {
         // 260 km take 53.82 %, so Sunday needs 30 + 53.82 + 9 = 92.82 %; away from Saturday 06:00, the grid charge
         // runs on Friday evening, and from Friday's 41 % after its driving its 92.82 - 32 = 60.82 % (as Saturday drives
-        // 9 % more) would reach 101.82 %: it stops at 100 %, and Sunday leaves with 91 %, under the 92.82 % it needs.
-        // That shortfall is the problem of a need above 100 % over several days that #511 holds, not this test's point
+        // 9 % more) would reach 101.82 %: it stops at 100 %, and Sunday leaves with 91 %, 1.82 points under what it needs
         var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(SAT, 6), at(SUN, 7))),
                 List.of(trip(SUN, 8, 18, 260)));
         var planned = plan(system(50), dark(4), 50, at(FRI, 0), away);
         var friday = planned.day(FRI);
+        var advice = planned.trip();
         assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
         assertThat(friday.endLevelPct().value()).isEqualTo(100);
         assertThat(friday.levelAfterChargingPct().value()).isEqualTo(100);
         assertThat(planned.day(SAT).endLevelPct().value()).isCloseTo(91, CLOSE);
-        assertThat(planned.trip().departureLevelPct().value()).isCloseTo(91, CLOSE);
+        assertThat(advice.chargeLimitPct()).isEqualTo(new Percent(100));
+        assertThat(advice.departureLevelPct().value()).isCloseTo(91, CLOSE);
+        assertThat(advice.requiredPct()).isCloseTo(92.82, CLOSE);
+        assertThat(advice.kmShort()).isCloseTo(1.82 / 0.207, CLOSE);
+        assertThat(advice.shortfall()).contains(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE);
+    }
+
+    @Test
+    void aTripThatNeedsMoreThanAFullBatterySaysSoAlsoWhenTheDrivingAfterItsGridChargeLeavesItLower() {
+        // 450 km take 93.15 %, so Sunday needs 30 + 93.15 + 9 = 132.15 %; Friday evening's grid charge stops at 100 %
+        // and Saturday drives 9 %: a full battery is not enough even without that day
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(SAT, 6), at(SUN, 7))),
+                List.of(trip(SUN, 8, 18, 450)));
+        var advice = plan(system(50), dark(4), 50, at(FRI, 0), away).trip();
+        assertThat(advice.chargeLimitPct()).isEqualTo(new Percent(100));
+        assertThat(advice.departureLevelPct().value()).isCloseTo(91, CLOSE);
+        assertThat(advice.shortfall()).contains(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY);
+    }
+
+    /** 25 kWh per 100 km without a trip surcharge, so a km is a quarter of a percent and the sums come out whole. */
+    private static HomeSystem quarterPerKm(double kmPerDay) {
+        return Forecasts.withCar(new Car(100, 25, kmPerDay, new Percent(0)), Phases.ONE);
+    }
+
+    @Test
+    void aTripThatNeedsOnlyAPointMoreThanAFullBatteryIsNotCalledBeyondItWhenTheCarCannotCharge() {
+        // 284 km take 71 %, so the trip needs 30 + 71 = 101 %, a point above a full battery, which is noise; the car
+        // is away until it leaves, so it leaves with the 50 % it has
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(FRI, 0), at(SAT, 8))),
+                List.of(trip(SAT, 8, 18, 284)));
+        var advice = plan(quarterPerKm(0), dark(3), 50, at(FRI, 0), away).trip();
+        assertThat(advice.requiredPct()).isEqualTo(101);
+        assertThat(advice.departureLevelPct().value()).isEqualTo(50);
+        assertThat(advice.kmShort()).isPositive();
+        assertThat(advice.shortfall()).isEmpty();
+    }
+
+    @Test
+    void aGridChargeThatWouldEndOnlyAPointAboveAFullBatteryIsNotWhatLeavesTheTripShort() {
+        // 36 km a day take 9 % and 212 km 53 %, so Sunday needs 30 + 53 + 9 = 92 % and Friday's grid charge would have
+        // to end at 92 + 9 = 101 %, as the car is away on Saturday; from 21:00 it has only until 06:00, so it is
+        // too little time, not the driving after it, that leaves the trip short
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(SAT, 6), at(SUN, 7, 30))),
+                List.of(trip(SUN, 8, 18, 212)));
+        var advice = plan(quarterPerKm(36), dark(4), 20, at(FRI, 21), away).trip();
+        assertThat(advice.grid().orElseThrow().window().start()).isEqualTo(at(FRI, 21));
+        assertThat(advice.requiredPct()).isEqualTo(92);
+        assertThat(advice.chargeLimitPct()).isEqualTo(new Percent(100));
+        assertThat(advice.departureLevelPct().value()).isLessThan(91);
+        assertThat(advice.shortfall()).isEmpty();
+    }
+
+    @Test
+    void aTripThatTheTripBeforeItDoesNotChargeForHasNoReasonWhenTooLittleTimeLeavesItShort() {
+        // away until the first trip leaves, which takes more than the 40 % the car has and is back empty at 12:00;
+        // an hour of charging is too little for the second's 50.7 %, and the first has nothing to give it
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(FRI, 0), at(SAT, 8))),
+                List.of(trip(SAT, 8, 12, 300), trip(SAT, 13, 18, 100)));
+        var advice = plan(CAR, dark(3), 40, at(FRI, 0), away).plan().trips();
+        assertThat(advice.get(0).departureLevelPct().value()).isCloseTo(40, CLOSE);
+        assertThat(advice.get(1).kmShort()).isPositive();
+        assertThat(advice).allSatisfy(trip -> assertThat(trip.shortfall()).isEmpty());
+    }
+
+    @Test
+    void anEarlierDaysGridChargeHasTheLevelItEndsAtAsItsChargeLimitSoTheDrivingAfterItStillLeavesWhatTheTripNeeds() {
+        // 100 km take 20.7 %, so Sunday needs 30 + 20.7 + 9 = 59.7 %; Friday evening's grid charge must end at 68.7 %,
+        // as Saturday drives 9 %: a limit of 60 % would leave Sunday with 51 %
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(SAT, 6), at(SUN, 7))),
+                List.of(trip(SUN, 8, 18, 100)));
+        var planned = plan(system(50), dark(4), 50, at(FRI, 0), away);
+        var advice = planned.trip();
+        assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
+        assertThat(planned.day(FRI).endLevelPct().value()).isCloseTo(68.7, CLOSE);
+        assertThat(advice.neededPct().value()).isCloseTo(59.7, CLOSE);
+        assertThat(advice.chargeLimitPct()).isEqualTo(new Percent(69));
+        assertThat(advice.departureLevelPct().value()).isCloseTo(59.7, CLOSE);
+        assertThat(advice.kmShort()).isZero();
+        assertThat(advice.shortfall()).isEmpty();
     }
 
     @Test
@@ -729,6 +829,20 @@ class TripPlanningTest {
         assertThat(advice.endLevelPct()).isCloseTo(12, CLOSE);
         assertThat(advice.deficitPct()).isCloseTo(18, CLOSE);
         assertThat(advice.energyKwh()).isCloseTo(20, CLOSE);
+    }
+
+
+    @ParameterizedTest
+    @CsvSource({"350, BEYOND_A_FULL_BATTERY", "360, DAILY_DISTANCE_BEYOND_THE_BATTERY"})
+    void aTripIsTooLongForTheBatteryOrTheDailyDistanceAloneIsWhenItTakesMoreThanTheBatteryAboveTheMinimum(
+            double kmPerDay, TripAdvice.Shortfall shortfall) {
+        // at 20 kWh per 100 km, 350 km a day take 70 %, all the battery holds above the minimum of 30 %, and 360 km
+        // take 72 %; Saturday's 100 km take 23 % with the trip surcharge
+        var home = Forecasts.withCar(new Car(100, 20, kmPerDay), Phases.ONE);
+        var advice = plan(home, dark(3), 100, at(FRI, 0), trip(SAT, 8, 18, 100)).trip();
+        assertThat(advice.requiredPct()).isCloseTo(30 + 23 + kmPerDay / 5, CLOSE);
+        assertThat(advice.departureLevelPct().value()).isCloseTo(100, CLOSE);
+        assertThat(advice.shortfall()).contains(shortfall);
     }
 
     @Test

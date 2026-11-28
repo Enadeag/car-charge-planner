@@ -302,12 +302,60 @@ public final class Planner {
                     .filter(window -> window.end().isAfter(legStart) && window.start().isBefore(trip.departure()))
                     .toList();
             double shortPct = charge.requiredPct() - departure.departurePct();
-            double kmShort = shortPct > MIN_SHORTFALL_PCT ? kmFor(shortPct) : 0;
+            boolean isShort = shortPct > MIN_SHORTFALL_PCT;
+            double chargeEndPct = charge.neededPct() + drivingAfterGridPct(charge, now);
+            boolean chargedBefore = i > 0 && charges.get(i - 1).forNextTripsPct() > 0;
+            var shortfall = isShort ? shortfall(charge, chargedBefore, chargeEndPct)
+                    : Optional.<TripAdvice.Shortfall>empty();
             advice.add(new TripAdvice(trip, new Percent(charge.neededPct()), solar, new Percent(departure.solarPct()),
-                    charge.grid().stream().findFirst(), new Percent(departure.departurePct()), kmShort,
-                    new Percent(departure.returnPct())));
+                    charge.grid().stream().findFirst(), new Percent(departure.departurePct()),
+                    isShort ? kmFor(shortPct) : 0, new Percent(departure.returnPct()), charge.requiredPct(),
+                    Charging.chargeLimit(chargeEndPct), shortfall));
         }
         return advice;
+    }
+
+    /**
+     * Why a trip leaves short when charging in time is not the reason: it needs more than a full battery, the driving
+     * after its grid charge would take that charge above a full battery, or the trip before it charges for it too.
+     * A level counts as above a full battery only when it is more than 1 percentage point above it, so a figure that
+     * rounds to 100 % never reads as more.
+     *
+     * @param chargedBefore whether the trip before it also charges for this one
+     * @param chargeEndPct the level the trip's charge must end at, possibly above 100
+     */
+    private Optional<TripAdvice.Shortfall> shortfall(TripCharge charge, boolean chargedBefore, double chargeEndPct) {
+        double minimumPct = preferences.minimumPct().value();
+        if (charge.requiredPct() - 100 > MIN_SHORTFALL_PCT) {
+            return Optional.of(dailyDrivingPct() > 100 - minimumPct
+                    ? TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY
+                    : TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY);
+        }
+        if (chargeEndPct - 100 > MIN_SHORTFALL_PCT) {
+            return Optional.of(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE);
+        }
+        if (chargedBefore) {
+            return Optional.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The daily distance of the days between a trip's grid charge on an earlier day and its departure day: the grid
+     * charge runs after its own day's driving, and the departure day's driving is part of what the trip needs.
+     *
+     * @return 0 without a grid charge or with one on the departure day
+     */
+    private double drivingAfterGridPct(TripCharge charge, Instant now) {
+        var gridDay = gridDate(charge);
+        double pct = 0;
+        if (gridDay.isPresent()) {
+            var departureDay = charge.trip().firstDay(zone);
+            for (var date = gridDay.get().plusDays(1); date.isBefore(departureDay); date = date.plusDays(1)) {
+                pct += otherDrivingPct(date, now);
+            }
+        }
+        return pct;
     }
 
     /** Day by day, the trips' departures and grid charges included. */

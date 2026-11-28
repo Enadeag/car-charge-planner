@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Optional
+import kotlin.math.ceil
 import kotlin.math.max
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.config.Percent
@@ -37,9 +38,11 @@ internal object TripAdvices {
         TripGridCharge(Window(start, start.plusSeconds(3600), 16, 3.7, 0.0, 3.7), why)
 
     fun advice(neededPct: Double, solar: List<Window>, solarPct: Double, grid: TripGridCharge?,
-        departurePct: Double, kmShort: Double, trip: Trip = TRIP): TripAdvice =
+        departurePct: Double, kmShort: Double, trip: Trip = TRIP, limitPct: Double = ceil(neededPct)): TripAdvice =
         TripAdvice(trip, Percent(neededPct), solar, Percent(solarPct), Optional.ofNullable(grid),
-            Percent(departurePct), kmShort, Percent(max(0.0, departurePct - 52)))
+            Percent(departurePct), kmShort, Percent(max(0.0, departurePct - 52)), neededPct, Percent(limitPct),
+            Optional.empty())
+
 
     /** The engine's dashboard of a plan made at 10:20 today from a battery level of 45%, with a target of 80%. */
     private fun dashboard(advice: List<TripAdvice>, assumed: Boolean): DashboardView =
