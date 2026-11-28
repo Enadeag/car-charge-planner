@@ -84,7 +84,8 @@ class DashboardLanguagesTest {
 
     /**
      * Every kind of day: one with two windows and grid energy, one that needs the grid charge and that a trip leaves on
-     * after a charge and charges after the return, one without a window;
+     * after a charge and charges after the return, one without a window; the grid advice with its longest texts, a
+     * full battery that still runs empty;
      * and the advice for tomorrow's trip with its longest texts: solar power, a grid charge outside the charging hours
      * and a charging stop; both providers refused their key.
      */
@@ -104,7 +105,7 @@ class DashboardLanguagesTest {
                 at(TODAY, 7), Freshness.STALE, ProviderRole.FALLBACK, "Forecast.Solar", Optional.of(at(TODAY, 9)),
                 List.of(new ProviderId("forecast-solar"), new ProviderId("open-meteo")));
         return new Outlook.Planned(at(TODAY, 8), BRUSSELS, List.of(today, tomorrow, friday), new Percent(50), true,
-                Optional.of(new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, Optional.of(night),
+                Optional.of(new GridAdvice(TODAY.plusDays(1), -58, 88, 11.0, -8, Optional.of(night),
                         Optional.of(new Percent(67)))), List.of(tripAdvice(today.windows())), source, 0.45,
                 new Percent(30), new Percent(80));
     }

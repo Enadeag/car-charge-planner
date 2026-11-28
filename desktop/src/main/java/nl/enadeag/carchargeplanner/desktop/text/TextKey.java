@@ -231,6 +231,13 @@ public enum TextKey {
     ADVICE_RUNS_EMPTY,
     /** Why the grid charge: {0} the day in a sentence, {1} the end level in %, {2} the minimum in %. */
     ADVICE_ENDS_LOW,
+    /**
+     * What the grid charge cannot fix, as the battery cannot take more: {0} the day in a sentence, {1} the end level
+     * with it in %, {2} the minimum in %.
+     */
+    ADVICE_STILL_ENDS_LOW,
+    /** What the grid charge cannot fix, when even a full battery runs empty: {0} the day in a sentence. */
+    ADVICE_STILL_RUNS_EMPTY,
     /** The dashboard and tray before the first plan. */
     LOADING,
     /** The dashboard's headline without a forecast. */
@@ -346,6 +353,11 @@ public enum TextKey {
      * or the charger in %.
      */
     NOTIFY_GRID_BODY,
+    /**
+     * The rest of the notification of a grid charge that is as much as the battery can take: {0} kWh, {1} the charge
+     * limit to set in the car or the charger in %.
+     */
+    NOTIFY_GRID_FULL_BODY,
     /**
      * The rest of the notification of a trip's grid charge that starts as planned: {0} the time to start, {1} the
      * weekday of the departure, {2} its time, {3} the charge limit to set in %.
