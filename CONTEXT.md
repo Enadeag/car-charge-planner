@@ -75,7 +75,7 @@ The hours in which the owner can start a charge (07:00–22:00 unless the owner 
 _Avoid_: Awake hours, charge times
 
 **Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app.
+The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. For a trip's grid charge on a day before the departure, that is the level it must end at so the daily distance of the days between still leaves what the trip needs. Not a setting of the app.
 _Avoid_: Target, maximum (the target charge level is the app's setting)
 
 **Battery level**:
