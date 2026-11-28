@@ -11,23 +11,43 @@ import java.util.Optional;
  * @param endLevelPct the level at the end of that day without the grid charge; below 0 when the driving needs more than
  *     the battery holds
  * @param deficitPct how far that is below the minimum
- * @param energyKwh the wall-side energy that brings the end of that day up to the minimum
+ * @param energyKwh the wall-side energy to charge: what brings the end of that day up to the minimum, or less when a
+ *     day whose driving runs the car out needs more than the battery can take before it; then the energy that fills
+ *     the battery
+ * @param chargedEndLevelPct the level at the end of that day with the grid charge: the minimum, or below it when the
+ *     energy is less than the day needs; below 0 when that day's driving is more than a full battery holds
  * @param window the window to charge in, on that day or the latest day before it with room, starting within the
  *     charging hours; empty when no day has room
  * @param chargeLimitPct the charge limit to set in the car or the charger, so the charge stops when the window's energy
  *     is in: a whole percentage; present exactly when the window is
  */
 public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, double energyKwh,
-        Optional<Window> window, Optional<Percent> chargeLimitPct) {
+        double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct) {
 
     /**
-     * Checks that the charge limit goes with the window.
+     * Checks that the charge limit goes with the window, and that the charged end level lies between the end level and
+     * the minimum.
      *
-     * @throws IllegalArgumentException when there is a window without a charge limit, or a charge limit without one
+     * @throws IllegalArgumentException when there is a window without a charge limit, or a charge limit without one,
+     *     or when the charged end level is NaN, below the end level or above the end level plus the deficit
      */
     public GridAdvice {
         if (window.isPresent() != chargeLimitPct.isPresent()) {
             throw new IllegalArgumentException("a grid advice has a charge limit exactly when it has a window");
         }
+        if (!(chargedEndLevelPct >= endLevelPct && chargedEndLevelPct <= endLevelPct + deficitPct)) {
+            throw new IllegalArgumentException("the charged end level must be from the end level of " + endLevelPct
+                    + "% up by at most the deficit of " + deficitPct + "%, not " + chargedEndLevelPct + "%");
+        }
+    }
+
+    /**
+     * Whether the battery still ends that day more than 1 percentage point below the minimum with the grid charge, as
+     * the battery cannot take what the day needs; less is noise.
+     *
+     * @return true when the charged end level is more than 1 point below the end level plus the deficit
+     */
+    public boolean leavesShort() {
+        return chargedEndLevelPct < endLevelPct + deficitPct - GridAdvisor.MIN_DEFICIT_PCT;
     }
 }

@@ -74,7 +74,7 @@ class DayCardTest {
     }
 
     private static GridAdvice grid(LocalDate day) {
-        return new GridAdvice(day, 10, 10, 3, Optional.empty(), Optional.empty());
+        return new GridAdvice(day, 10, 10, 3, 20, Optional.empty(), Optional.empty());
     }
 
     private static DashboardView view(Instant madeAt, List<DayPlan> days, boolean assumed, Optional<GridAdvice> grid,
@@ -217,7 +217,7 @@ class DayCardTest {
 
     private static GridAdvice gridWithWindow(LocalDate day, Instant windowStart) {
         var window = new Window(windowStart, windowStart.plus(Duration.ofHours(2)), 16, 3.7, 7.4, 7.4);
-        return new GridAdvice(day, 10, 10, 3, Optional.of(window), Optional.of(new Percent(50)));
+        return new GridAdvice(day, 10, 10, 3, 20, Optional.of(window), Optional.of(new Percent(50)));
     }
 
     @ParameterizedTest

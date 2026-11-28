@@ -32,7 +32,8 @@ public sealed interface Outlook {
      * @param days the plan of each day, today first
      * @param batteryLevelPct the battery level the plan starts from
      * @param batteryAssumed true while the battery level is a placeholder, not a reading
-     * @param gridAdvice present when the battery would end a day below the minimum charge level
+     * @param gridAdvice present when the battery would end a day below the minimum charge level and a grid charge can
+     *     help
      * @param tripAdvice what the plan does for each trip that departs before the forecast ends, in order of departure;
      *     possibly none
      * @param forecastSource where the forecast came from

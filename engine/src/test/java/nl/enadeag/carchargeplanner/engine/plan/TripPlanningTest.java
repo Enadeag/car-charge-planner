@@ -643,6 +643,7 @@ class TripPlanningTest {
         assertThat(planned.day(SAT).levelAfterChargingPct().value()).isZero();
         assertThat(planned.day(SAT).drivingShortPct()).isCloseTo(108, CLOSE);
         assertThat(planned.gridAdvice().orElseThrow().endLevelPct()).isCloseTo(-58, CLOSE);
+        assertThat(planned.gridAdvice().orElseThrow().energyKwh()).isCloseTo(50 / 0.9, CLOSE);
     }
 
     @Test
@@ -817,8 +818,21 @@ class TripPlanningTest {
         assertThat(advice.day()).isEqualTo(FRI);
         assertThat(advice.endLevelPct()).isCloseTo(-22, CLOSE);
         assertThat(advice.deficitPct()).isCloseTo(52, CLOSE);
-        assertThat(advice.energyKwh()).isCloseTo(52 / 0.9, CLOSE);
         assertThat(planned.trip().shortfall()).contains(TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY);
+    }
+
+    @Test
+    void aDayTheCarRunsOutOnBeforeAnEveningGridChargeForATripIsAdvisedAFullBatteryClearOfThatCharge() {
+        // as above: Friday needs 52 %, but from its 50 % start the battery takes 50 % (55.6 kWh), which leaves it at
+        // 28 %, 2 points under the minimum; the window ends before the trip's grid charge starts at 15:45
+        var planned = plan(system(400), dark(4), 50, at(FRI, 0), trip(SAT, 8, 18, 100));
+        var advice = planned.gridAdvice().orElseThrow();
+        assertThat(advice.energyKwh()).isCloseTo(50 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(28, CLOSE);
+        assertThat(advice.leavesShort()).isTrue();
+        assertThat(planned.grid().start()).isEqualTo(at(FRI, 15, 45));
+        assertThat(advice.window().orElseThrow().end()).isBeforeOrEqualTo(planned.grid().start());
+        assertThat(advice.chargeLimitPct()).contains(new Percent(100));
     }
 
     @Test
@@ -835,7 +849,11 @@ class TripPlanningTest {
         assertThat(advice.day()).isEqualTo(FRI);
         assertThat(advice.endLevelPct()).isCloseTo(-88, CLOSE);
         assertThat(advice.deficitPct()).isCloseTo(118, CLOSE);
-        assertThat(advice.energyKwh()).isCloseTo(118 / 0.9, CLOSE);
+        // the battery takes the 80 % (88.9 kWh) its 20 % start leaves, before the trip's grid charge from 15:45 there
+        // is no room for it, and a full battery still runs out 8 points short
+        assertThat(advice.energyKwh()).isCloseTo(80 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
+        assertThat(advice.window()).isEmpty();
     }
 
     @ParameterizedTest
@@ -970,5 +988,99 @@ class TripPlanningTest {
         var afterTheForecast = trip(SUN, 8, 18, 300);
         var planned = plan(dark(3), 50, at(FRI, 7), started, afterTheForecast);
         assertThat(planned.plan().trips()).isEmpty();
+    }
+
+
+    @Test
+    void aDayWhoseDrivingRunsTheCarOutIsAdvisedNoMoreThanAFullBatteryTakesBeforeIt() {
+        // 600 km a day take 108 % and Friday starts at 50 %: it needs 30 + 58 = 88 %, but the battery takes only 50 %
+        // (55.6 kWh), which still leaves it 8 points short; the smaller charge takes a lower current and a shorter
+        // window than the 26 A until 23:25 the 88 % would
+        var advice = plan(system(600), dark(3), 50, at(FRI, 0)).gridAdvice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.deficitPct()).isCloseTo(88, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(50 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
+        assertThat(advice.leavesShort()).isTrue();
+        var window = advice.window().orElseThrow();
+        assertThat(window.start()).isEqualTo(at(FRI, 7));
+        assertThat(window.end()).isEqualTo(at(FRI, 23, 10));
+        assertThat(window.amps()).isEqualTo(15);
+        assertThat(window.energyKwh()).isCloseTo(50 / 0.9, CLOSE);
+        assertThat(advice.chargeLimitPct()).contains(new Percent(100));
+    }
+
+    @Test
+    void aDayWhoseDrivingRunsTheCarOutAfterItsSolarChargingIsAdvisedTheRoomLeftAfterIt() {
+        // from 20 % the sun charges Friday to 64.71 % from 09:00 to 17:00, and 108 % of driving leave it 43.29 points
+        // short: it needs 73.29 %, which the two hours before the sun cannot hold, and after the sun the battery takes
+        // 35.29 % (39.2 kWh)
+        var advice = plan(system(600), days(List.of(Map.of(), SUNNY, Map.of())), 20, at(FRI, 0)).gridAdvice()
+                .orElseThrow();
+
+        assertThat(advice.deficitPct()).isCloseTo(73.29, within(0.01));
+        assertThat(advice.energyKwh()).isCloseTo(35.288 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
+        var window = advice.window().orElseThrow();
+        assertThat(window.start()).isEqualTo(at(FRI, 17));
+        assertThat(window.energyKwh()).isCloseTo(advice.energyKwh(), CLOSE);
+        assertThat(advice.chargeLimitPct()).contains(new Percent(100));
+    }
+
+    @Test
+    void aWindowAfterTheSunIsAdvisedNoMoreThanTheRoomAtItsStart() {
+        // from 50 % the sun brings Friday to 80 % by 14:25 (its windows count 80.27 %), and 108 % of driving leave it
+        // 28 points short: the 50 % the battery takes in the morning would fit the evening at 32 A, but there the
+        // battery takes only 19.73 %, so the window after the sun charges that
+        var advice = plan(system(600), days(List.of(Map.of(), SUNNY, Map.of())), 50, at(FRI, 0)).gridAdvice()
+                .orElseThrow();
+
+        var window = advice.window().orElseThrow();
+        assertThat(window.start()).isEqualTo(at(FRI, 14, 30));
+        assertThat(advice.energyKwh()).isCloseTo(19.72625 / 0.9, CLOSE);
+        assertThat(window.energyKwh()).isCloseTo(advice.energyKwh(), CLOSE);
+    }
+
+    @Test
+    void anOrdinaryDipIsAdvisedAllItNeeds() {
+        // 300 km a day take 54 %: Friday drives from 90 % to 36 %, and Saturday's 54 % leave it 18 points short. It
+        // needs 30 + 18 = 48 %, which fits the 64 % the battery takes on Saturday morning
+        var advice = plan(system(300), dark(4), 90, at(FRI, 0)).gridAdvice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(SAT);
+        assertThat(advice.energyKwh()).isCloseTo(48 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(30, CLOSE);
+        assertThat(advice.leavesShort()).isFalse();
+        assertThat(advice.window().orElseThrow().start()).isEqualTo(at(SAT, 7));
+        assertThat(advice.chargeLimitPct()).contains(new Percent(84));
+    }
+
+    @Test
+    void anOrdinaryDipIsAdvisedAllItNeedsAlsoAboveTheRoomBeforeItsDriving() {
+        // 400 km a day take 72 %: Friday drives from 90 % to 18 % without running out, and needs 12 % where the battery
+        // takes 10 % before the driving; the charge can come after it, so the advice is not capped
+        var advice = plan(system(400), dark(3), 90, at(FRI, 0)).gridAdvice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.energyKwh()).isCloseTo(12 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(30, CLOSE);
+        assertThat(advice.window()).isPresent();
+    }
+
+    @Test
+    void aDayWhoseDrivingRunsTheCarOutWithAPointOfRoomIsAdvisedThatPoint() {
+        var advice = plan(system(600), dark(3), 99, at(FRI, 0)).gridAdvice().orElseThrow();
+
+        assertThat(advice.energyKwh()).isCloseTo(1 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
+        assertThat(advice.window()).isPresent();
+        assertThat(advice.chargeLimitPct()).contains(new Percent(100));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"99.01", "100"})
+    void aDayWhoseDrivingRunsTheCarOutWithLessThanAPointOfRoomGetsNoGridAdvice(double startPct) {
+        assertThat(plan(system(600), dark(3), startPct, at(FRI, 0)).gridAdvice()).isEmpty();
     }
 }

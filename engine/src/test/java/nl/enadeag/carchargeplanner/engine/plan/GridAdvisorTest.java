@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
+import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
@@ -28,6 +29,7 @@ import java.util.Map;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class GridAdvisorTest {
@@ -373,5 +375,23 @@ class GridAdvisorTest {
         assertThat(window.start()).isEqualTo(fridayAt(23));
         assertThat(window.end()).isEqualTo(at(SAT, 0));
         assertThat(window.importKwh()).isCloseTo(1.38, CLOSE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8, 50", "11, 43.376"})
+    void aRunOutWithoutAWindowIsAdvisedTheLargestRoomFromNowOn(int nowHour, double roomPct) {
+        // 100 kWh at 90 %: Friday starts at 50 % and the sun adds 7.36 kWh (6.624 %) from 09:00 to 10:00, after which
+        // the battery takes 43.376 %; the forecast ends at noon, too soon for either, and 108 % of driving run it out
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var sun = new Window(at(FRI, 9), at(FRI, 10), 32, 7.36, 7.36, 0);
+        var forecast = hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, 12))).toList();
+        var friday = new DayPlan(FRI, new Percent(50), List.of(), List.of(sun), new Percent(56.624),
+                new Percent(80), new Percent(0), 108, 51.376, forecast);
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(List.of(friday), forecast,
+                at(FRI, nowHour)).orElseThrow();
+
+        assertThat(advice.window()).isEmpty();
+        assertThat(advice.energyKwh()).isCloseTo(roomPct / 0.9, CLOSE);
     }
 }

@@ -60,13 +60,15 @@ class DashboardGridAdviceTest {
     }
 
     private static GridAdvice withoutWindow(LocalDate day, double endLevelPct) {
-        return new GridAdvice(day, endLevelPct, 30 - endLevelPct, 6.0, Optional.empty(), Optional.empty());
+        double deficitPct = 30 - endLevelPct;
+        return new GridAdvice(day, endLevelPct, deficitPct, 6.0, endLevelPct + deficitPct, Optional.empty(),
+                Optional.empty());
     }
 
     @Test
     void theGridAdviceDoesNotDependOnTheStoredAwayPeriodsAndTrips() {
         // the tray has neither and shows the same advice
-        var grid = new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, Optional.of(window(at(TODAY, 12, 0))),
+        var grid = new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, 30, Optional.of(window(at(TODAY, 12, 0))),
                 Optional.of(new Percent(60)));
         var trip = new Trip(at(TODAY.plusDays(1), 7, 0), at(TODAY.plusDays(1), 18, 0), 200, false);
         var away = new OneOffAwayPeriod(at(TODAY, 8, 0), at(TODAY, 10, 0));
@@ -87,9 +89,10 @@ class DashboardGridAdviceTest {
     void gridAdviceWithAWindowNamesItsDayInTheHomesZoneWithTheChargeLimitAnd() {
         // 22:30 in UTC on the 2nd is past midnight in Amsterdam: the window is on the 3rd, not tomorrow
         var window = window(Instant.parse("2026-06-02T22:30:00Z"));
-        var grid = new GridAdvice(TODAY.plusDays(2), 17, 13, 3.7, Optional.of(window), Optional.of(new Percent(55)));
+        var grid = new GridAdvice(TODAY.plusDays(2), 17, 13, 3.7, 30, Optional.of(window),
+                Optional.of(new Percent(55)));
 
-        assertThat(advice(grid)).isEqualTo(new GridAdviceView(new DayName.Other(TODAY.plusDays(2)), 3.7, 17,
+        assertThat(advice(grid)).isEqualTo(new GridAdviceView(new DayName.Other(TODAY.plusDays(2)), 3.7, 17, 30, false,
                 Optional.of(new GridWindow(window, new DayName.Other(TODAY.plusDays(2)),
                         new Percent(55)))));
     }
@@ -100,11 +103,23 @@ class DashboardGridAdviceTest {
         var midnight = window(at(TODAY.plusDays(1), 0, 0));
         var limit = Optional.of(new Percent(60));
 
-        var before = advice(new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, Optional.of(lastMinute), limit));
-        var at = advice(new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, Optional.of(midnight), limit));
+        var before = advice(new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, 30, Optional.of(lastMinute), limit));
+        var at = advice(new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, 30, Optional.of(midnight), limit));
 
         assertThat(before.window().orElseThrow().day()).isEqualTo(new DayName.Today(TODAY));
         assertThat(at.window().orElseThrow().day()).isEqualTo(new DayName.Tomorrow(TODAY.plusDays(1)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-8, true", "29.5, false"})
+    void gridAdviceCarriesTheLevelItsChargeEndsTheDayAtAndWhetherThatLeavesItShort(double chargedEndLevelPct,
+            boolean leavesShort) {
+        var advice = advice(new GridAdvice(TODAY, -58, 88, 55.6, chargedEndLevelPct, Optional.empty(),
+                Optional.empty()));
+
+        assertThat(advice.energyKwh()).isEqualTo(55.6);
+        assertThat(advice.chargedEndLevelPct()).isEqualTo(chargedEndLevelPct);
+        assertThat(advice.leavesShort()).isEqualTo(leavesShort);
     }
 
     @Test
@@ -151,8 +166,8 @@ class DashboardGridAdviceTest {
     @CsvSource({"30", "33.3", "100"})
     void theDashboardsMinimumIsThePlansAsItIsNotTheEndLevelAndTheDeficit(double minimumPct) {
         // the deficit's sum with the end level is a hair above 100: the minimum is not made from it
-        var grid = new GridAdvice(TODAY.plusDays(1), -3.3, 103.30000000000001, 6.0, Optional.empty(),
-                Optional.empty());
+        var grid = new GridAdvice(TODAY.plusDays(1), -3.3, 103.30000000000001, 6.0, -3.3 + 103.30000000000001,
+                Optional.empty(), Optional.empty());
 
         var dashboard = dashboard(MADE_AT, Optional.of(grid), minimumPct, List.of(), List.of());
 

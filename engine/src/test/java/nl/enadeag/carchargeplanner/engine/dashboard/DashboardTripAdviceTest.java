@@ -352,7 +352,7 @@ class DashboardTripAdviceTest {
 
     @Test
     void theGridAdviceShowsWithTodayAndNoOtherDay() {
-        var advice = new GridAdvice(TODAY.plusDays(2), 12, 18, 7.4, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(2), 12, 18, 7.4, 30, Optional.empty(), Optional.empty());
         var dashboard = dashboard(MADE_AT, true, Optional.of(advice), List.of());
 
         assertThat(dashboard.days()).extracting(dashboard::gridAdviceOn)
@@ -361,7 +361,7 @@ class DashboardTripAdviceTest {
 
     @Test
     void aPlanWhoseFirstDayIsNotTodayShowsTheGridAdviceWithNoDay() {
-        var advice = new GridAdvice(TODAY.plusDays(2), 12, 18, 7.4, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(2), 12, 18, 7.4, 30, Optional.empty(), Optional.empty());
         var shown = dashboard(MADE_AT, true, Optional.of(advice), List.of());
         var later = withoutToday(shown);
 
