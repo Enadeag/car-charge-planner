@@ -312,6 +312,17 @@
   <string name="trip_advice_at">%1$s at %2$s</string>
   <!-- a start later today, at 18:00 or after -->
   <string name="trip_advice_tonight">tonight</string>
+  <!-- why a trip leaves short, before trip_advice_short: %1$s the minimum charge level, %2$s the level the trip needs,
+       above 100, %3$s a full battery, each written already -->
+  <string name="trip_advice_beyond_battery">This trip cannot be done on one charge: with the minimum of %1$s%% it needs %2$s%%, and a full battery holds %3$s%%.</string>
+  <!-- why a trip leaves short, before trip_advice_short: %1$s the minimum charge level, written already -->
+  <string name="trip_advice_daily_beyond_battery">Your daily distance alone is more than the battery gives above the minimum of %1$s%%, so no trip can be done on one charge.</string>
+  <!-- why a trip leaves short, before trip_advice_short: %1$s the battery level at the departure, %2$s the level the
+       trip needs, each written already -->
+  <string name="trip_advice_driving_after_charge">The driving before the departure comes after this charge, so the battery is at %1$s%% when you leave, under the %2$s%% the trip needs.</string>
+  <!-- why a trip leaves short, before trip_advice_short: %1$s the battery level at the departure, %2$s the level the
+       trip needs, each written already -->
+  <string name="trip_advice_trip_before">The trip before it uses the charge, so the battery is at %1$s%% when you leave, under the %2$s%% this trip needs.</string>
   <!-- %1$s how many km the battery falls short, rounded up, written already -->
   <string name="trip_advice_short">The battery is %1$s km short for the trip: plan a charging stop.</string>
   <!-- the battery level the advice starts from, written already: assumed, or entered by the owner -->

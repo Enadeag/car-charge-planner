@@ -43,6 +43,21 @@ internal object TripAdvices {
             Percent(departurePct), kmShort, Percent(max(0.0, departurePct - 52)), neededPct, Percent(limitPct),
             Optional.empty())
 
+    /** A trip that leaves short for a reason, with the levels the plan gives for that reason, as the desktop's test. */
+    fun shortOf(reason: TripAdvice.Shortfall): TripAdvice {
+        val grid = Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED))
+        return when (reason) {
+            TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY -> TripAdvice(TRIP, Percent(100.0), listOf(), Percent(45.0),
+                grid, Percent(100.0), 111.8, Percent(6.85), 123.15, Percent(100.0), Optional.of(reason))
+            TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY -> TripAdvice(TRIP, Percent(100.0), listOf(),
+                Percent(45.0), grid, Percent(100.0), 109.2, Percent(46.85), 122.6, Percent(100.0), Optional.of(reason))
+            TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE -> TripAdvice(TRIP, Percent(92.82), listOf(), Percent(41.0),
+                grid, Percent(91.0), 8.8, Percent(37.18), 92.82, Percent(100.0), Optional.of(reason))
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE -> TripAdvice(TRIP, Percent(92.1), listOf(),
+                Percent(37.9), Optional.empty(), Percent(37.9), 261.8, Percent(0.0), 92.1, Percent(93.0),
+                Optional.of(reason))
+        }
+    }
 
     /** The engine's dashboard of a plan made at 10:20 today from a battery level of 45%, with a target of 80%. */
     private fun dashboard(advice: List<TripAdvice>, assumed: Boolean): DashboardView =

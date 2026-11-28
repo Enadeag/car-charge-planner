@@ -34,6 +34,8 @@ import nl.enadeag.carchargeplanner.engine.dashboard.StartLevel
 import nl.enadeag.carchargeplanner.engine.dashboard.TripAdviceView
 import nl.enadeag.carchargeplanner.engine.dashboard.TripGridStart
 import nl.enadeag.carchargeplanner.engine.dashboard.TripPlan
+import nl.enadeag.carchargeplanner.engine.dashboard.TripShortfall
+import nl.enadeag.carchargeplanner.engine.plan.TripAdvice
 import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge
 import nl.enadeag.carchargeplanner.engine.plan.Window
 
@@ -351,7 +353,7 @@ internal class DashboardWords(private val resources: Resources, private val loca
         return TripAdviceText(text(R.string.trip_advice_label), title, plan, from)
     }
 
-    /** What to charge and when. */
+    /** What to charge and when, and why and how far the battery falls short. */
     private fun planText(advice: TripAdviceView, day: (DayName) -> String, onToday: Boolean): String {
         val sentences = when (val plan = advice.plan()) {
             is TripPlan.Enough ->
@@ -373,7 +375,25 @@ internal class DashboardWords(private val resources: Resources, private val loca
         } else {
             null
         }
-        return (sentences + listOfNotNull(short)).joinToString(" ")
+        val why = advice.shortfall().orElse(null)?.let { shortfall(it) }
+        return (sentences + listOfNotNull(why, short)).joinToString(" ")
+    }
+
+    /** Why the battery leaves short, with the levels that say it. */
+    private fun shortfall(shortfall: TripShortfall): String {
+        val departure = whole(shortfall.departureLevelPct().value())
+        val required = whole(shortfall.requiredPct())
+        val minimum = whole(shortfall.minimumPct().value())
+        return when (shortfall.reason()) {
+            TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY ->
+                text(R.string.trip_advice_beyond_battery, minimum, required, whole(Percent.MAX.toDouble()))
+            TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY ->
+                text(R.string.trip_advice_daily_beyond_battery, minimum)
+            TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE ->
+                text(R.string.trip_advice_driving_after_charge, departure, required)
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE ->
+                text(R.string.trip_advice_trip_before, departure, required)
+        }
     }
 
     /** When to start the grid charge, and what to set for it. */

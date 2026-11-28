@@ -226,6 +226,10 @@
   <string name="trip_advice_now">nu</string>
   <string name="trip_advice_at">%1$s om %2$s</string>
   <string name="trip_advice_tonight">vanavond</string>
+  <string name="trip_advice_beyond_battery">Deze rit kan niet op één lading: met het minimum van %1$s%% vraagt hij %2$s%% en een volle accu heeft %3$s%%.</string>
+  <string name="trip_advice_daily_beyond_battery">Je dagelijkse afstand is alleen al meer dan de accu boven het minimum van %1$s%% geeft, dus geen rit lukt op één lading.</string>
+  <string name="trip_advice_driving_after_charge">Het rijden vóór het vertrek komt na deze lading, dus bij vertrek staat de accu op %1$s%%, onder de %2$s%% die de rit vraagt.</string>
+  <string name="trip_advice_trip_before">De rit ervoor gebruikt de lading, dus bij vertrek staat de accu op %1$s%%, onder de %2$s%% die deze rit vraagt.</string>
   <string name="trip_advice_short">De accu komt %1$s km tekort voor de rit: plan een laadstop.</string>
   <string name="trip_advice_assumed">Uitgaande van een accuniveau van %1$s%%.</string>
   <string name="trip_advice_entered">Uitgaande van het accuniveau van %1$s%% dat je invulde.</string>
