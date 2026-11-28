@@ -15,8 +15,9 @@ import java.util.Optional;
  * @param phases the phases the charger charges on
  * @param minimumPct the minimum charge level of the battery
  * @param chargeLimitPct the charge limit to set in the car or the charger, present exactly for a grid charge
- * @param fillsBattery whether the grid charge is as much as the battery can take and still leaves the day it is for
- *     below the minimum; false for a solar window
+ * @param fillsBattery whether the grid charge is as much as can be charged for the day it is for, by the room up to a
+ *     full battery or by the free time, and still leaves that day more than 1 percentage point below the minimum;
+ *     false for a solar window
  */
 public record Announcement(AnnouncementKind kind, Window window, ZoneId zone, Phases phases, Percent minimumPct,
         Optional<Percent> chargeLimitPct, boolean fillsBattery) implements Notice {

@@ -12,12 +12,13 @@ import java.util.Optional;
  *     the battery holds
  * @param deficitPct how far that is below the minimum
  * @param energyKwh the wall-side energy to charge: what brings the end of that day up to the minimum, or less when a
- *     day whose driving runs the car out needs more than the battery can take before it; then the energy that fills
- *     the battery
+ *     day whose driving runs the car out needs more than the battery can take before it or a window can deliver; then
+ *     as much as can be charged for that day
  * @param chargedEndLevelPct the level at the end of that day with the grid charge: the minimum, or below it when the
  *     energy is less than the day needs; below 0 when that day's driving is more than a full battery holds
  * @param window the window to charge in, on that day or the latest day before it with room, starting within the
- *     charging hours; empty when no day has room
+ *     charging hours; for a day whose driving runs the car out, on the day whose window brings the most, the latest
+ *     on a tie, and after that day's solar charging; empty when no day has room
  * @param chargeLimitPct the charge limit to set in the car or the charger, so the charge stops when the window's energy
  *     is in: a whole percentage; present exactly when the window is
  */
@@ -43,7 +44,7 @@ public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, d
 
     /**
      * Whether the battery still ends that day more than 1 percentage point below the minimum with the grid charge, as
-     * the battery cannot take what the day needs; less is noise.
+     * the battery or the free time cannot take what the day needs; less is noise.
      *
      * @return true when the charged end level is more than 1 point below the end level plus the deficit
      */

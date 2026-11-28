@@ -185,30 +185,39 @@ public final class GridAdvisor {
     }
 
     /**
-     * The charge and its best window on the last of the days that has room for it. A window does not cross midnight.
-     * A day the car runs out on needs its charge before its driving, so there the charge is at most the room up to a
-     * full battery at the window's start, the sun still to come that day kept out: the largest such charge that has
-     * a window, and a charge smaller than the noise is none. Without a window the charge is the largest of the last
-     * day with room; empty when the car runs out and no day has room.
+     * The charge and its best window. A window does not cross midnight. For an ordinary dip it is on the last of the
+     * days that has room for the whole charge. A day the car runs out on needs its charge before its driving, so there
+     * the charge is at most the room up to a full battery at the window's start, which comes after the solar charging
+     * the plan still puts in that day, so the charge limit never stops that sun: of the days, the one whose window
+     * brings the most, on a tie the latest, and a charge smaller than the noise is none. Without a window the charge
+     * is the largest of the last day with room; empty when the car runs out and no day has room.
      */
     private Optional<Charge> latestPlacement(List<DayPlan> days, List<TripAdvice> trips, double deficitPct,
             boolean runsOut, List<ForecastStep> forecast, Instant notBefore, List<BlockedTime> tripGrid) {
         var awayTime = away.during(forecast, zone);
         var latestFirst = new ArrayList<>(days);
         Collections.reverse(latestFirst);
+        Charge most = null;
         Charge withoutWindow = null;
         for (var day : latestFirst) {
             var unavailable = new ArrayList<>(awayTime);
             unavailable.addAll(tripGrid);
             day.windows().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
             var quarters = placements.quarterHours(day.date(), day.date(), forecast, unavailable);
-            var rooms = runsOut ? roomsFrom(day, trips, quarters, notBefore) : Map.<Instant, Double>of();
+            var rooms = runsOut ? roomsAfterSun(day, trips, quarters, notBefore) : Map.<Instant, Double>of();
             var charges = runsOut ? chargesWithRoom(quarters, rooms, deficitPct) : List.of(deficitPct);
             for (double chargePct : charges) {
                 var window = bestPlacement(quarters, energyKwh(chargePct), notBefore,
-                        candidate -> !runsOut || rooms.get(candidate.start()) >= chargePct);
+                        candidate -> !runsOut || rooms.getOrDefault(candidate.start(), 0.0) >= chargePct);
                 if (window.isPresent()) {
-                    return Optional.of(new Charge(chargePct, window));
+                    var charge = new Charge(chargePct, window);
+                    if (!runsOut) {
+                        return Optional.of(charge);
+                    }
+                    if (most == null || bringsMore(charge, most)) {
+                        most = charge;
+                    }
+                    break;
                 }
             }
             if (withoutWindow == null) {
@@ -217,32 +226,28 @@ public final class GridAdvisor {
                         .orElse(null);
             }
         }
-        return Optional.ofNullable(withoutWindow);
+        return Optional.ofNullable(most != null ? most : withoutWindow);
+    }
+
+    /** Whether a charge brings more energy than another, to the kWh's sixth decimal, so a rounding is no tie-breaker. */
+    private boolean bringsMore(Charge charge, Charge than) {
+        return Charging.roundKwh(energyKwh(charge.chargePct())) > Charging.roundKwh(energyKwh(than.chargePct()));
     }
 
     /**
-     * The room up to a full battery at each quarter's start from {@code notBefore} on: 100 less the level there and
-     * less the solar charging the plan still puts in that day, so a grid charge takes no room the plan's own sun
-     * needs.
+     * The room up to a full battery at each quarter's start from {@code notBefore} on and from the end of the day's
+     * last solar window on: 100 less the level there.
      */
-    private Map<Instant, Double> roomsFrom(DayPlan day, List<TripAdvice> trips,
+    private Map<Instant, Double> roomsAfterSun(DayPlan day, List<TripAdvice> trips,
             List<GridPlacements.QuarterHour> quarters, Instant notBefore) {
+        var from = day.windows().stream().map(Window::end).reduce(notBefore, Hours::latest);
         var rooms = new HashMap<Instant, Double>();
         for (var quarter : quarters) {
-            if (!quarter.start().isBefore(notBefore)) {
-                rooms.put(quarter.start(), 100 - levelAtPct(List.of(day), trips, quarter.start())
-                        - solarAheadPct(day, quarter.start()));
+            if (!quarter.start().isBefore(from)) {
+                rooms.put(quarter.start(), 100 - levelAtPct(List.of(day), trips, quarter.start()));
             }
         }
         return rooms;
-    }
-
-    /** The solar charging of a day from a moment on, also after a trip's return, so the room is never too large. */
-    private double solarAheadPct(DayPlan day, Instant moment) {
-        return day.windows().stream()
-                .filter(solar -> solar.end().isAfter(moment))
-                .mapToDouble(solar -> percentOf(solar.solarKwh()))
-                .sum();
     }
 
     /**
@@ -271,7 +276,7 @@ public final class GridAdvisor {
                 .toList();
     }
 
-    /** The largest charge the room up to a full battery allows from {@code notBefore} on, when not below the noise. */
+    /** The largest charge the room up to a full battery allows, when not below the noise. */
     private static Optional<Double> largestRoom(Map<Instant, Double> rooms, double deficitPct) {
         return rooms.values().stream()
                 .map(roomPct -> Math.min(deficitPct, roomPct))
