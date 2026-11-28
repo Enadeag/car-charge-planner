@@ -68,6 +68,7 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Grid advice | Advies: laden uit het net | the heading of today's grid advice |
 | Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10. | Laad 8,4 kWh uit het net: zondag 09:00 – 15:10. | the grid advice's title; "before Sunday" when no day has room |
 | Without it the battery ends Sunday at 17%, below the minimum of 30%. | Anders eindigt de accu zondag op 17%, onder het minimum van 30%. | why the grid advice; "runs empty" when it would end at 0% or below |
+| Even with it, the battery ends today at 28%, below the minimum of 30%. | Ook dan eindigt de accu vandaag op 28%, onder het minimum van 30%. | after the why when the battery cannot take what the day needs; when even a full battery runs empty: "Even with it, the battery runs empty today: that day's driving is more than a full battery holds." ("Ook dan raakt de accu vandaag leeg: het rijden van die dag is meer dan een volle accu aankan.") |
 | Set 16 A (3.7 kW), and a charge limit of 80% in the car or the charger. | Stel 16 A in (3,7 kW), en een laadlimiet van 80% in de auto of de laadpaal. | what to set for the grid charge; otherwise "No day before it has room for a grid charge." |
 | Solar, House, Charge window | Zonnestroom, Huis, Laadvenster | the solar chart's legend; "House" is the legend's short word for the baseload, as on the desktop, not "House use" |
 | now | nu | on the chart's line at the moment the plan was made, today only |
@@ -186,7 +187,7 @@ The notifications say the desktop's facts in the dashboard's words, with "Tap" (
 | English | Dutch | Note |
 | --- | --- | --- |
 | Charge window 11:15 to 14:30 | Laadvenster 11:15 tot 14:30 | a solar window's title; its text starts with what to set ("Set the charge current to 10 A (2.3 kW) in your charger's app.", "Stel in de app van je laadpaal de laadstroom in op 10 A (2,3 kW).") and ends "About 7.9 kWh, 92% solar." ("Ongeveer 7,9 kWh, 92% zonnestroom.") |
-| Grid charge window 09:00 to 15:10 | Laden uit het net 09:00 tot 15:10 | the grid charge's title, also a trip's planned grid charge's |
+| Grid charge window 09:00 to 15:10 | Laden uit het net 09:00 tot 15:10 | the grid charge's title, also a trip's planned grid charge's; the grid advice's text ends "About 8.4 kWh, needed to stay above 30%. Set the charge limit in the car or the charger to 80%." ("Ongeveer 8,4 kWh, nodig om boven 30% te blijven. Stel de laadlimiet in de auto of de laadpaal in op 80%."), or, when the battery or the free time cannot take what the day needs, "About 55.6 kWh, as much as can be charged for that day. Set the charge limit in the car or the charger to 100%." ("Ongeveer 55,6 kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de laadpaal in op 100%.") |
 | Start charging now | Start nu met laden | a trip's grid charge that cannot wait |
 | Check the battery level | Controleer het accuniveau | the battery check's title; its text ends "Tap to enter the level the car shows." ("Tik om het accuniveau in te vullen dat de auto aangeeft.") |
 | Enter battery level | Accuniveau invullen | the battery check's one action, which opens the entry of the level; a notification's word only, as the dashboard's button is Update battery level (Accuniveau bijwerken) |

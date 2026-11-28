@@ -19,12 +19,18 @@ class AnnouncementTest {
     @Test
     void aGridChargeWithoutAChargeLimitIsRefused() {
         assertThatThrownBy(() -> new Announcement(AnnouncementKind.GRID_CHARGE, WINDOW, BRUSSELS, Phases.ONE,
-                new Percent(30), Optional.empty())).isInstanceOf(IllegalArgumentException.class);
+                new Percent(30), Optional.empty(), false)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aSolarWindowWithAChargeLimitIsRefused() {
         assertThatThrownBy(() -> new Announcement(AnnouncementKind.SOLAR_WINDOW, WINDOW, BRUSSELS, Phases.ONE,
-                new Percent(30), Optional.of(new Percent(80)))).isInstanceOf(IllegalArgumentException.class);
+                new Percent(30), Optional.of(new Percent(80)), false)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aSolarWindowThatFillsTheBatteryIsRefused() {
+        assertThatThrownBy(() -> new Announcement(AnnouncementKind.SOLAR_WINDOW, WINDOW, BRUSSELS, Phases.ONE,
+                new Percent(30), Optional.empty(), true)).isInstanceOf(IllegalArgumentException.class);
     }
 }

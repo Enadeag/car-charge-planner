@@ -15,7 +15,8 @@ final class GridAdviceBuilder {
         var zone = parts.zone();
         var today = parts.today();
         return parts.gridAdvice().map(advice -> new GridAdviceView(DayName.of(advice.day(), today),
-                advice.energyKwh(), advice.endLevelPct(), window(advice, zone, today)));
+                advice.energyKwh(), advice.endLevelPct(), advice.chargedEndLevelPct(), advice.leavesShort(),
+                window(advice, zone, today)));
     }
 
     /** The window's day is that of its start in the home's zone; the charge limit comes with the window. */

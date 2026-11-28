@@ -72,9 +72,17 @@ public final class AnnouncementTexts {
                     + messages.text(TextKey.NOTIFY_WINDOW_BODY, energy,
                             messages.whole(window.solarSharePct().value())));
             case GRID_CHARGE -> new NotificationText(messages.text(TextKey.NOTIFY_GRID_TITLE, span), setting + " "
-                    + messages.text(TextKey.NOTIFY_GRID_BODY, energy, messages.whole(announcement.minimumPct().value()),
-                    messages.whole(announcement.chargeLimitPct().orElseThrow().value())));
+                    + gridBody(announcement, energy, messages));
         };
+    }
+
+    /** How much, why, and the charge limit; a charge that fills the battery says so instead of the minimum. */
+    private static String gridBody(Announcement announcement, String energy, Messages messages) {
+        var limit = messages.whole(announcement.chargeLimitPct().orElseThrow().value());
+        if (announcement.fillsBattery()) {
+            return messages.text(TextKey.NOTIFY_GRID_FULL_BODY, energy, limit);
+        }
+        return messages.text(TextKey.NOTIFY_GRID_BODY, energy, messages.whole(announcement.minimumPct().value()), limit);
     }
 
     private static NotificationText chargeStart(TripChargeStart start, Messages messages) {

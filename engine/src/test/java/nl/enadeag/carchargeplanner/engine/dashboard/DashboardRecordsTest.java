@@ -282,7 +282,13 @@ class DashboardRecordsTest {
     }
 
     private static GridAdviceView gridAdvice(double energyKwh, double endLevelPct) {
-        return new GridAdviceView(new DayName.Tomorrow(DAY.plusDays(1)), energyKwh, endLevelPct, Optional.empty());
+        return gridAdvice(energyKwh, endLevelPct, Math.max(endLevelPct, 30), false);
+    }
+
+    private static GridAdviceView gridAdvice(double energyKwh, double endLevelPct, double chargedEndLevelPct,
+            boolean leavesShort) {
+        return new GridAdviceView(new DayName.Tomorrow(DAY.plusDays(1)), energyKwh, endLevelPct, chargedEndLevelPct,
+                leavesShort, Optional.empty());
     }
 
     @ParameterizedTest
@@ -295,6 +301,41 @@ class DashboardRecordsTest {
     @CsvSource({"NaN", "Infinity", "-Infinity"})
     void theGridAdvicesEndLevelIsFinite(double endLevelPct) {
         assertThatThrownBy(() -> gridAdvice(6, endLevelPct)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NaN", "Infinity", "9.99"})
+    void theGridAdvicesChargedEndLevelIsFiniteAndNotBelowTheEndLevel(double chargedEndLevelPct) {
+        assertThatThrownBy(() -> gridAdvice(6, 10, chargedEndLevelPct, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theGridAdviceTakesAChargedEndLevelAtTheEndLevel() {
+        assertThat(gridAdvice(6, -8, -8, true).chargedEndLevelPct()).isEqualTo(-8);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, true", "-8, true", "0.01, false", "28, false"})
+    void theGridAdviceRunsEmptyWithItsChargeExactlyWhenTheChargedDayEndsAtOrBelowNothing(double chargedEndLevelPct,
+            boolean runsEmpty) {
+        assertThat(gridAdvice(6, -58, chargedEndLevelPct, true).runsEmptyCharged()).isEqualTo(runsEmpty);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"30", "30.1"})
+    void theDashboardRefusesAGridAdviceThatLeavesTheDayShortAtOrAboveTheMinimum(double chargedEndLevelPct) {
+        assertThatThrownBy(() -> dashboardWith(gridAdvice(6, -58, chargedEndLevelPct, true)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"29.99, true", "30, false"})
+    void theDashboardTakesAGridAdviceThatLeavesTheDayShortBelowTheMinimumOrBringsItUpToIt(double chargedEndLevelPct,
+            boolean leavesShort) {
+        var advice = gridAdvice(6, -58, chargedEndLevelPct, leavesShort);
+
+        assertThat(dashboardWith(advice).gridAdvice()).contains(advice);
     }
 
     private static DashboardView dashboardWith(GridAdviceView advice) {
@@ -341,11 +382,11 @@ class DashboardRecordsTest {
         var before = new GridWindow(WINDOW, new DayName.Today(DAY), limit);
         var after = new GridWindow(WINDOW, new DayName.Other(DAY.plusDays(2)), limit);
 
-        assertThat(new GridAdviceView(tomorrow, 6, 10, Optional.of(sameDay)).window())
+        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(sameDay)).window())
                 .contains(sameDay);
-        assertThat(new GridAdviceView(tomorrow, 6, 10, Optional.of(before)).window())
+        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(before)).window())
                 .contains(before);
-        assertThatThrownBy(() -> new GridAdviceView(tomorrow, 6, 10, Optional.of(after)))
+        assertThatThrownBy(() -> new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(after)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

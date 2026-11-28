@@ -201,7 +201,7 @@ public final class Announcer {
         var candidates = candidates(days, config);
         advice.window().ifPresent(window -> candidates.add(new Announcement(AnnouncementKind.GRID_CHARGE, window,
                 config.system().timezone(), config.system().charger().phases(), config.planning().minimumPct(),
-                advice.chargeLimitPct())));
+                advice.chargeLimitPct(), advice.leavesShort())));
         return candidates;
     }
 
@@ -209,7 +209,7 @@ public final class Announcer {
         var found = new ArrayList<Announcement>();
         days.forEach(day -> day.windows().forEach(window ->
                 found.add(new Announcement(AnnouncementKind.SOLAR_WINDOW, window, config.system().timezone(),
-                        config.system().charger().phases(), config.planning().minimumPct(), Optional.empty()))));
+                        config.system().charger().phases(), config.planning().minimumPct(), Optional.empty(), false))));
         return found;
     }
 

@@ -55,7 +55,7 @@ class NotificationsTest {
     private val notifications = Notifications(app, Clock.fixed(now, ZoneOffset.UTC))
 
     private val solar = Announcement(AnnouncementKind.SOLAR_WINDOW, window, amsterdam, Phases.ONE, Percent(30.0),
-        Optional.empty())
+        Optional.empty(), false)
 
     @Before
     fun allowNotificationsOnA24HourClock() {

@@ -181,15 +181,29 @@ class AnnouncerTest {
     void theGridAdvicesWindowIsAnnouncedAsAGridChargeBesideTheSolarWindowsInTheOrderTheyStart() {
         var solar = window(6, 9);
         var grid = new Window(at(DAY, 5, 30), at(DAY, 6, 0), 13, 3.0, 0, 1.5);
-        var advice = new GridAdvice(DAY, 8, 22, 1.5, Optional.of(grid), Optional.of(new Percent(32)));
+        var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
         var now = at(DAY, 5, 20);
 
         announcer().announceDue(dayWith(solar), advice, forecast(now, Freshness.FRESH), now, config(60));
 
-        assertThat(told).extracting(Announcement::kind, Announcement::window, Announcement::chargeLimitPct)
+        assertThat(told).extracting(Announcement::kind, Announcement::window, Announcement::chargeLimitPct,
+                        Announcement::fillsBattery)
                 .containsExactly(
-                        tuple(AnnouncementKind.GRID_CHARGE, grid, Optional.of(new Percent(32))),
-                        tuple(AnnouncementKind.SOLAR_WINDOW, solar, Optional.empty()));
+                        tuple(AnnouncementKind.GRID_CHARGE, grid, Optional.of(new Percent(32)), false),
+                        tuple(AnnouncementKind.SOLAR_WINDOW, solar, Optional.empty(), false));
+    }
+
+    @Test
+    void aGridChargeThatLeavesTheDayShortIsAnnouncedAsFillingTheBattery() {
+        // the day runs 58 points short and needs 88; the 50 points a full battery takes leave it at -8 %
+        var grid = new Window(at(DAY, 5, 30), at(DAY, 14, 50), 26, 5.98, 0, 55.6);
+        var advice = new GridAdvice(DAY, -58, 88, 55.6, -8, Optional.of(grid), Optional.of(new Percent(100)));
+        var now = at(DAY, 5, 20);
+
+        announcer().announceDue(dayWith(), advice, forecast(now, Freshness.FRESH), now, config(60));
+
+        assertThat(told).extracting(Announcement::kind, Announcement::fillsBattery)
+                .containsExactly(tuple(AnnouncementKind.GRID_CHARGE, true));
     }
 
     @Test
@@ -412,12 +426,12 @@ class AnnouncerTest {
     @Test
     void theGridAdvicesWindowIsDueLikeTheSolarWindows() {
         var grid = new Window(at(DAY, 5, 30), at(DAY, 6, 0), 13, 3.0, 0, 1.5);
-        var advice = new GridAdvice(DAY, 8, 22, 1.5, Optional.of(grid), Optional.of(new Percent(32)));
+        var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
         var now = at(DAY, 4, 0);
 
         assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, List.of(), forecast(now, Freshness.FRESH), now,
                 config(15))).contains(at(DAY, 5, 15));
-        var withoutWindow = new GridAdvice(DAY, 8, 22, 1.5, Optional.empty(), Optional.empty());
+        var withoutWindow = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.empty(), Optional.empty());
         assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow, List.of(),
                 forecast(now, Freshness.FRESH), now, config(15))).contains(at(DAY, 5, 45));
     }

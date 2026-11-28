@@ -235,7 +235,7 @@ class OutlookMapperTest {
     @Test
     void inDutchGridAdviceNamesTheDayInLowerCaseInsideTheSentence() {
         var sunday = TODAY.plusDays(2);
-        var advice = new GridAdvice(sunday, 22, 8, 11.0, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(sunday, 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(sunday)), new Percent(50),
                 false, Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30), new Percent(80));
 
@@ -248,7 +248,7 @@ class OutlookMapperTest {
     void gridAdviceSaysHowMuchWhenAndWhy() {
         var sunday = TODAY.plusDays(2);
         var evening = new Window(at(TODAY.plusDays(1), 21, 0), at(TODAY.plusDays(2), 0, 0), 16, 3.7, 0, 11.0);
-        var advice = new GridAdvice(sunday, 22, 8, 11.0, Optional.of(evening), Optional.of(new Percent(57)));
+        var advice = new GridAdvice(sunday, 22, 8, 11.0, 30, Optional.of(evening), Optional.of(new Percent(57)));
 
         var model = advised(advice, day(TODAY), day(TODAY.plusDays(1)), day(sunday)).days().getFirst().gridAdvice()
                 .orElseThrow();
@@ -258,9 +258,50 @@ class OutlookMapperTest {
                 + "Set 16 A (3.7 kW), and a charge limit of 57% in the car or the charger.");
     }
 
+    private static String detail(OutlookMapper mapper, GridAdvice advice) {
+        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY)), new Percent(50), false,
+                Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30), new Percent(80));
+        return ((DashboardModel.Plan) mapper.map(planned)).days().getFirst().gridAdvice().orElseThrow().detail();
+    }
+
+    @Test
+    void gridAdviceThatAFullBatteryCannotFixSaysTheDayStillEndsLow() {
+        // 22 points short of running out: 52 % needed, 50 % taken, 28 % at the end of the day
+        var window = new Window(at(TODAY, 7, 0), at(TODAY, 15, 40), 28, 6.4, 0, 55.6);
+        var advice = new GridAdvice(TODAY, -22, 52, 55.6, 28, Optional.of(window), Optional.of(new Percent(100)));
+
+        assertThat(detail(MAPPER, advice)).isEqualTo("Without it the battery runs empty today; the minimum is 30%. "
+                + "Even with it, the battery ends today at 28%, below the minimum of 30%. "
+                + "Set 28 A (6.4 kW), and a charge limit of 100% in the car or the charger.");
+        assertThat(detail(DUTCH, advice)).isEqualTo("Anders raakt de accu vandaag leeg; het minimum is 30%. "
+                + "Ook dan eindigt de accu vandaag op 28%, onder het minimum van 30%. "
+                + "Stel 28 A in (6,4 kW), en een laadlimiet van 100% in de auto of de laadpaal.");
+    }
+
+    @Test
+    void gridAdviceThatAFullBatteryCannotFixSaysTheDayStillRunsEmpty() {
+        var window = new Window(at(TODAY, 7, 0), at(TODAY, 23, 10), 15, 3.5, 0, 55.6);
+        var advice = new GridAdvice(TODAY, -58, 88, 55.6, -8, Optional.of(window), Optional.of(new Percent(100)));
+
+        assertThat(detail(MAPPER, advice)).isEqualTo("Without it the battery runs empty today; the minimum is 30%. "
+                + "Even with it, the battery runs empty today: that day's driving is more than a full battery holds. "
+                + "Set 15 A (3.5 kW), and a charge limit of 100% in the car or the charger.");
+        assertThat(detail(DUTCH, advice)).isEqualTo("Anders raakt de accu vandaag leeg; het minimum is 30%. "
+                + "Ook dan raakt de accu vandaag leeg: het rijden van die dag is meer dan een volle accu aankan. "
+                + "Stel 15 A in (3,5 kW), en een laadlimiet van 100% in de auto of de laadpaal.");
+    }
+
+    @Test
+    void gridAdviceThatLeavesTheDayLessThanAPointShortSaysNothingMore() {
+        var advice = new GridAdvice(TODAY, -22, 52, 57.2, 29.5, Optional.empty(), Optional.empty());
+
+        assertThat(detail(MAPPER, advice)).isEqualTo("Without it the battery runs empty today; the minimum is 30%. "
+                + "No day before it has room for a grid charge.");
+    }
+
     @Test
     void gridAdviceWithoutRoomForAChargeSaysSo() {
-        var advice = new GridAdvice(TODAY.plusDays(1), -5, 35, 23.3, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(1), -5, 35, 23.3, 30, Optional.empty(), Optional.empty());
 
         var model = advised(advice, day(TODAY), day(TODAY.plusDays(1))).days().getFirst().gridAdvice().orElseThrow();
 
@@ -270,7 +311,7 @@ class OutlookMapperTest {
 
     @Test
     void theDayThatNeedsTheGridChargeShowsItOnItsTab() {
-        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
 
         var days = advised(advice, day(TODAY), day(TODAY.plusDays(1)), day(TODAY.plusDays(2))).days();
 
@@ -455,7 +496,7 @@ class OutlookMapperTest {
 
     @Test
     void theGridAdviceIsOnTheDayTheEngineShowsItWith() {
-        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
 
         var days = advised(advice, day(TODAY), day(TODAY.plusDays(1))).days();
 
@@ -465,7 +506,7 @@ class OutlookMapperTest {
     @Test
     void aPlanWhoseFirstDayIsNotTodayHasNoDayWithTheGridAdvice() {
         // the engine shows grid advice with the day the plan was made only, not with the first day
-        var advice = new GridAdvice(TODAY.plusDays(2), 22, 8, 11.0, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(2), 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
 
         var days = advised(advice, day(TODAY.plusDays(1)), day(TODAY.plusDays(2))).days();
 
@@ -474,7 +515,7 @@ class OutlookMapperTest {
 
     @Test
     void theDayWithTheGridAdviceKeepsItsTrips() {
-        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, Optional.empty(), Optional.empty());
+        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
         var trip = new Trip(at(TODAY, 15, 0), at(TODAY, 18, 0), 40, false);
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(TODAY.plusDays(1))),
                 new Percent(50), false, Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30),

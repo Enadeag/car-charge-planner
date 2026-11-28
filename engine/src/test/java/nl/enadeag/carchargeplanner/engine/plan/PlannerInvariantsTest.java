@@ -140,8 +140,17 @@ class PlannerInvariantsTest {
         var given = advice.get();
         double addedPct = given.energyKwh() * input.system().charger().efficiency()
                 / input.system().car().usableBatteryKwh() * 100;
-        assertThat(given.endLevelPct() + addedPct).as("the grid charge brings the day up to the minimum")
-                .isCloseTo(minimum, within(EPS));
+        assertThat(given.chargedEndLevelPct()).as("the end level with the grid charge")
+                .isCloseTo(given.endLevelPct() + addedPct, within(EPS));
+        var dip = days.stream().filter(day -> day.date().equals(given.day())).findFirst().orElseThrow();
+        if (dip.drivingShortPct() > GridAdvisor.MIN_DEFICIT_PCT) {
+            // a day the car runs out on gets what a window or the room up to a full battery allows
+            assertThat(addedPct).as("a run-out's grid charge is at most what the day needs")
+                    .isBetween(GridAdvisor.MIN_DEFICIT_PCT - EPS, given.deficitPct() + EPS);
+        } else {
+            assertThat(given.endLevelPct() + addedPct).as("the grid charge brings the day up to the minimum")
+                    .isCloseTo(minimum, within(EPS));
+        }
         given.window().ifPresent(window -> {
             assertThat(window.start()).isAfterOrEqualTo(input.now());
             assertThat(window.start().atZone(input.system().timezone()).toLocalDate()).isBeforeOrEqualTo(given.day());

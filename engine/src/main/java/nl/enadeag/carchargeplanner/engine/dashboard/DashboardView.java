@@ -17,7 +17,7 @@ import java.util.Optional;
  * @param levels the minimum and target charge levels, which every day's battery bar marks
  * @param startLevel the battery level the plan starts from, never null, which the trip advice tells
  * @param gridAdvice the plan's grid advice; never null, empty when the plan gives none; its end level is below the
- *     levels' minimum
+ *     levels' minimum, and so is its charged end level when it leaves the day short
  * @param tripAdvice the plan's advice per trip, in order of departure, never null; may be empty
  * @param footer the forecast behind the plan, never null
  * @param away the stored one-off away periods that had not ended when the plan was made, in the stored order, never
@@ -31,12 +31,19 @@ public record DashboardView(Instant madeAt, ZoneId zone, List<DashboardDay> days
     /**
      * Keeps copies of the lists, and checks the grid advice against the minimum.
      *
-     * @throws IllegalArgumentException when the grid advice's end level is not below the levels' minimum
+     * @throws IllegalArgumentException when the grid advice's end level is not below the levels' minimum, or when it
+     *     leaves the day short and its charged end level is not below the minimum
      */
     public DashboardView {
         if (gridAdvice.isPresent() && !(gridAdvice.get().endLevelPct() < levels.minimumPct().value())) {
             throw new IllegalArgumentException("the grid advice's end level must be below the minimum of "
                     + levels.minimumPct().value() + "%, not " + gridAdvice.get().endLevelPct() + "%");
+        }
+        if (gridAdvice.isPresent() && gridAdvice.get().leavesShort()
+                && !(gridAdvice.get().chargedEndLevelPct() < levels.minimumPct().value())) {
+            throw new IllegalArgumentException("the charged end level of a grid advice that leaves the day short must"
+                    + " be below the minimum of " + levels.minimumPct().value() + "%, not "
+                    + gridAdvice.get().chargedEndLevelPct() + "%");
         }
         days = List.copyOf(days);
         tripAdvice = List.copyOf(tripAdvice);

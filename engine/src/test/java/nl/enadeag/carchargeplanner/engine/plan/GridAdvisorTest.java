@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
+import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
@@ -28,6 +29,7 @@ import java.util.Map;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class GridAdvisorTest {
@@ -373,5 +375,120 @@ class GridAdvisorTest {
         assertThat(window.start()).isEqualTo(fridayAt(23));
         assertThat(window.end()).isEqualTo(at(SAT, 0));
         assertThat(window.importKwh()).isCloseTo(1.38, CLOSE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8", "10"})
+    void aRunOutWithoutAWindowIsAdvisedTheRoomTheSunLeaves(int nowHour) {
+        // 100 kWh at 90 %: Friday starts at 50 % and the sun adds 7.36 kWh (6.624 %) from 09:00 to 10:00, so before
+        // it as after it the battery takes 43.376 %; the forecast ends now, too soon for a window, and 108 % of
+        // driving run it out
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var sun = new Window(at(FRI, 9), at(FRI, 10), 32, 7.36, 7.36, 0);
+        var forecast = hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, nowHour)))
+                .toList();
+        var friday = new DayPlan(FRI, new Percent(50), List.of(), List.of(sun), new Percent(56.624),
+                new Percent(80), new Percent(0), 108, 51.376, forecast);
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(List.of(friday), forecast,
+                at(FRI, nowHour)).orElseThrow();
+
+        assertThat(advice.window()).isEmpty();
+        assertThat(advice.energyKwh()).isCloseTo(43.376 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-8, CLOSE);
+    }
+
+    @Test
+    void aRunOutIsAdvisedTheMostTheFreeTimeAfterTheSunCanDeliver() {
+        // as above, with the forecast up to noon and the car charging from 07:00: the battery takes 43.376 %, more
+        // than any free time holds; the two hours before the sun are left to it, and the two after it at 32 A deliver
+        // 14.72 kWh (13.248 %)
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var sun = new Window(at(FRI, 9), at(FRI, 10), 32, 7.36, 7.36, 0);
+        var forecast = hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, 12))).toList();
+        var friday = new DayPlan(FRI, new Percent(50), List.of(), List.of(sun), new Percent(56.624),
+                new Percent(80), new Percent(0), 108, 51.376, forecast);
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(List.of(friday), forecast,
+                at(FRI, 7)).orElseThrow();
+
+        assertThat(advice.energyKwh()).isCloseTo(14.72, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-51.376 + 13.248, CLOSE);
+        var window = advice.window().orElseThrow();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(FRI, 10), at(FRI, 12));
+        assertThat(window.amps()).isEqualTo(32);
+    }
+
+    @Test
+    void aRunOutIsAdvisedOnTheDayWhoseWindowBringsTheMost() {
+        // Friday runs out 58 points, and its forecast ends at 08:00: its hour at 32 A brings 6.624 %. Thursday,
+        // which ends at 50 % above the minimum, has the day for the 40 % its 60 % start leaves
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var thursday = FRI.minusDays(1);
+        var forecast = new ArrayList<>(hourly(thursday, Map.of()));
+        forecast.addAll(hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, 8))).toList());
+        var days = List.of(
+                new DayPlan(thursday, new Percent(60), List.of(), List.of(), new Percent(60), new Percent(80),
+                        new Percent(50), 10, 0, hourly(thursday, Map.of())),
+                new DayPlan(FRI, new Percent(50), List.of(), List.of(), new Percent(50), new Percent(80),
+                        new Percent(0), 108, 58, forecast));
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(days, forecast, at(thursday, 0))
+                .orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.energyKwh()).isCloseTo(40 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-18, CLOSE);
+        assertThat(advice.window().orElseThrow().start().atZone(TZ).toLocalDate()).isEqualTo(thursday);
+    }
+
+    @Test
+    void aRunOutIsAdvisedOnTheLatestOfTheDaysWhoseWindowsBringAsMuch() {
+        // Thursday stays at 50 % and Friday starts there and runs out: each day has room for 50 %
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var thursday = FRI.minusDays(1);
+        var forecast = new ArrayList<>(hourly(thursday, Map.of()));
+        forecast.addAll(hourly(FRI, Map.of()));
+        var days = List.of(
+                new DayPlan(thursday, new Percent(50), List.of(), List.of(), new Percent(50), new Percent(80),
+                        new Percent(50), 0, 0, hourly(thursday, Map.of())),
+                new DayPlan(FRI, new Percent(50), List.of(), List.of(), new Percent(50), new Percent(80),
+                        new Percent(0), 108, 58, hourly(FRI, Map.of())));
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(days, forecast, at(thursday, 0))
+                .orElseThrow();
+
+        assertThat(advice.energyKwh()).isCloseTo(50 / 0.9, CLOSE);
+        assertThat(advice.window().orElseThrow().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
+    }
+
+    @Test
+    void aRunOutWithoutAWindowIsAdvisedARoomOfExactlyAPoint() {
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var forecast = hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, 8))).toList();
+        var friday = new DayPlan(FRI, new Percent(99), List.of(), List.of(), new Percent(99), new Percent(80),
+                new Percent(0), 108, 9, forecast);
+
+        var advice = new GridAdvisor(system, PREFERENCES, AwayTimes.NONE).advise(List.of(friday), forecast,
+                at(FRI, 8)).orElseThrow();
+
+        assertThat(advice.window()).isEmpty();
+        assertThat(advice.energyKwh()).isCloseTo(1 / 0.9, CLOSE);
+    }
+
+    @Test
+    void aRunOutIsAdvisedTheMostTheFreeTimeFromMidnightCanDeliver() {
+        // charging hours from 20:00 to 06:00 and the forecast up to 01:00: the hour from midnight at 32 A
+        var system = Forecasts.withCar(new Car(100, 18, 600), Phases.ONE);
+        var forecast = hourly(FRI, Map.of()).stream().filter(step -> step.start().isBefore(at(FRI, 1))).toList();
+        var friday = new DayPlan(FRI, new Percent(50), List.of(), List.of(), new Percent(50), new Percent(80),
+                new Percent(0), 108, 58, forecast);
+
+        var advice = new GridAdvisor(system, NIGHT_CHARGING, AwayTimes.NONE).advise(List.of(friday), forecast,
+                at(FRI, 0)).orElseThrow();
+
+        assertThat(advice.energyKwh()).isCloseTo(7.36, CLOSE);
+        var window = advice.window().orElseThrow();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(FRI, 0), at(FRI, 1));
     }
 }

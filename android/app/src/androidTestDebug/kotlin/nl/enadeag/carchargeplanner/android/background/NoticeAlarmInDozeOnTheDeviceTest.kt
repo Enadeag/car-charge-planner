@@ -63,7 +63,7 @@ class NoticeAlarmInDozeOnTheDeviceTest {
         val start = Instant.now().plus(Duration.ofMinutes(10))
         val window = Window(start, start.plus(Duration.ofHours(2)), 10, 2.3, 7.3, 0.6)
         val notice = Announcement(AnnouncementKind.SOLAR_WINDOW, window, ZoneId.systemDefault(), Phases.ONE,
-            Percent(30.0), Optional.empty())
+            Percent(30.0), Optional.empty(), false)
         val tag = "solar_window:${start.epochSecond}"
         val own = app.engine
         app.engine = RoundThatTells(own, Notifications(app, app.clock), notice)

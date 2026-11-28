@@ -12,16 +12,23 @@ import java.util.Optional;
  * @param endLevelPct the battery level that day would end at without the grid charge, finite; the dashboard checks
  *     that it is below the plan's minimum; not a {@link Percent}, as it goes below 0 when the driving needs more than
  *     the battery holds
+ * @param chargedEndLevelPct the battery level that day would end at with the grid charge, finite and not below
+ *     {@code endLevelPct}; below 0 when that day's driving is more than a full battery holds
+ * @param leavesShort whether the battery still ends that day more than 1 percentage point below the minimum with the
+ *     grid charge, as it cannot take what the day needs; the dashboard checks that the charged end level is then below
+ *     the plan's minimum
  * @param window the window to charge in, with its day and the charge limit to set; never null, empty when no day up
  *     to {@code day} has room for the charge
  */
-public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, Optional<GridWindow> window) {
+public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, double chargedEndLevelPct,
+        boolean leavesShort, Optional<GridWindow> window) {
 
     /**
-     * Checks the energy, the end level and the window's day.
+     * Checks the energy, the end levels and the window's day.
      *
      * @throws IllegalArgumentException when the energy is not finite and more than 0, when the end level is not finite,
-     *     or when the window is on a later day than {@code day}
+     *     when the charged end level is not finite or below the end level, or when the window is on a later day than
+     *     {@code day}
      */
     public GridAdviceView {
         if (!(energyKwh > 0) || Double.isInfinite(energyKwh)) {
@@ -30,6 +37,10 @@ public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, 
         }
         if (Double.isNaN(endLevelPct) || Double.isInfinite(endLevelPct)) {
             throw new IllegalArgumentException("the end level must be finite, not " + endLevelPct + "%");
+        }
+        if (!(chargedEndLevelPct >= endLevelPct) || Double.isInfinite(chargedEndLevelPct)) {
+            throw new IllegalArgumentException("the charged end level must be finite and at least the end level of "
+                    + endLevelPct + "%, not " + chargedEndLevelPct + "%");
         }
         if (window.isPresent() && window.get().day().date().isAfter(day.date())) {
             throw new IllegalArgumentException("the grid charge comes before the day it is for, not on "
@@ -44,5 +55,15 @@ public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, 
      */
     public boolean runsEmpty() {
         return endLevelPct <= 0;
+    }
+
+    /**
+     * Whether the battery would run empty that day even with the grid charge, as that day's driving is more than a full
+     * battery holds.
+     *
+     * @return true when the charged end level is 0 or less
+     */
+    public boolean runsEmptyCharged() {
+        return chargedEndLevelPct <= 0;
     }
 }

@@ -212,6 +212,8 @@
   <string name="advice_no_room">Er is geen dag ervoor met ruimte om uit het net te laden.</string>
   <string name="advice_runs_empty">Anders raakt de accu %1$s leeg; het minimum is %2$s%%.</string>
   <string name="advice_ends_low">Anders eindigt de accu %1$s op %2$s%%, onder het minimum van %3$s%%.</string>
+  <string name="advice_still_ends_low">Ook dan eindigt de accu %1$s op %2$s%%, onder het minimum van %3$s%%.</string>
+  <string name="advice_still_runs_empty">Ook dan raakt de accu %1$s leeg: het rijden van die dag is meer dan een volle accu aankan.</string>
 
   <string name="trip_advice_label">Advies voor de rit</string>
   <string name="trip_advice_title">Rit %1$s om %2$s, %3$s km heen en terug.</string>
@@ -450,6 +452,7 @@
   <string name="notice_window_body">Ongeveer %1$s kWh, %2$s%% zonnestroom.</string>
   <string name="notice_grid_title">Laden uit het net %1$s</string>
   <string name="notice_grid_body">Ongeveer %1$s kWh, nodig om boven %2$s%% te blijven. Stel de laadlimiet in de auto of de laadpaal in op %3$s%%.</string>
+  <string name="notice_grid_full_body">Ongeveer %1$s kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de laadpaal in op %2$s%%.</string>
   <string name="notice_trip_start_body">Start het laden om %1$s voor je rit van %2$s %3$s, en zet de laadlimiet op %4$s%%.</string>
   <string name="notice_trip_now_title">Start nu met laden</string>
   <string name="notice_trip_now_body">Start nu met laden voor je rit van %1$s %2$s, en zet de laadlimiet op %3$s%%: er is weinig tijd tot het vertrek.</string>

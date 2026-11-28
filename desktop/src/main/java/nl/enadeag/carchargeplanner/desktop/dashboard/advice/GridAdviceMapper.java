@@ -31,7 +31,8 @@ public final class GridAdviceMapper {
      *
      * @param advice the engine's advice, as its dashboard shows it; its window may be empty when no day has room for
      *     the charge; never null
-     * @return the advice's label, its title (how much and when) and its detail (why, and what to set)
+     * @return the advice's label, its title (how much and when) and its detail (why, what the charge cannot fix when
+     *     the battery cannot take what the day needs, and what to set)
      */
     public GridAdviceModel map(GridAdviceView advice) {
         var energy = messages.decimal(advice.energyKwh());
@@ -44,7 +45,8 @@ public final class GridAdviceMapper {
                 .map(window -> messages.text(TextKey.ADVICE_SET, window.window().amps(),
                         messages.decimal(window.window().powerKw()), messages.whole(window.chargeLimitPct().value())))
                 .orElseGet(() -> messages.text(TextKey.ADVICE_NO_ROOM));
-        return new GridAdviceModel(messages.text(TextKey.ADVICE_LABEL), title, why(advice) + " " + settings);
+        return new GridAdviceModel(messages.text(TextKey.ADVICE_LABEL), title, why(advice) + still(advice) + " "
+                + settings);
     }
 
     private String why(GridAdviceView advice) {
@@ -54,5 +56,18 @@ public final class GridAdviceMapper {
             return messages.text(TextKey.ADVICE_RUNS_EMPTY, day, minimum);
         }
         return messages.text(TextKey.ADVICE_ENDS_LOW, day, messages.whole(advice.endLevelPct()), minimum);
+    }
+
+    /** What the charge cannot fix, with a space before it; empty when it brings the day up to the minimum. */
+    private String still(GridAdviceView advice) {
+        if (!advice.leavesShort()) {
+            return "";
+        }
+        var day = messages.inSentence(advice.day());
+        if (advice.runsEmptyCharged()) {
+            return " " + messages.text(TextKey.ADVICE_STILL_RUNS_EMPTY, day);
+        }
+        return " " + messages.text(TextKey.ADVICE_STILL_ENDS_LOW, day, messages.whole(advice.chargedEndLevelPct()),
+                messages.whole(levels.minimumPct().value()));
     }
 }

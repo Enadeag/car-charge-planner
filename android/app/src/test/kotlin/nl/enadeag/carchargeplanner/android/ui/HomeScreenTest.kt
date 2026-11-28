@@ -320,7 +320,8 @@ class HomeScreenTest {
         clock("24")
         val window = Window(today.atTime(20, 0).atZone(lisbon).toInstant(),
             today.atTime(22, 0).atZone(lisbon).toInstant(), 16, 3.7, 0.0, 7.4)
-        val advice = GridAdvice(today.plusDays(1), 12.0, 18.0, 7.4, Optional.of(window), Optional.of(Percent(60.0)))
+        val advice = GridAdvice(today.plusDays(1), 12.0, 18.0, 7.4, 30.0, Optional.of(window),
+            Optional.of(Percent(60.0)))
         show(lisbonWeek(advice, minimum = 30.0))
 
         compose.onNodeWithText(text(R.string.advice_label)).performScrollTo().assertExists()
@@ -532,7 +533,7 @@ class HomeScreenTest {
     fun theHomeIsInDutch() {
         clock("24")
         access.away = listOf(OneOffAwayPeriod.allDay(today.plusDays(1), lisbon))
-        show(lisbonWeek(GridAdvice(today.plusDays(1), 0.0, 20.0, 6.0, Optional.empty(), Optional.empty()),
+        show(lisbonWeek(GridAdvice(today.plusDays(1), 0.0, 20.0, 6.0, 20.0, Optional.empty(), Optional.empty()),
             Freshness.STALE))
 
         tab("Vandaag").assertIsSelected()
@@ -939,7 +940,7 @@ class HomeScreenTest {
 
     @Test
     fun gridAdviceForALaterDayNamesItsWeekday() {
-        show(lisbonWeek(GridAdvice(today.plusDays(2), 12.0, 18.0, 7.4, Optional.empty(), Optional.empty()),
+        show(lisbonWeek(GridAdvice(today.plusDays(2), 12.0, 18.0, 7.4, 30.0, Optional.empty(), Optional.empty()),
             minimum = 30.0))
 
         compose.onNodeWithText(text(R.string.advice_title_no_window, "7.4", "Wednesday")).performScrollTo()

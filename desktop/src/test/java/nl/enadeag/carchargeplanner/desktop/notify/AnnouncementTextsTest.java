@@ -54,7 +54,7 @@ class AnnouncementTextsTest {
     private NotificationText text(AnnouncementKind kind, Window window, Phases phases) {
         var limit = kind == AnnouncementKind.GRID_CHARGE ? Optional.of(new Percent(65)) : Optional.<Percent>empty();
         return english()
-                .notification(new Announcement(kind, window, BRUSSELS, phases, new Percent(30), limit));
+                .notification(new Announcement(kind, window, BRUSSELS, phases, new Percent(30), limit, false));
     }
 
     @Test
@@ -69,7 +69,7 @@ class AnnouncementTextsTest {
     @Test
     void inDutchTheNotificationSaysTheSameWithADecimalComma() {
         var announcement = new Announcement(AnnouncementKind.SOLAR_WINDOW, window(10, 15, 7, 1.6, 7.5, 0.1), BRUSSELS,
-                Phases.ONE, new Percent(30), Optional.empty());
+                Phases.ONE, new Percent(30), Optional.empty(), false);
 
         var text = dutch().notification(announcement);
 
@@ -83,7 +83,7 @@ class AnnouncementTextsTest {
         var language = new LanguageChoice(Language.ENGLISH);
         var texts = new AnnouncementTexts(language, () -> Units.METRIC);
         var announcement = new Announcement(AnnouncementKind.SOLAR_WINDOW, window(10, 15, 7, 1.6, 7.5, 0.1), BRUSSELS,
-                Phases.ONE, new Percent(30), Optional.empty());
+                Phases.ONE, new Percent(30), Optional.empty(), false);
         assertThat(texts.notification(announcement).title()).isEqualTo("Charge window 10:00 – 15:00");
 
         language.choose(Language.DUTCH);
@@ -111,12 +111,25 @@ class AnnouncementTextsTest {
     @Test
     void inDutchAGridChargeNamesTheLaadlimiet() {
         var announcement = new Announcement(AnnouncementKind.GRID_CHARGE, window(21, 23, 13, 3.0, 0, 6.0), BRUSSELS,
-                Phases.ONE, new Percent(30), Optional.of(new Percent(65)));
+                Phases.ONE, new Percent(30), Optional.of(new Percent(65)), false);
 
         var text = dutch().notification(announcement);
 
         assertThat(text.body()).isEqualTo("Stel in de app van je laadpaal de laadstroom in op 13 A (3,0 kW). Ongeveer "
                 + "6,0 kWh, nodig om boven 30% te blijven. Stel de laadlimiet in de auto of de laadpaal in op 65%.");
+    }
+
+    @Test
+    void aGridChargeThatFillsTheBatterySaysSoInsteadOfTheMinimum() {
+        var announcement = new Announcement(AnnouncementKind.GRID_CHARGE, window(7, 16, 26, 6.0, 0, 55.6), BRUSSELS,
+                Phases.ONE, new Percent(30), Optional.of(new Percent(100)), true);
+
+        assertThat(english().notification(announcement).body()).isEqualTo("Set the charge current to 26 A (6.0 kW) in "
+                + "your charger's app. About 55.6 kWh, as much as can be charged for that day. Set the charge limit in "
+                + "the car or the charger to 100%.");
+        assertThat(dutch().notification(announcement).body()).isEqualTo("Stel in de app van je laadpaal de laadstroom "
+                + "in op 26 A (6,0 kW). Ongeveer 55,6 kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de "
+                + "auto of de laadpaal in op 100%.");
     }
 
     @Test

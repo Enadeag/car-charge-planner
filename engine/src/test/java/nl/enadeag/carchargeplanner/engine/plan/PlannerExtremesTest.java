@@ -367,12 +367,14 @@ class PlannerExtremesTest {
                 List.of());
         var advice = new GridAdvisor(system, preferences, AwayTimes.NONE).advise(plan, forecast, now);
 
-        // 1000 km at 2 kWh a km is 2000 kWh, 200,000 % of a 1 kWh battery; 50 % of it is there
+        // 1000 km at 2 kWh a km is 2000 kWh, 200,000 % of a 1 kWh battery; 50 % of it is there, and the other 50 % is
+        // 50 kWh at an efficiency of 1 %, but the 0.1 kW charger delivers only 1.7 kWh from 07:00 to midnight
         assertThat(advice).hasValueSatisfying(given -> {
             assertThat(given.endLevelPct()).isCloseTo(-199_950, within(1e-6));
             assertThat(given.deficitPct()).isCloseTo(199_980, within(1e-6));
-            assertThat(given.energyKwh()).isCloseTo(199_980, within(1e-6));
-            assertThat(given.window()).isEmpty();
+            assertThat(given.energyKwh()).isCloseTo(1.7, within(1e-6));
+            assertThat(given.chargedEndLevelPct()).isCloseTo(-199_948.3, within(1e-6));
+            assertThat(given.window()).isPresent();
         });
     }
 
