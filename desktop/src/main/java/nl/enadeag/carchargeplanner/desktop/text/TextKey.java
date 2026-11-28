@@ -354,8 +354,8 @@ public enum TextKey {
      */
     NOTIFY_GRID_BODY,
     /**
-     * The rest of the notification of a grid charge that is as much as the battery can take: {0} kWh, {1} the charge
-     * limit to set in the car or the charger in %.
+     * The rest of the notification of a grid charge that is as much as can be charged for its day, less than the day
+     * needs: {0} kWh, {1} the charge limit to set in the car or the charger in %.
      */
     NOTIFY_GRID_FULL_BODY,
     /**

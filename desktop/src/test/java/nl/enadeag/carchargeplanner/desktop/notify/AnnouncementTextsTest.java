@@ -125,11 +125,11 @@ class AnnouncementTextsTest {
                 Phases.ONE, new Percent(30), Optional.of(new Percent(100)), true);
 
         assertThat(english().notification(announcement).body()).isEqualTo("Set the charge current to 26 A (6.0 kW) in "
-                + "your charger's app. About 55.6 kWh, as much as the battery can take. Set the charge limit in the car "
-                + "or the charger to 100%.");
+                + "your charger's app. About 55.6 kWh, as much as can be charged for that day. Set the charge limit in "
+                + "the car or the charger to 100%.");
         assertThat(dutch().notification(announcement).body()).isEqualTo("Stel in de app van je laadpaal de laadstroom "
-                + "in op 26 A (6,0 kW). Ongeveer 55,6 kWh, zoveel als de accu kan hebben. Stel de laadlimiet in de auto "
-                + "of de laadpaal in op 100%.");
+                + "in op 26 A (6,0 kW). Ongeveer 55,6 kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de "
+                + "auto of de laadpaal in op 100%.");
     }
 
     @Test

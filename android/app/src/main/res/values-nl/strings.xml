@@ -452,7 +452,7 @@
   <string name="notice_window_body">Ongeveer %1$s kWh, %2$s%% zonnestroom.</string>
   <string name="notice_grid_title">Laden uit het net %1$s</string>
   <string name="notice_grid_body">Ongeveer %1$s kWh, nodig om boven %2$s%% te blijven. Stel de laadlimiet in de auto of de laadpaal in op %3$s%%.</string>
-  <string name="notice_grid_full_body">Ongeveer %1$s kWh, zoveel als de accu kan hebben. Stel de laadlimiet in de auto of de laadpaal in op %2$s%%.</string>
+  <string name="notice_grid_full_body">Ongeveer %1$s kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de laadpaal in op %2$s%%.</string>
   <string name="notice_trip_start_body">Start het laden om %1$s voor je rit van %2$s %3$s, en zet de laadlimiet op %4$s%%.</string>
   <string name="notice_trip_now_title">Start nu met laden</string>
   <string name="notice_trip_now_body">Start nu met laden voor je rit van %1$s %2$s, en zet de laadlimiet op %3$s%%: er is weinig tijd tot het vertrek.</string>

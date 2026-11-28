@@ -673,9 +673,9 @@
   <!-- %1$s the energy in kWh, such as 8.4; %2$s the minimum charge level in whole percent; %3$s the charge limit in
        whole percent -->
   <string name="notice_grid_body">About %1$s kWh, needed to stay above %2$s%%. Set the charge limit in the car or the charger to %3$s%%.</string>
-  <!-- instead of notice_grid_body when the grid charge is as much as the battery can take: %1$s the energy in kWh,
-       such as 55.6; %2$s the charge limit in whole percent -->
-  <string name="notice_grid_full_body">About %1$s kWh, as much as the battery can take. Set the charge limit in the car or the charger to %2$s%%.</string>
+  <!-- instead of notice_grid_body when the grid charge is as much as can be charged for that day, less than it
+       needs: %1$s the energy in kWh, such as 55.6; %2$s the charge limit in whole percent -->
+  <string name="notice_grid_full_body">About %1$s kWh, as much as can be charged for that day. Set the charge limit in the car or the charger to %2$s%%.</string>
   <!-- a trip's grid charge as planned, under notice_grid_title: %1$s the time to start, such as 09:00; %2$s the
        weekday of the departure, as in a sentence, such as Sunday; %3$s its time; %4$s the charge limit in whole
        percent -->

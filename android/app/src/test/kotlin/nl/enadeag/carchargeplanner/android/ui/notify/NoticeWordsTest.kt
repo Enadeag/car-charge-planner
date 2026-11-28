@@ -105,11 +105,11 @@ class NoticeWordsTest {
             Optional.of(Percent(100.0)), true)
 
         assertThat(words("en").of(grid).body).isEqualTo("Set the charge current to 10 A (2.3 kW) in your charger's " +
-            "app. About 7.9 kWh, as much as the battery can take. Set the charge limit in the car or the charger to " +
-            "100%.")
+            "app. About 7.9 kWh, as much as can be charged for that day. Set the charge limit in the car or the " +
+            "charger to 100%.")
         assertThat(words("nl").of(grid).body).isEqualTo("Stel in de app van je laadpaal de laadstroom in op 10 A " +
-            "(2,3 kW). Ongeveer 7,9 kWh, zoveel als de accu kan hebben. Stel de laadlimiet in de auto of de laadpaal " +
-            "in op 100%.")
+            "(2,3 kW). Ongeveer 7,9 kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de " +
+            "laadpaal in op 100%.")
     }
 
     @Test
