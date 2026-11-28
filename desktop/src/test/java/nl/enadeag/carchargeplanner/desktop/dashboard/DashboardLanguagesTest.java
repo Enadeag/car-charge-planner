@@ -113,7 +113,7 @@ class DashboardLanguagesTest {
         var grid = new TripGridCharge(new Window(at(TODAY, 23), at(TODAY.plusDays(1), 5), 16, 3.7, 0, 22.2),
                 TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS);
         return new TripAdvice(trips().getFirst(), new Percent(100), solar, new Percent(74), Optional.of(grid),
-                new Percent(100), 87.4, new Percent(0));
+                new Percent(100), 87.4, new Percent(0), 100, new Percent(100), Optional.empty());
     }
 
     /** One of each kind: a whole day, part of a day, and a period over several days. */

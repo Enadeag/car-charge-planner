@@ -19,6 +19,7 @@ import nl.enadeag.carchargeplanner.android.home.TripAdvices.at
 import nl.enadeag.carchargeplanner.android.home.TripAdvices.grid
 import nl.enadeag.carchargeplanner.android.home.TripAdvices.level
 import nl.enadeag.carchargeplanner.android.home.TripAdvices.model
+import nl.enadeag.carchargeplanner.android.home.TripAdvices.shortOf
 import nl.enadeag.carchargeplanner.android.notify.LockScreen
 import nl.enadeag.carchargeplanner.android.ui.notify.NoticeWords
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
@@ -245,6 +246,16 @@ class TripAdviceWordsTest {
 
         assertThat(onToday(model, Locale.forLanguageTag("nl")).plan).isEqualTo("Bij vertrek staat de accu op 60%. " +
             "De accu komt 120 km tekort voor de rit: plan een laadstop.")
+    }
+
+    @Test
+    fun aReasonThatDoesNotNameTheLevelLeavesTheBatterysLevelToThePlansOwnSentence() {
+        val beyond = TripAdvice(shortOf(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE).trip(), Percent(100.0),
+            listOf(), Percent(45.0), Optional.empty(), Percent(60.0), 120.0, Percent(7.0), 123.0, Percent(100.0),
+            Optional.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY))
+
+        assertThat(onToday(model(beyond)).plan).startsWith("The battery is at 60% when you leave. This trip " +
+            "cannot be done on one charge")
     }
 
     @Test
@@ -492,16 +503,60 @@ class TripAdviceWordsTest {
 
     @Test
     fun theCardsChargeLimitIsTheNotificationsForTheSameAdvice() {
-        listOf(84.2, 85 + 1e-9).forEach { needed ->
-            val advice = advice(needed, listOf(), 45.0, grid(at(TODAY, 21, 0), Start.PLANNED), needed, 0.0)
+        listOf(84.2 to 85, 92.82 to 100).forEach { (needed, limit) ->
+            val advice = advice(needed, listOf(), 45.0, grid(at(TODAY, 21, 0), Start.PLANNED), needed, 0.0,
+                limitPct = limit.toDouble())
 
             val notice = chargeStartTold(advice)
             val card = onToday(model(advice)).plan
             val body = NoticeWords(resources, Locale.ENGLISH, true).of(notice, LockScreen.WINDOW_SOON).body
 
             assertThat((model(advice).plan() as TripPlan.Grid).chargeLimitPct()).isEqualTo(notice.chargeLimitPct())
-            assertThat(card).contains("a charge limit of 85% in the car")
-            assertThat(body).contains("set the charge limit to 85%")
+            assertThat(card).contains("a charge limit of $limit% in the car")
+            assertThat(body).contains("set the charge limit to $limit%")
         }
+    }
+
+    @Test
+    fun aTripThatLeavesShortSaysWhyBeforeHowFarItFallsShort() {
+        val grid = "Start tonight at 21:00. Set 16 A (3.7 kW), and a charge limit of 100% in the car or the charger."
+        val cases = mapOf(
+            TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY to "Charge to 100% from the grid. $grid This trip cannot " +
+                "be done on one charge: with the minimum of 30% it needs 123%, and a full battery holds 100%. The " +
+                "battery is 112 km short for the trip: plan a charging stop.",
+            TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY to "Charge to 100% from the grid. $grid Your " +
+                "daily distance alone is more than the battery gives above the minimum of 30%, so no trip can be " +
+                "done on one charge. The battery is 110 km short for the trip: plan a charging stop.",
+            TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE to "Charge to 100% from the grid. $grid The driving " +
+                "before the departure comes after this charge, so the battery is at 91% when you leave, under the " +
+                "93% the trip needs. The battery is 9 km short for the trip: plan a charging stop.",
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "The trip " +
+                "before it uses the charge, so the battery is at 38% when you leave, under the 92% this trip needs. " +
+                "The battery is 262 km short for the trip: plan a charging stop.")
+
+        cases.forEach { (reason, plan) -> assertThat(onToday(model(shortOf(reason))).plan).isEqualTo(plan) }
+    }
+
+    @Test
+    @Config(qualifiers = "nl")
+    fun inDutchATripThatLeavesShortSaysWhyBeforeHowFarItFallsShort() {
+        val dutch = Locale.forLanguageTag("nl")
+        val grid = "Start het laden vanavond om 21:00. Stel 16 A in (3,7 kW), en een laadlimiet van 100% in de auto " +
+            "of de laadpaal."
+        val cases = mapOf(
+            TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY to "Laad tot 100% uit het net. $grid Deze rit kan niet op " +
+                "één lading: met het minimum van 30% vraagt hij 123% en een volle accu heeft 100%. De accu komt " +
+                "112 km tekort voor de rit: plan een laadstop.",
+            TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY to "Laad tot 100% uit het net. $grid Je " +
+                "dagelijkse afstand is alleen al meer dan de accu boven het minimum van 30% geeft, dus geen rit lukt " +
+                "op één lading. De accu komt 110 km tekort voor de rit: plan een laadstop.",
+            TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE to "Laad tot 100% uit het net. $grid Het rijden vóór " +
+                "het vertrek komt na deze lading, dus bij vertrek staat de accu op 91%, onder de 93% die de rit " +
+                "vraagt. De accu komt 9 km tekort voor de rit: plan een laadstop.",
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "De rit ervoor " +
+                "gebruikt de lading, dus bij vertrek staat de accu op 38%, onder de 92% die deze rit vraagt. De " +
+                "accu komt 262 km tekort voor de rit: plan een laadstop.")
+
+        cases.forEach { (reason, plan) -> assertThat(onToday(model(shortOf(reason)), dutch).plan).isEqualTo(plan) }
     }
 }

@@ -125,7 +125,8 @@ class DashboardTest {
         } else {
             Optional.empty()
         }
-        return TripAdvice(trip, Percent(60.0), listOf(), Percent(60.0), grid, Percent(70.0), 0.0, Percent(50.0))
+        return TripAdvice(trip, Percent(60.0), listOf(), Percent(60.0), grid, Percent(70.0), 0.0, Percent(50.0), 60.0,
+            Percent(60.0), Optional.empty())
     }
 
     /** Three days without a window, today's grid-advice day the one given, with these trips and their advice. */

@@ -75,7 +75,7 @@ The hours in which the owner can start a charge (07:00–22:00 unless the owner 
 _Avoid_: Awake hours, charge times
 
 **Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app.
+The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. For a trip's grid charge on a day before the departure, that is the level it must end at so the daily distance of the days between still leaves what the trip needs. Not a setting of the app.
 _Avoid_: Target, maximum (the target charge level is the app's setting)
 
 **Battery level**:
@@ -119,7 +119,7 @@ The announcement of a trip's grid charge, a part of the announcement and not a n
 _Avoid_: Trip reminder, departure alert
 
 **Trip short notice**:
-The notice that even a full battery cannot make a trip: how many km are missing, and to plan a charging stop. Within the charging hours, from 19:00 the evening before the departure; once per trip.
+The notice that the battery will leave short for a trip: how many km are missing, and to plan a charging stop. Within the charging hours, from 19:00 the evening before the departure; once per trip.
 _Avoid_: Range warning, low-range alert
 
 **Grid advice**:

@@ -70,7 +70,7 @@ class DayCardTest {
 
     private static TripAdvice advice(Trip trip) {
         return new TripAdvice(trip, new Percent(60), List.of(), new Percent(60), Optional.empty(), new Percent(60), 0,
-                new Percent(20));
+                new Percent(20), 60, new Percent(60), Optional.empty());
     }
 
     private static GridAdvice grid(LocalDate day) {
@@ -212,7 +212,7 @@ class DayCardTest {
         var grid = new TripGridCharge(new Window(gridStart, gridStart.plus(Duration.ofHours(2)), 16, 3.7, 7.4, 7.4),
                 TripGridCharge.Start.PLANNED);
         return new TripAdvice(trip, new Percent(76.5), List.of(), new Percent(70), Optional.of(grid),
-                new Percent(76.5), 0, new Percent(40));
+                new Percent(76.5), 0, new Percent(40), 76.5, new Percent(77), Optional.empty());
     }
 
     private static GridAdvice gridWithWindow(LocalDate day, Instant windowStart) {

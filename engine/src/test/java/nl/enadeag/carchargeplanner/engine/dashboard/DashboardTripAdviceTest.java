@@ -48,7 +48,8 @@ class DashboardTripAdviceTest {
     private static TripAdvice advice(Trip trip, double neededPct, List<Window> solar, Optional<TripGridCharge> grid,
             double departurePct, double kmShort) {
         return new TripAdvice(trip, new Percent(neededPct), solar, new Percent(60), grid, new Percent(departurePct),
-                kmShort, new Percent(Math.max(0, departurePct - 52)));
+                kmShort, new Percent(Math.max(0, departurePct - 52)), neededPct, new Percent(Math.ceil(neededPct)),
+                Optional.empty());
     }
 
     private static TripAdvice advice(double neededPct, List<Window> solar, Optional<TripGridCharge> grid,
@@ -95,7 +96,7 @@ class DashboardTripAdviceTest {
                 new TripPlan.SolarThenGrid(new Percent(85), List.of(new SolarDay(new DayName.Today(TODAY),
                         List.of(SOLAR))), new TripGridStart(grid.window(), Start.PLANNED, new DayName.Today(TODAY),
                         TripGridStart.When.TONIGHT)),
-                OptionalDouble.empty()));
+                OptionalDouble.empty(), Optional.empty()));
         assertThat(view.source()).isEqualTo(EnergySource.GRID);
         assertThat(view.asksAction()).isTrue();
     }
@@ -265,11 +266,28 @@ class DashboardTripAdviceTest {
         assertThat(view.plan()).isInstanceOf(TripPlan.Solar.class);
     }
 
-    @Test
-    void aLevelOnlyAFractionAboveAWholePercentageIsNotRoundedUpToTheNext() {
-        var view = view(advice(85 + 1e-9, List.of(), Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 85, 0));
+    /** Short by what the driving between the grid charge and the departure takes beyond a full battery. */
+    private static TripAdvice drivenAfterTheCharge(Optional<TripAdvice.Shortfall> shortfall) {
+        return new TripAdvice(TRIP, new Percent(92.82), List.of(), new Percent(41),
+                Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), new Percent(91), 8.8, new Percent(37.18), 92.82,
+                new Percent(100), shortfall);
+    }
 
-        assertThat(((TripPlan.Grid) view.plan()).chargeLimitPct()).isEqualTo(new Percent(85));
+    @Test
+    void theChargeLimitIsTheAdvicesWhichCanBeAboveTheLevelTheDepartureNeeds() {
+        var view = view(drivenAfterTheCharge(Optional.empty()));
+
+        assertThat(((TripPlan.Grid) view.plan()).chargeLimitPct()).isEqualTo(new Percent(100));
+        assertThat(view.shortfall()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(TripAdvice.Shortfall.class)
+    void aShortTripSaysWhyWithTheLevelItLeavesWithWhatItNeedsAndTheMinimum(TripAdvice.Shortfall reason) {
+        var view = view(drivenAfterTheCharge(Optional.of(reason)));
+
+        assertThat(view.shortfall()).contains(new TripShortfall(reason, new Percent(91), 92.82, new Percent(30)));
+        assertThat(view.shortKm()).hasValue(8.8);
     }
 
     @ParameterizedTest

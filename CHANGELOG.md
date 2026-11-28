@@ -6,6 +6,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 - The battery card of the day a trip leaves says whether the car charges before the trip, after the return or both. A day that starts at 50%, leaves at 50%, is back at 31% and then charges on solar power to 80% read "Battery 50 → 80%, 80% after the trip", as if the car charged before it left; it now reads "Battery 50%, 80% after the return". With a charge before the trip as well it reads, for example, "Battery 50 → 60%, 80% after the return", and the middle figure of "Battery 50 → 80%, 61% after the trip" is now the level the car leaves with. A charge after the return is also a later trip's grid charge that evening, and with two trips on a day the charging between them (#512).
+- A trip's grid charge on a day before the departure names the level the charge must end at as its charge limit, so the driving of the days in between still leaves what the trip needs. A trip on Sunday that needs 93%, with the car away on Saturday, used to say "charge limit of 93%" for Friday evening's charge, and the car left with 84%; it now says 100%, as the day card of Friday shows. The trip advice and the notification name the same figure (#511).
+- A trip advice that leaves the battery short says why, before the kilometres short: the trip needs more than a full battery with your minimum charge level ("This trip cannot be done on one charge: with the minimum of 30% it needs 123%, and a full battery holds 100%."), your daily distance alone takes more than the battery holds above the minimum, the driving between the charge and the departure, or the trip before it uses the charge (#511).
+- A day whose daily distance runs the battery empty gets grid advice for all of it, also when a trip's grid charge that evening brings the battery back; it used to get none, or a smaller one. Other days are read as before (#511).
 
 ### Android
 
@@ -17,6 +20,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A forecast, a stored forecast or the stored announced windows with a moment far in the past or the future, or a clock that was put back, no longer hangs a planning round or makes it fail, as on the desktop (#408).
 - Screen readers are no longer supported, and what was built only for TalkBack is gone, as on the desktop: the spoken sentences and names, headings, live regions and the focus on a new page's title; the sentence under the solar chart stays, and when the notification card swaps its button the focus goes to the new one (#435).
 - The battery card of the day a trip leaves says whether the car charges before the trip, after the return or both, as on the desktop: a day that leaves at its 50% start and charges to 80% only after it is back read "Battery 50 → 80%, 80% after the trip"; it now reads "Battery 50%, 80% after the return" ("Accu 50%, 80% na terugkomst") (#512).
+- A trip's grid charge on a day before the departure names the level the charge must end at as its charge limit, as on the desktop, so the driving of the days in between still leaves what the trip needs (#511).
+- A trip advice that leaves the battery short says why, before the kilometres short, as on the desktop: the trip needs more than a full battery, the daily distance alone is more than the battery holds above the minimum, the driving between the charge and the departure, or the trip before it uses the charge (#511).
+- A day whose daily distance runs the battery empty gets grid advice for all of it, as on the desktop, also when a trip's grid charge that evening brings the battery back (#511).
 
 ## [0.8.0] - 2026-11-28
 

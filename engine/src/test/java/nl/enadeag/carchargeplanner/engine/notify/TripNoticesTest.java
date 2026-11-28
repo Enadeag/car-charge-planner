@@ -97,13 +97,15 @@ class TripNoticesTest {
     private static TripAdvice withGrid(Window window, TripGridCharge.Start start, double neededPct,
             double solarLevelPct) {
         return new TripAdvice(TRIP, new Percent(neededPct), List.of(), new Percent(solarLevelPct),
-                Optional.of(new TripGridCharge(window, start)), new Percent(neededPct), 0, new Percent(35));
+                Optional.of(new TripGridCharge(window, start)), new Percent(neededPct), 0, new Percent(35), neededPct,
+                new Percent(Math.ceil(neededPct)), Optional.empty());
     }
 
     /** A trip without a grid charge, which leaves with this level. */
     private static TripAdvice withoutGrid(double neededPct, double departurePct, double kmShort) {
         return new TripAdvice(TRIP, new Percent(neededPct), List.of(), new Percent(departurePct), Optional.empty(),
-                new Percent(departurePct), kmShort, new Percent(0));
+                new Percent(departurePct), kmShort, new Percent(0), neededPct, new Percent(Math.ceil(neededPct)),
+                Optional.empty());
     }
 
     /** One round with a forecast fetched five minutes ago; what it told. */
@@ -346,14 +348,15 @@ class TripNoticesTest {
                 TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS, BRUSSELS, Phases.ONE, new Percent(94)));
     }
 
-    @ParameterizedTest
-    @CsvSource({"93.2, 94", "94.0000001, 94", "94.01, 95", "100, 100"})
-    void theChargeLimitIsWhatTheTripNeedsRoundedUp(double neededPct, double limitPct) {
-        var advice = withGrid(SATURDAY_EVENING, TripGridCharge.Start.NOW, neededPct, 60);
+    @Test
+    void theChargeLimitIsTheAdvicesAlsoWhenTheDrivingAfterTheGridChargeTakesItAboveWhatTheTripNeeds() {
+        var advice = new TripAdvice(TRIP, new Percent(92.82), List.of(), new Percent(41),
+                Optional.of(new TripGridCharge(SATURDAY_EVENING, TripGridCharge.Start.NOW)), new Percent(91), 8.8,
+                new Percent(0), 92.82, new Percent(100), Optional.of(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE));
 
         var notices = only(TripChargeStart.class, check(announcer(), advice, at(SATURDAY, 21, 0)));
 
-        assertThat(notices).extracting(TripChargeStart::chargeLimitPct).containsExactly(new Percent(limitPct));
+        assertThat(notices).extracting(TripChargeStart::chargeLimitPct).containsExactly(new Percent(100));
     }
 
     @Test
@@ -416,7 +419,7 @@ class TripNoticesTest {
         check(announcer, withoutGrid(70, 72, 0), at(SATURDAY, 8, 0));
         var later = new Trip(at(SUNDAY.plusDays(2), 9, 0), at(SUNDAY.plusDays(2), 18, 0), 300, false);
         var laterAdvice = new TripAdvice(later, new Percent(70), List.of(), new Percent(72), Optional.empty(),
-                new Percent(72), 0, new Percent(20));
+                new Percent(72), 0, new Percent(20), 70, new Percent(70), Optional.empty());
         var now = TRIP.departure().plus(TripNotices.KEEP_AFTER_DEPARTURE).plusSeconds(secondsLater);
 
         check(announcer, laterAdvice, now);

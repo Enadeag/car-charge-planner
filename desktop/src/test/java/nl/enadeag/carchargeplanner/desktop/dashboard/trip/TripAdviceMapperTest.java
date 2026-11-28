@@ -52,7 +52,25 @@ class TripAdviceMapperTest {
     private static TripAdvice advice(double neededPct, List<Window> solar, double solarPct,
             Optional<TripGridCharge> grid, double departurePct, double kmShort) {
         return new TripAdvice(TRIP, new Percent(neededPct), solar, new Percent(solarPct), grid,
-                new Percent(departurePct), kmShort, new Percent(Math.max(0, departurePct - 52)));
+                new Percent(departurePct), kmShort, new Percent(Math.max(0, departurePct - 52)), neededPct,
+                new Percent(Math.ceil(neededPct)), Optional.empty());
+    }
+
+    /** A trip that leaves short for a reason, with the levels the plan gives for that reason. */
+    private static TripAdvice shortOf(TripAdvice.Shortfall reason) {
+        var grid = Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED));
+        return switch (reason) {
+            case BEYOND_A_FULL_BATTERY -> new TripAdvice(TRIP, new Percent(100), List.of(), new Percent(45), grid,
+                    new Percent(100), 111.8, new Percent(6.85), 123.15, new Percent(100), Optional.of(reason));
+            case DAILY_DISTANCE_BEYOND_THE_BATTERY -> new TripAdvice(TRIP, new Percent(100), List.of(),
+                    new Percent(45), grid, new Percent(100), 109.2, new Percent(46.85), 122.6, new Percent(100),
+                    Optional.of(reason));
+            case DRIVING_AFTER_THE_CHARGE -> new TripAdvice(TRIP, new Percent(92.82), List.of(), new Percent(41), grid,
+                    new Percent(91), 8.8, new Percent(37.18), 92.82, new Percent(100), Optional.of(reason));
+            case TRIP_BEFORE_USES_THE_CHARGE -> new TripAdvice(TRIP, new Percent(92.1), List.of(), new Percent(37.9),
+                    Optional.empty(), new Percent(37.9), 261.8, new Percent(0), 92.1, new Percent(93),
+                    Optional.of(reason));
+        };
     }
 
     /** Made at 10:20 today from a battery level of 45%, with a target of 80%, for today and the next two days. */
@@ -194,6 +212,17 @@ class TripAdviceMapperTest {
     }
 
     @Test
+    void aReasonThatDoesNotNameTheLevelLeavesTheBatterysLevelToThePlansOwnSentence() {
+        var advice = shortOf(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE);
+        var beyond = new TripAdvice(advice.trip(), new Percent(100), List.of(), new Percent(45), Optional.empty(),
+                new Percent(60), 120, new Percent(7), 123, new Percent(100),
+                Optional.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY));
+
+        assertThat(onToday(Language.ENGLISH, Units.METRIC, beyond).plan()).startsWith("The battery is at 60% when "
+                + "you leave. This trip cannot be done on one charge");
+    }
+
+    @Test
     void solarPowerAboveTheTargetNamesEachWindowWithItsDayOnce() {
         var later = new Window(at(TODAY, 16, 0), at(TODAY, 17, 30), 6, 1.4, 2.0, 0);
         var tomorrow = new Window(at(TOMORROW, 6, 30), at(TOMORROW, 7, 15), 6, 1.4, 0.6, 0.1);
@@ -234,12 +263,55 @@ class TripAdviceMapperTest {
         assertThat(dutch.getFirst().level()).isEqualTo("Uitgaande van het accuniveau van 45% dat je invulde.");
     }
 
-    @Test
-    void aLevelOnlyAFractionAboveAWholePercentageIsNotRoundedUpToTheNext() {
-        var model = onToday(advice(85 + 1e-9, List.of(), 45, Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 85,
-                0));
+    static Stream<Arguments> shortfalls() {
+        var grid = "Start tonight at 21:00. Set 16 A (3.7 kW), and a charge limit of 100% in the car or the charger. ";
+        var gridNl = "Start het laden vanavond om 21:00. Stel 16 A in (3,7 kW), en een laadlimiet van 100% in de auto "
+                + "of de laadpaal. ";
+        return Stream.of(
+                Arguments.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY, Language.ENGLISH, "Charge to 100% from the "
+                        + "grid. " + grid + "This trip cannot be done on one charge: with the minimum of 30% it needs "
+                        + "123%, and a full battery holds 100%. The battery is 112 km short for the trip: plan a "
+                        + "charging stop."),
+                Arguments.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY, Language.DUTCH, "Laad tot 100% uit het "
+                        + "net. " + gridNl + "Deze rit kan niet op één lading: met het minimum van 30% vraagt hij 123% "
+                        + "en een volle accu heeft 100%. De accu komt 112 km tekort voor de rit: plan een laadstop."),
+                Arguments.of(TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY, Language.ENGLISH, "Charge to "
+                        + "100% from the grid. " + grid + "Your daily distance alone is more than the battery gives "
+                        + "above the minimum of 30%, so no trip can be done on one charge. The battery is 110 km short "
+                        + "for the trip: plan a charging stop."),
+                Arguments.of(TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY, Language.DUTCH, "Laad tot 100% "
+                        + "uit het net. " + gridNl + "Je dagelijkse afstand is alleen al meer dan de accu boven het "
+                        + "minimum van 30% geeft, dus geen rit lukt op één lading. De accu komt 110 km tekort voor de "
+                        + "rit: plan een laadstop."),
+                Arguments.of(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE, Language.ENGLISH, "Charge to 100% from "
+                        + "the grid. " + grid + "The driving before the departure comes after this charge, so the "
+                        + "battery is at 91% when you leave, under the 93% the trip needs. The battery is 9 km short "
+                        + "for the trip: plan a charging stop."),
+                Arguments.of(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE, Language.DUTCH, "Laad tot 100% uit het "
+                        + "net. " + gridNl + "Het rijden vóór het vertrek komt na deze lading, dus bij vertrek staat "
+                        + "de accu op 91%, onder de 93% die de rit vraagt. De accu komt 9 km tekort voor de rit: plan "
+                        + "een laadstop."),
+                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.ENGLISH, "The trip before it uses the charge, so the battery is at 38% when you "
+                        + "leave, under the 92% this trip needs. The battery is 262 km short for the trip: plan a "
+                        + "charging stop."),
+                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.DUTCH, "De rit ervoor gebruikt de lading, dus bij vertrek staat de accu op 38%, onder "
+                        + "de 92% die deze rit vraagt. De accu komt 262 km tekort voor de rit: plan een laadstop."));
+    }
 
-        assertThat(model.plan()).startsWith("Charge to 85% from the grid.").contains("a charge limit of 85%");
+    @ParameterizedTest
+    @MethodSource("shortfalls")
+    void aTripThatLeavesShortSaysWhyBeforeHowFarItFallsShort(TripAdvice.Shortfall reason, Language language,
+            String plan) {
+        assertThat(onToday(language, Units.METRIC, shortOf(reason)).plan()).isEqualTo(plan);
+    }
+
+    @Test
+    void theReasonForAShortfallNamesLevelsInPercentAndTheDistanceShortInTheOwnersUnits() {
+        var model = onToday(Language.ENGLISH, Units.IMPERIAL, shortOf(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE));
+
+        assertThat(model.plan()).endsWith("The driving before the departure comes after this charge, so the battery "
+                + "is at 91% when you leave, under the 93% the trip needs. The battery is 6 mi short for the trip: "
+                + "plan a charging stop.");
     }
 
     @Test
@@ -247,7 +319,7 @@ class TripAdviceMapperTest {
         var sunday = new Trip(at(TODAY.plusDays(2), 9, 0), at(TODAY.plusDays(2), 12, 0), 40, true);
         var grid = Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED));
         var second = new TripAdvice(sunday, new Percent(90), List.of(), new Percent(45), grid, new Percent(90), 0,
-                new Percent(86));
+                new Percent(86), 90, new Percent(90), Optional.empty());
         var planned = planned(true, advice(90, List.of(), 45, grid, 90, 0), second);
 
         var today = byDay(planned, Language.ENGLISH, Units.METRIC).getFirst();

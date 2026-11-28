@@ -131,10 +131,10 @@ class TripAdviceScreenTest {
         TripGridCharge.Start.PLANNED)
 
     private fun asks(trip: Trip = longTrip) = TripAdvice(trip, Percent(84.2), listOf(), Percent(40.0),
-        Optional.of(tonight), Percent(85.0), 0.0, Percent(30.0))
+        Optional.of(tonight), Percent(85.0), 0.0, Percent(30.0), 84.2, Percent(85.0), Optional.empty())
 
     private fun enough(trip: Trip = shortTrip) = TripAdvice(trip, Percent(45.0), listOf(), Percent(60.0),
-        Optional.empty(), Percent(60.0), 0.0, Percent(55.0))
+        Optional.empty(), Percent(60.0), 0.0, Percent(55.0), 45.0, Percent(45.0), Optional.empty())
 
     /**
      * Monday in Lisbon and three more days: a window today, none after; the grid advice for Thursday; the long trip's
