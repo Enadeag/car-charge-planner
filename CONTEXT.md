@@ -123,7 +123,7 @@ The notice that the battery will leave short for a trip: how many km are missing
 _Avoid_: Range warning, low-range alert
 
 **Grid advice**:
-The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or the latest day before it with room. The charging it asks for is a **grid charge**, announced like any charge window.
+The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or the latest day before it with room. Before a day whose driving runs the battery empty the energy is at most what the battery can take, and the advice then says what a full battery still cannot fix; when the battery has no room at all there is no advice. The charging it asks for is a **grid charge**, announced like any charge window.
 _Avoid_: Grid warning, top-up, emergency charge
 
 ## Setting up
