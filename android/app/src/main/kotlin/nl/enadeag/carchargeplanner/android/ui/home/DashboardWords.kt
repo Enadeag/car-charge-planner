@@ -365,8 +365,11 @@ internal class DashboardWords(private val resources: Resources, private val loca
                 grid(plan.grid(), plan.chargeLimitPct(), day, onToday)
             is TripPlan.Grid -> listOf(text(R.string.trip_advice_grid, whole(plan.chargeLimitPct().value()))) +
                 grid(plan.grid(), plan.chargeLimitPct(), day, onToday)
-            is TripPlan.Leaves ->
+            is TripPlan.Leaves -> if (namesTheDepartureLevel(advice.shortfall().orElse(null))) {
+                listOf()
+            } else {
                 listOf(text(R.string.trip_advice_leaves, whole(plan.departureLevelPct().value())))
+            }
         }
         // rounded up here, in whole km: each platform rounds up in its own unit (decision 13), so the engine gives
         // the km as they are
@@ -377,6 +380,12 @@ internal class DashboardWords(private val resources: Resources, private val loca
         }
         val why = advice.shortfall().orElse(null)?.let { shortfall(it) }
         return (sentences + listOfNotNull(why, short)).joinToString(" ")
+    }
+
+    /** Whether the reason already says the level the battery leaves with, so the plan need not. */
+    private fun namesTheDepartureLevel(shortfall: TripShortfall?) = when (shortfall?.reason()) {
+        TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE, TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE -> true
+        else -> false
     }
 
     /** Why the battery leaves short, with the levels that say it. */

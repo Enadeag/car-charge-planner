@@ -212,6 +212,17 @@ class TripAdviceMapperTest {
     }
 
     @Test
+    void aReasonThatDoesNotNameTheLevelLeavesTheBatterysLevelToThePlansOwnSentence() {
+        var advice = shortOf(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE);
+        var beyond = new TripAdvice(advice.trip(), new Percent(100), List.of(), new Percent(45), Optional.empty(),
+                new Percent(60), 120, new Percent(7), 123, new Percent(100),
+                Optional.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY));
+
+        assertThat(onToday(Language.ENGLISH, Units.METRIC, beyond).plan()).startsWith("The battery is at 60% when "
+                + "you leave. This trip cannot be done on one charge");
+    }
+
+    @Test
     void solarPowerAboveTheTargetNamesEachWindowWithItsDayOnce() {
         var later = new Window(at(TODAY, 16, 0), at(TODAY, 17, 30), 6, 1.4, 2.0, 0);
         var tomorrow = new Window(at(TOMORROW, 6, 30), at(TOMORROW, 7, 15), 6, 1.4, 0.6, 0.1);
@@ -280,12 +291,10 @@ class TripAdviceMapperTest {
                         + "net. " + gridNl + "Het rijden vóór het vertrek komt na deze lading, dus bij vertrek staat "
                         + "de accu op 91%, onder de 93% die de rit vraagt. De accu komt 9 km tekort voor de rit: plan "
                         + "een laadstop."),
-                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.ENGLISH, "The battery is at "
-                        + "38% when you leave. The trip before it uses the charge, so the battery is at 38% when you "
+                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.ENGLISH, "The trip before it uses the charge, so the battery is at 38% when you "
                         + "leave, under the 92% this trip needs. The battery is 262 km short for the trip: plan a "
                         + "charging stop."),
-                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.DUTCH, "Bij vertrek staat de "
-                        + "accu op 38%. De rit ervoor gebruikt de lading, dus bij vertrek staat de accu op 38%, onder "
+                Arguments.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE, Language.DUTCH, "De rit ervoor gebruikt de lading, dus bij vertrek staat de accu op 38%, onder "
                         + "de 92% die deze rit vraagt. De accu komt 262 km tekort voor de rit: plan een laadstop."));
     }
 

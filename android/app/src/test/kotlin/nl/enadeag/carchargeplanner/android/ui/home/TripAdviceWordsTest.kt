@@ -249,6 +249,16 @@ class TripAdviceWordsTest {
     }
 
     @Test
+    fun aReasonThatDoesNotNameTheLevelLeavesTheBatterysLevelToThePlansOwnSentence() {
+        val beyond = TripAdvice(shortOf(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE).trip(), Percent(100.0),
+            listOf(), Percent(45.0), Optional.empty(), Percent(60.0), 120.0, Percent(7.0), 123.0, Percent(100.0),
+            Optional.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY))
+
+        assertThat(onToday(model(beyond)).plan).startsWith("The battery is at 60% when you leave. This trip " +
+            "cannot be done on one charge")
+    }
+
+    @Test
     fun solarPowerAboveTheTargetNamesEachWindowWithItsDayOnce() {
         val later = Window(at(TODAY, 16, 0), at(TODAY, 17, 30), 6, 1.4, 2.0, 0.0)
         val tomorrow = Window(at(TOMORROW, 6, 30), at(TOMORROW, 7, 15), 6, 1.4, 0.6, 0.1)
@@ -520,7 +530,7 @@ class TripAdviceWordsTest {
             TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE to "Charge to 100% from the grid. $grid The driving " +
                 "before the departure comes after this charge, so the battery is at 91% when you leave, under the " +
                 "93% the trip needs. The battery is 9 km short for the trip: plan a charging stop.",
-            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "The battery is at 38% when you leave. The trip " +
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "The trip " +
                 "before it uses the charge, so the battery is at 38% when you leave, under the 92% this trip needs. " +
                 "The battery is 262 km short for the trip: plan a charging stop.")
 
@@ -543,7 +553,7 @@ class TripAdviceWordsTest {
             TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE to "Laad tot 100% uit het net. $grid Het rijden vóór " +
                 "het vertrek komt na deze lading, dus bij vertrek staat de accu op 91%, onder de 93% die de rit " +
                 "vraagt. De accu komt 9 km tekort voor de rit: plan een laadstop.",
-            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "Bij vertrek staat de accu op 38%. De rit ervoor " +
+            TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE to "De rit ervoor " +
                 "gebruikt de lading, dus bij vertrek staat de accu op 38%, onder de 92% die deze rit vraagt. De " +
                 "accu komt 262 km tekort voor de rit: plan een laadstop.")
 

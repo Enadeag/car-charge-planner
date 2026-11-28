@@ -108,13 +108,25 @@ public final class TripAdviceMapper {
                 sentences.add(messages.text(TextKey.TRIP_ADVICE_GRID, limit));
                 grid(grid.grid(), limit, names, sentences);
             }
-            case TripPlan.Leaves leaves -> sentences.add(messages.text(TextKey.TRIP_ADVICE_LEAVES,
-                    messages.whole(leaves.departureLevelPct().value())));
+            case TripPlan.Leaves leaves -> {
+                if (!namesTheDepartureLevel(advice)) {
+                    sentences.add(messages.text(TextKey.TRIP_ADVICE_LEAVES,
+                            messages.whole(leaves.departureLevelPct().value())));
+                }
+            }
         }
         advice.shortfall().ifPresent(shortfall -> sentences.add(why(shortfall)));
         advice.shortKm().ifPresent(km -> sentences.add(messages.text(TextKey.TRIP_ADVICE_SHORT,
                 messages.whole(Math.ceil(units.distance(km))), units.distanceUnit())));
         return String.join(" ", sentences);
+    }
+
+    /** Whether the reason already says the level the battery leaves with, so the plan need not. */
+    private static boolean namesTheDepartureLevel(TripAdviceView advice) {
+        return advice.shortfall().isPresent() && switch (advice.shortfall().get().reason()) {
+            case DRIVING_AFTER_THE_CHARGE, TRIP_BEFORE_USES_THE_CHARGE -> true;
+            case BEYOND_A_FULL_BATTERY, DAILY_DISTANCE_BEYOND_THE_BATTERY -> false;
+        };
     }
 
     /** Why the battery leaves short, with the levels that say it. */
