@@ -746,6 +746,15 @@ class TripPlanningTest {
     }
 
     @Test
+    void aRunOutOfAPointOnADayWithoutATripIsReadAsTheDrivingLeavesIt() {
+        // 100 km a day take 18 %: from 17 % Friday runs out a point short and ends at -1 %, 31 points under the minimum
+        var advice = plan(system(100), dark(3), 17, at(FRI, 0)).gridAdvice().orElseThrow();
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.endLevelPct()).isCloseTo(-1, CLOSE);
+        assertThat(advice.deficitPct()).isCloseTo(31, CLOSE);
+    }
+
+    @Test
     void anEarlierDaysGridChargeHasTheLevelItEndsAtAsItsChargeLimitSoTheDrivingAfterItStillLeavesWhatTheTripNeeds() {
         // 100 km take 20.7 %, so Sunday needs 30 + 20.7 + 9 = 59.7 %; Friday evening's grid charge must end at 68.7 %,
         // as Saturday drives 9 %: a limit of 60 % would leave Sunday with 51 %
@@ -794,31 +803,29 @@ class TripPlanningTest {
     }
 
     @Test
-    void aDayTheCarRunsOutOnBeforeAnEveningGridChargeForATripGetsNoGridAdvice() {
-        // This pins accepted behaviour that #511 may change. 400 km a day take 72 %, so Saturday's 100 km trip (20.7 %)
-        // would need 30 + 20.7 + 72 = 122.7 %: the plan charges for 100 %. Friday's 72 % leave the 50 % it starts with
-        // 22 points short, and the evening's grid charge then brings it to 100 %: the advice reads Friday's end as
-        // 100 - 22 = 78 %, above the minimum, and gives Friday no advice. Saturday leaves with 100 %, is back with
-        // 79.3 % and drives to 7.3 %, and Sunday's 72 % leave it 64.7 points short: the advice is for Sunday, with a
-        // deficit of 30 + 64.7 = 94.7 %
+    void aDayTheCarRunsOutOnBeforeAnEveningGridChargeForATripGetsTheGridAdviceForItsRunOut() {
+        // 400 km a day take 72 %, so Saturday's 100 km trip (20.7 %) would need 30 + 20.7 + 72 = 122.7 %: the plan
+        // charges for 100 %. Friday's 72 % leave the 50 % it starts with 22 points short, and the evening's grid charge
+        // then brings it to 100 %; the car cannot drive on an empty battery, so the advice reads Friday by its run-out,
+        // -22 %, with a deficit of 30 + 22 = 52 %
         var planned = plan(system(400), dark(4), 50, at(FRI, 0), trip(SAT, 8, 18, 100));
         var friday = planned.day(FRI);
         assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
         assertThat(friday.endLevelPct().value()).isEqualTo(100);
         assertThat(friday.drivingShortPct()).isCloseTo(22, CLOSE);
         var advice = planned.gridAdvice().orElseThrow();
-        assertThat(advice.day()).isEqualTo(SUN);
-        assertThat(advice.endLevelPct()).isCloseTo(-64.7, CLOSE);
-        assertThat(advice.deficitPct()).isCloseTo(94.7, CLOSE);
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.endLevelPct()).isCloseTo(-22, CLOSE);
+        assertThat(advice.deficitPct()).isCloseTo(52, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(52 / 0.9, CLOSE);
+        assertThat(planned.trip().shortfall()).contains(TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY);
     }
 
     @Test
-    void aDayTheCarRunsOutOnBeforeAnEveningGridChargeForATripKeepsASmallerGridAdvice() {
-        // This pins accepted behaviour that #511 may change. 600 km a day take 108 %, so Saturday's 100 km trip would
-        // need far more than 100 %: the plan charges for 100 %. Friday's 108 % leave the 20 % it starts with 88 points
-        // short, and the evening's grid charge then brings it to 100 %: the advice reads Friday's end as 100 - 88 =
-        // 12 %, so Friday keeps its advice, with a deficit of 30 - 12 = 18 % (20 kWh at the wall), though the car runs
-        // out 88 points short of the day's driving
+    void aDayTheCarRunsOutOnFarBeforeAnEveningGridChargeForATripGetsTheGridAdviceForAllOfItsRunOut() {
+        // 600 km a day take 108 %, so Saturday's 100 km trip would need far more than 100 %: the plan charges for
+        // 100 %. Friday's 108 % leave the 20 % it starts with 88 points short, and the evening's grid charge then
+        // brings it to 100 %: the advice reads Friday by its run-out, -88 %, with a deficit of 30 + 88 = 118 %
         var planned = plan(system(600), dark(4), 20, at(FRI, 0), trip(SAT, 8, 18, 100));
         var friday = planned.day(FRI);
         assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
@@ -826,11 +833,37 @@ class TripPlanningTest {
         assertThat(friday.drivingShortPct()).isCloseTo(88, CLOSE);
         var advice = planned.gridAdvice().orElseThrow();
         assertThat(advice.day()).isEqualTo(FRI);
-        assertThat(advice.endLevelPct()).isCloseTo(12, CLOSE);
-        assertThat(advice.deficitPct()).isCloseTo(18, CLOSE);
-        assertThat(advice.energyKwh()).isCloseTo(20, CLOSE);
+        assertThat(advice.endLevelPct()).isCloseTo(-88, CLOSE);
+        assertThat(advice.deficitPct()).isCloseTo(118, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(118 / 0.9, CLOSE);
     }
 
+    @ParameterizedTest
+    @CsvSource({"17, SUN", "16.5, FRI"})
+    void onlyARunOutOfMoreThanAPointBeforeAnEveningGridChargeForATripGetsAGridAdviceOfItsOwn(double startPct,
+            String adviceDay) {
+        // 100 km a day take 18 %: from 17 % Friday runs out 1 point short, which is noise, from 16.5 % 1.5 points;
+        // Saturday's 100 km need 30 + 20.7 + 18 = 68.7 %, from a grid charge on Friday evening. Saturday is back with
+        // 48 % and drives to 30 %, and Sunday's 18 % leave it at 12 %
+        var planned = plan(system(100), dark(4), startPct, at(FRI, 0), trip(SAT, 8, 18, 100));
+        assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
+        assertThat(planned.day(FRI).drivingShortPct()).isCloseTo(18 - startPct, CLOSE);
+        assertThat(planned.day(FRI).endLevelPct().value()).isCloseTo(68.7, CLOSE);
+        assertThat(planned.gridAdvice().orElseThrow().day()).isEqualTo(adviceDay.equals("FRI") ? FRI : SUN);
+    }
+
+    @Test
+    void anOrdinaryDayUnderTheMinimumBeforeATripsEveningGridChargeGetsNoGridAdviceOfItsOwn() {
+        // 100 km a day take 18 %: Friday drives from 40 % to 22 %, under the minimum without running out, and the
+        // evening's grid charge brings it to the 30 + 51.75 + 18 = 99.75 % Saturday's 250 km need. Saturday is back with
+        // 48 % and drives to 30 %, and Sunday's 18 % leave it at 12 %: the first advice is Sunday's
+        var planned = plan(system(100), dark(4), 40, at(FRI, 0), trip(SAT, 8, 18, 250));
+        assertThat(planned.grid().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
+        assertThat(planned.day(FRI).drivingShortPct()).isZero();
+        var advice = planned.gridAdvice().orElseThrow();
+        assertThat(advice.day()).isEqualTo(SUN);
+        assertThat(advice.deficitPct()).isCloseTo(18, CLOSE);
+    }
 
     @ParameterizedTest
     @CsvSource({"350, BEYOND_A_FULL_BATTERY", "360, DAILY_DISTANCE_BEYOND_THE_BATTERY"})

@@ -44,8 +44,9 @@ public final class GridAdvisor {
 
     /**
      * Advice for the first day that ends below the minimum after its planned solar charging and driving, so a dip that
-     * solar charging fixes in time gives no advice. The days of a trip are left to its advice, and the window is placed
-     * after the return of the trips before the dip and clear of their grid charges.
+     * solar charging fixes in time gives no advice, or whose driving runs the car out, even when a trip's grid charge
+     * that evening brings it back. The days of a trip are left to its advice, and the window is placed after the return
+     * of the trips before the dip and clear of their grid charges.
      *
      * @param plan the plan the {@link Planner} made from this forecast, with its trips
      * @param forecast the forecast the plan was made from, in time order
@@ -93,10 +94,13 @@ public final class GridAdvisor {
 
     /**
      * The level at the end of the day less the driving the battery cannot hold: below 0 when the driving exceeds the
-     * battery, unless a trip's grid charge after that driving makes up for it.
+     * battery. A day whose driving runs the car out by more than the noise is read by that run-out, whatever a trip's
+     * grid charge brings that evening, as the car cannot drive on an empty battery; on any other day a trip's grid
+     * charge after the driving counts.
      */
     private static double endLevelPct(DayPlan day) {
-        return day.endLevelPct().value() - day.drivingShortPct();
+        double shortPct = day.drivingShortPct();
+        return shortPct > MIN_DEFICIT_PCT ? -shortPct : day.endLevelPct().value() - shortPct;
     }
 
     private GridAdvice advice(List<DayPlan> days, List<TripAdvice> trips, DayPlan dip, List<ForecastStep> forecast,
