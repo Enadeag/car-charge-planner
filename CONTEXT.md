@@ -119,7 +119,7 @@ The announcement of a trip's grid charge, a part of the announcement and not a n
 _Avoid_: Trip reminder, departure alert
 
 **Trip short notice**:
-The notice that even a full battery cannot make a trip: how many km are missing, and to plan a charging stop. Within the charging hours, from 19:00 the evening before the departure; once per trip.
+The notice that the battery will leave short for a trip: how many km are missing, and to plan a charging stop. Within the charging hours, from 19:00 the evening before the departure; once per trip.
 _Avoid_: Range warning, low-range alert
 
 **Grid advice**:
