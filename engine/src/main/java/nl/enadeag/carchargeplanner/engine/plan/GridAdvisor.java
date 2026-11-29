@@ -191,16 +191,20 @@ public final class GridAdvisor {
      * @param afterPct the room after the driving; 0 on a day the car runs out on, whose charge must come before its
      *     driving
      * @param anyPct the larger of the two at the start of each quarter a charge may start at, the room after the
-     *     driving only from the end of the day's last solar window on, so a charge that only fits after the driving
-     *     starts after the day's solar charging
+     *     driving only from {@code afterFrom} on
+     * @param afterFrom the earliest start of a charge after the driving: the end of the day's last solar window, so
+     *     it starts after the day's solar charging, and the end of the day's last absence, so it does not lie before
+     *     driving the car is away for
      */
-    private record Rooms(Map<Instant, Double> beforePct, double afterPct, Map<Instant, Double> anyPct) {
+    private record Rooms(Map<Instant, Double> beforePct, double afterPct, Map<Instant, Double> anyPct,
+            Instant afterFrom) {
     }
 
     /**
      * The charge and its window. A window does not cross midnight. It counts before its day's driving when the room
      * at its start holds the charge; otherwise after it, where it starts as late as it can within the charging hours,
-     * so the charge limit is the level the day ends at plus the charge. A day the car runs out on needs its charge
+     * so the charge limit is the level the day ends at plus the charge, and not before the end of the day's last
+     * absence. A day the car runs out on needs its charge
      * before its driving, after the solar charging the plan still puts in that day, so the charge limit never stops
      * that sun. The charge is the deficit, or less when the room or what the free time can deliver is less: of the
      * days, the one whose window brings the most, on a tie the latest, so a whole charge goes on the last of the days
@@ -221,7 +225,8 @@ public final class GridAdvisor {
             unavailable.addAll(tripGrid);
             day.windows().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
             var quarters = placements.quarterHours(day.date(), day.date(), forecast, unavailable);
-            var rooms = rooms(day, trips, quarters, notBefore, runsOut, runsOut && day.date().equals(dipDate));
+            var rooms = rooms(day, trips, quarters, notBefore, runsOut, runsOut && day.date().equals(dipDate),
+                    awayTime);
             for (double chargePct : chargesWithRoom(quarters, rooms.anyPct(), deficitPct)) {
                 var charge = place(quarters, rooms, chargePct, notBefore);
                 if (charge.isPresent()) {
@@ -240,7 +245,10 @@ public final class GridAdvisor {
         return Optional.ofNullable(most != null ? most : withoutWindow);
     }
 
-    /** The window for a charge: before the day's driving where the room holds it, else after it, the latest. */
+    /**
+     * The window for a charge: before the day's driving where the room holds it, else after it, the latest, from
+     * the earliest start a charge after the driving may have.
+     */
     private Optional<Charge> place(List<GridPlacements.QuarterHour> quarters, Rooms rooms, double chargePct,
             Instant notBefore) {
         var before = bestPlacement(quarters, energyKwh(chargePct), notBefore,
@@ -251,7 +259,7 @@ public final class GridAdvisor {
         if (rooms.afterPct() < chargePct) {
             return Optional.empty();
         }
-        return latestPlacement(quarters, energyKwh(chargePct), notBefore)
+        return latestPlacement(quarters, energyKwh(chargePct), rooms.afterFrom())
                 .map(window -> new Charge(chargePct, Optional.of(window), 100 - rooms.afterPct()));
     }
 
@@ -269,10 +277,17 @@ public final class GridAdvisor {
      *
      * @param runsOut whether the dip is a day the car runs out on
      * @param beforeOnly whether the day is that day, whose charge must come before its driving
+     * @param awayTime when the car is away
      */
     private Rooms rooms(DayPlan day, List<TripAdvice> trips, List<GridPlacements.QuarterHour> quarters,
-            Instant notBefore, boolean runsOut, boolean beforeOnly) {
+            Instant notBefore, boolean runsOut, boolean beforeOnly, List<BlockedTime> awayTime) {
         var afterSun = day.windows().stream().map(Window::end).reduce(notBefore, Hours::latest);
+        var dayStart = day.date().atStartOfDay(zone).toInstant();
+        var dayEnd = day.date().plusDays(1).atStartOfDay(zone).toInstant();
+        var afterFrom = awayTime.stream()
+                .filter(absence -> absence.overlaps(dayStart, dayEnd))
+                .map(BlockedTime::end)
+                .reduce(afterSun, Hours::latest);
         var beforeFrom = runsOut ? afterSun : notBefore;
         double afterPct = beforeOnly ? 0 : 100 - day.endLevelPct().value();
         var beforePct = new HashMap<Instant, Double>();
@@ -283,11 +298,11 @@ public final class GridAdvisor {
                 beforePct.put(start, 100 - levelAtPct(day, trips, start));
                 anyPct.put(start, beforePct.get(start));
             }
-            if (!start.isBefore(afterSun)) {
+            if (!start.isBefore(afterFrom)) {
                 anyPct.merge(start, afterPct, Math::max);
             }
         }
-        return new Rooms(beforePct, afterPct, anyPct);
+        return new Rooms(beforePct, afterPct, anyPct, afterFrom);
     }
 
     /**

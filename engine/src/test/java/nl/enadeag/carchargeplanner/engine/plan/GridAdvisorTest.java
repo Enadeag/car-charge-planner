@@ -12,12 +12,17 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
+import nl.enadeag.carchargeplanner.engine.away.WeeklyAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.Car;
+import nl.enadeag.carchargeplanner.engine.config.ChargingHours;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
+import nl.enadeag.carchargeplanner.engine.config.PlanningFixtures;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
+import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -638,5 +643,55 @@ class GridAdvisorTest {
         assertThat(List.of(window.start(), window.end())).containsExactly(fridayAt(22), at(SAT, 0));
         assertThat(window.amps()).isEqualTo(32);
         assertThat(advice.chargeLimitPct()).contains(new Percent(Math.ceil(friday + chargePct)));
+    }
+
+    private static final LocalDate MONDAY = LocalDate.of(2026, 12, 7);
+
+    /** A sunless December Monday with this battery, minimum, charging hours and away times, from 06:00. */
+    private static Advised adviseSunlessMonday(Car car, double minimumPct, ChargingHours hours, AwayTimes away) {
+        var preferences = PlanningFixtures.withChargingHours(new PlanningPreferences(new Percent(minimumPct),
+                new Percent(80), 0.85, 0.2, Duration.ofMinutes(45), Duration.ofMinutes(15)), hours);
+        var system = Forecasts.withCar(car, Phases.ONE);
+        return advise(system, preferences, hourly(MONDAY, Map.of()), 100, at(MONDAY, 6), away);
+    }
+
+    @Test
+    void anEveningWindowDoesNotStartBeforeTheDaysLastAbsenceEnds() {
+        // a 60 kWh battery, full at 06:00, ends the day 400 km later at 10 %, 10 points under 20 %. The car is away
+        // from 14:00 every day, so the window after the driving can only start from 23:59, where no start is allowed;
+        // it used to be 13:15 to 14:00, on the full battery, with a limit of 20 %
+        var away = new AwayTimes(Arrays.stream(DayOfWeek.values())
+                .map(day -> new WeeklyAwayPeriod(day, LocalTime.of(14, 0), LocalTime.of(23, 59)))
+                .toList(), List.of(), List.of());
+        var advice = adviseSunlessMonday(new Car(60, 18, 400), 20, ChargingHours.STANDARD, away).advice();
+        assertThat(advice.endLevelPct()).isCloseTo(10, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(10.0 / 100 * 60 / 0.9, CLOSE);
+        assertThat(advice.window()).isEmpty();
+        assertThat(advice.chargeLimitPct()).isEmpty();
+    }
+
+    @Test
+    void anEveningWindowOnADayAwayStartsWhenTheCarIsBack() {
+        // 600 km a day ends a full 100 kWh battery at 23.5 %, 46.5 points under 70 %: 51.7 kWh, which 07:00 to 16:00
+        // holds whole, before the car is away until 18:00. After the driving only 18:00 to midnight is left: 44.16 kWh
+        var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.on(MONDAY, LocalTime.of(16, 0),
+                LocalTime.of(18, 0), TZ)), List.of());
+        var advised = adviseSunlessMonday(new Car(100, 18, 600), 70, ChargingHours.STANDARD, away);
+        var advice = advised.advice();
+        assertThat(advice.deficitPct()).isCloseTo(70 - (100 - 108.0 * 18 / 24), CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo(Charging.powerKw(32, Forecasts.example().charger()) * 6, CLOSE);
+        assertThat(advice.leavesShort()).isTrue();
+        var window = advised.window();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(MONDAY, 18), at(MONDAY.plusDays(1), 0));
+    }
+
+    @Test
+    void knownFaultChargingHoursThatEndInTheMorningGiveAWindowBeforeTheDriving() {
+        // without an absence the plan has no time of day for the driving: hours from 07:00 to 09:00 put the window
+        // that counts after it at 09:00, on the full battery, with a limit of 20 %
+        var advised = adviseSunlessMonday(new Car(60, 18, 400), 20,
+                new ChargingHours(LocalTime.of(7, 0), LocalTime.of(9, 0)), AwayTimes.NONE);
+        assertThat(advised.window().start()).isEqualTo(at(MONDAY, 9));
+        assertThat(advised.advice().chargeLimitPct()).contains(new Percent(20));
     }
 }
