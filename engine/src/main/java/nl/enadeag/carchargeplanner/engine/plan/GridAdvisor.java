@@ -6,6 +6,7 @@ import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,38 +49,42 @@ public final class GridAdvisor {
     }
 
     /**
-     * Advice for the first day that ends below the minimum after its planned solar charging and driving, so a dip that
+     * Advice for the worst day that ends below the minimum after its planned solar charging and driving, so a dip that
      * solar charging fixes in time gives no advice, or whose driving runs the car out, even when a trip's grid charge
-     * that evening brings it back. The days of a trip are left to its advice, and the window is placed after the return
-     * of the trips before the dip and clear of their grid charges.
+     * that evening brings it back. The worst is the one furthest below the minimum, on a tie the earlier, of the days
+     * up to and including the first that runs the car out, as a charge before that day does not reach the days after
+     * it. Its window goes on or before the first day below the minimum when a window there brings as much as any,
+     * so it lifts every dip up to the worst. The days of a trip are left to its advice, and the window is placed
+     * after the return of the trips before the worst day and clear of their grid charges.
      *
      * @param plan the plan the {@link Planner} made from this forecast, with its trips
      * @param forecast the forecast the plan was made from, in time order
      * @param now the current moment; no window is placed before it
      * @return the advice, or empty when no day ends more than 1 percentage point below the minimum, as less is
-     *     forecast noise, when the day's driving runs the car out and no day up to it has room for a charge of 1
+     *     forecast noise, when the worst day's driving runs the car out and no day up to it has room for a charge of 1
      *     percentage point or more, as a grid charge cannot help, or when the forecast is empty
      */
     public Optional<GridAdvice> advise(Plan plan, List<ForecastStep> forecast, Instant now) {
         var days = plan.days();
-        var dip = days.stream()
+        var dips = days.stream()
                 .filter(day -> plan.trips().stream().noneMatch(trip -> trip.trip().covers(day.date(), zone)))
                 .filter(this::endsBelowMinimum)
-                .findFirst();
-        if (dip.isEmpty() || forecast.isEmpty()) {
+                .toList();
+        if (dips.isEmpty() || forecast.isEmpty()) {
             return Optional.empty();
         }
-        var dipStart = dip.get().date().atStartOfDay(zone).toInstant();
+        var worst = worst(dips);
+        var worstStart = worst.date().atStartOfDay(zone).toInstant();
         var notBefore = plan.trips().stream()
                 .map(TripAdvice::trip)
-                .filter(trip -> trip.departure().isBefore(dipStart))
+                .filter(trip -> trip.departure().isBefore(worstStart))
                 .map(Trip::returnTime)
                 .reduce(now, Hours::latest);
         var tripGrid = plan.trips().stream()
                 .flatMap(trip -> trip.grid().stream())
                 .map(grid -> new BlockedTime(grid.window().start(), grid.window().end()))
                 .toList();
-        return advice(days, plan.trips(), dip.get(), forecast, notBefore, tripGrid);
+        return advice(days, plan.trips(), dips.get(0).date(), worst, forecast, notBefore, tripGrid);
     }
 
     /**
@@ -99,6 +104,27 @@ public final class GridAdvisor {
     }
 
     /**
+     * The dip furthest below the minimum, to a millionth of a kWh, on a tie the earlier, of the dips up to and
+     * including the first that runs the car out.
+     */
+    private DayPlan worst(List<DayPlan> dips) {
+        DayPlan worst = dips.get(0);
+        for (var dip : dips) {
+            if (Charging.roundKwh(energyKwh(deficitPct(dip))) > Charging.roundKwh(energyKwh(deficitPct(worst)))) {
+                worst = dip;
+            }
+            if (runsOut(dip)) {
+                break;
+            }
+        }
+        return worst;
+    }
+
+    private double deficitPct(DayPlan day) {
+        return preferences.minimumPct().value() - endLevelPct(day);
+    }
+
+    /**
      * The level at the end of the day less the driving the battery cannot hold: below 0 when the driving exceeds the
      * battery. A day whose driving runs the car out by more than the noise is read by that run-out, whatever a trip's
      * grid charge brings that evening, as the car cannot drive on an empty battery; on any other day a trip's grid
@@ -113,12 +139,12 @@ public final class GridAdvisor {
         return day.drivingShortPct() > MIN_DEFICIT_PCT;
     }
 
-    private Optional<GridAdvice> advice(List<DayPlan> days, List<TripAdvice> trips, DayPlan dip,
+    private Optional<GridAdvice> advice(List<DayPlan> days, List<TripAdvice> trips, LocalDate firstDip, DayPlan dip,
             List<ForecastStep> forecast, Instant notBefore, List<BlockedTime> tripGrid) {
         double endLevelPct = endLevelPct(dip);
-        double deficitPct = preferences.minimumPct().value() - endLevelPct;
+        double deficitPct = deficitPct(dip);
         var daysUpToDip = days.subList(0, days.indexOf(dip) + 1);
-        return placement(daysUpToDip, trips, deficitPct, runsOut(dip), forecast, notBefore, tripGrid)
+        return placement(daysUpToDip, trips, firstDip, deficitPct, runsOut(dip), forecast, notBefore, tripGrid)
                 .map(charge -> new GridAdvice(dip.date(), endLevelPct, deficitPct, energyKwh(charge.chargePct()),
                         endLevelPct + charge.chargePct(), charge.window(),
                         charge.window().map(found -> chargeLimit(charge.fromPct(), found))));
@@ -205,43 +231,66 @@ public final class GridAdvisor {
      * at its start holds the charge; otherwise after it, where it starts as late as it can within the charging hours,
      * so the charge limit is the level the day ends at plus the charge, and not before the end of the day's last
      * absence. A day the car runs out on needs its charge before its driving, after the solar charging the plan still
-     * puts in that day, so the charge limit never stops that sun. The charge is the deficit, or less when the room or what the free time can deliver is less: of the
-     * days, the one whose window brings the most, on a tie the latest, so a whole charge goes on the last of the days
-     * that has room and free time for it; a charge smaller than the noise is none. Without a window the charge is
-     * the deficit for an ordinary dip and the largest room of the last day with room for a run-out; empty when the
-     * car runs out and no day has room.
+     * puts in that day, so the charge limit never stops that sun. The charge is the deficit, or less when the room,
+     * what the free time can deliver or what the days after the window's day up to the dip keep of it is less: of the
+     * days, the one whose window brings the most wins; on a tie the latest on or before the first dip's day, so the
+     * charge lifts every dip before this one too, and without one there the latest; a charge smaller than the noise
+     * is none. Without a window the charge is the deficit for an ordinary dip and the largest room of the last day
+     * with room for a run-out; empty when the car runs out and no day has room.
+     *
+     * @param days the days up to and including the dip
+     * @param firstDip the first day that ends below the minimum, the dip's day or one before it
      */
-    private Optional<Charge> placement(List<DayPlan> days, List<TripAdvice> trips, double deficitPct,
-            boolean runsOut, List<ForecastStep> forecast, Instant notBefore, List<BlockedTime> tripGrid) {
+    private Optional<Charge> placement(List<DayPlan> days, List<TripAdvice> trips, LocalDate firstDip,
+            double deficitPct, boolean runsOut, List<ForecastStep> forecast, Instant notBefore,
+            List<BlockedTime> tripGrid) {
         var awayTime = away.during(forecast, zone);
         var dipDate = days.get(days.size() - 1).date();
         var latestFirst = new ArrayList<>(days);
         Collections.reverse(latestFirst);
         Charge most = null;
+        LocalDate mostDay = null;
         Charge withoutWindow = null;
+        double keptPct = deficitPct;
+        DayPlan next = null;
         for (var day : latestFirst) {
+            if (next != null) {
+                keptPct = Math.min(keptPct, keptThroughPct(next));
+            }
+            next = day;
             var unavailable = new ArrayList<>(awayTime);
             unavailable.addAll(tripGrid);
             day.windows().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
             var quarters = placements.quarterHours(day.date(), day.date(), forecast, unavailable);
             var rooms = rooms(day, trips, quarters, notBefore, runsOut, runsOut && day.date().equals(dipDate),
                     awayTime);
-            for (double chargePct : chargesWithRoom(quarters, rooms.anyPct(), deficitPct)) {
+            for (double chargePct : chargesWithRoom(quarters, rooms.anyPct(), keptPct)) {
                 var charge = place(quarters, rooms, chargePct, notBefore);
                 if (charge.isPresent()) {
-                    if (most == null || bringsMore(charge.get(), most)) {
+                    if (most == null || bringsMore(charge.get(), most) || !bringsMore(most, charge.get())
+                            && !day.date().isAfter(firstDip) && mostDay.isAfter(firstDip)) {
                         most = charge.get();
+                        mostDay = day.date();
                     }
                     break;
                 }
             }
             if (withoutWindow == null) {
-                withoutWindow = (runsOut ? largestRoom(rooms.anyPct(), deficitPct) : Optional.of(deficitPct))
+                withoutWindow = (runsOut ? largestRoom(rooms.anyPct(), keptPct) : Optional.of(deficitPct))
                         .map(chargePct -> new Charge(chargePct, Optional.empty(), 0))
                         .orElse(null);
             }
         }
         return Optional.ofNullable(most != null ? most : withoutWindow);
+    }
+
+    /**
+     * How much of a charge on an earlier day a day keeps: up to a full battery at its highest level, and on a day
+     * with solar charging up to the level that charging aims at, as the plan takes less sun from a higher level.
+     */
+    private static double keptThroughPct(DayPlan day) {
+        double upToPct = day.windows().isEmpty() ? 100 : day.chargeToPct().value();
+        return Math.max(0, upToPct - day.levelAfterChargingPct().value());
     }
 
     /**
