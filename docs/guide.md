@@ -4,7 +4,7 @@ How to use Car charge planner: set-up, the dashboard and the tray icon, Settings
 
 ## Starting and quitting
 
-Start the app from the Start menu (Windows), from the application menu (Linux, after the `.deb` or `.rpm` install; see [Installing](install.md)) or with `bin/car-charge-planner` in the unpacked folder (Linux, tar.gz), or from the app drawer (Android). It runs until you choose **Quit** in the tray icon's menu, or closes with its window when it shows a window instead of a tray icon. Starting it again while it runs does not start a second copy: the running one shows its dashboard.
+Start the app from the Start menu (Windows), from the application menu (Linux, after the `.deb` or `.rpm` install; see [Installing](install.md)) or with `bin/car-charge-planner` in the unpacked folder (Linux, tar.gz), or from the app drawer (Android). On the desktop it runs until you choose **Quit** in the tray icon's menu, or closes with its window when it shows a window instead of a tray icon. Starting it again while it runs does not start a second copy: the running one shows its dashboard.
 
 ## First run and set-up
 
