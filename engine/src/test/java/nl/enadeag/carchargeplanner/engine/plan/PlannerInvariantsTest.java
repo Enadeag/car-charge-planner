@@ -147,6 +147,11 @@ class PlannerInvariantsTest {
             // a day the car runs out on gets what a window or the room up to a full battery allows
             assertThat(addedPct).as("a run-out's grid charge is at most what the day needs")
                     .isBetween(GridAdvisor.MIN_DEFICIT_PCT - EPS, given.deficitPct() + EPS);
+        } else if (given.endLevelPct() + addedPct < minimum - EPS) {
+            // an ordinary dip whose whole charge fits no window gets what the free time of one can deliver
+            assertThat(given.window()).as("a grid charge short of the minimum has a window").isPresent();
+            assertThat(addedPct).as("a grid charge short of the minimum").isGreaterThanOrEqualTo(
+                    GridAdvisor.MIN_DEFICIT_PCT - EPS);
         } else {
             assertThat(given.endLevelPct() + addedPct).as("the grid charge brings the day up to the minimum")
                     .isCloseTo(minimum, within(EPS));

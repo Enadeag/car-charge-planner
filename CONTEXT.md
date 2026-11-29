@@ -75,7 +75,7 @@ The hours in which the owner can start a charge (07:00–22:00 unless the owner 
 _Avoid_: Awake hours, charge times
 
 **Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. For a trip's grid charge on a day before the departure, that is the level it must end at so the daily distance of the days between still leaves what the trip needs. Not a setting of the app.
+The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. For a trip's grid charge on a day before the departure, that is the level it must end at so the daily distance of the days between still leaves what the trip needs; for a grid advice's window after a day's driving, the level the day ends at plus the charge. Not a setting of the app.
 _Avoid_: Target, maximum (the target charge level is the app's setting)
 
 **Battery level**:
@@ -123,7 +123,7 @@ The notice that the battery will leave short for a trip: how many km are missing
 _Avoid_: Range warning, low-range alert
 
 **Grid advice**:
-The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or the latest day before it with room. Before a day whose driving runs the battery empty the energy is at most what the battery can take after that day's solar charging and what the free time can deliver, on the day where that is most, and the advice then says what it still cannot fix; when the battery has no room at all there is no advice. The charging it asks for is a **grid charge**, announced like any charge window.
+The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or the latest day before it with room. The window comes before that day's driving when the battery has room for the charge there, and otherwise after it, as late in the evening as it can start within the charging hours and still end by midnight, and not before the day's last absence ends. Before a day whose driving runs the battery empty the energy is at most what the battery can take, on that day after its solar charging and before its driving, on an earlier day also after that day's driving, and what the free time can deliver, on the day where that is most; a dip whose charge no window before midnight can take whole gets the most one can. The advice then says what it still cannot fix; when the battery has no room at all before a day that runs it empty there is no advice. The charging it asks for is a **grid charge**, announced like any charge window.
 _Avoid_: Grid warning, top-up, emergency charge
 
 ## Setting up
