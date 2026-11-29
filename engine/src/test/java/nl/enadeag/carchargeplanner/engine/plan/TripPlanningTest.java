@@ -1071,10 +1071,22 @@ class TripPlanningTest {
     }
 
     @Test
-    void aWorseDipAfterATripIsChargedAfterItsReturn() {
+    void aGridAdviceOnTheDayOfATripBeforeTheDipWaitsForItsReturn() {
+        // 50 km a day take 9 %: Saturday, when the car is away all day, ends under the minimum, and Friday's morning
+        // before the trip has room for the charge, but it would go on the trip
+        var trip = trip(FRI, 9, 12, 10);
+        var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.allDay(SAT, TZ)), List.of(trip));
+        var planned = plan(system(50), dark(3), 48, at(FRI, 0), away);
+        var advice = planned.gridAdvice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(SAT);
+        assertThat(advice.window().orElseThrow().start()).isAfterOrEqualTo(trip.returnTime());
+    }
+
+    @Test
+    void aWorseDipAfterATripIsChargedOnTheFirstDipsDayBeforeTheTrip() {
         // 100 km a day take 18 %: Friday ends at 28 %, two points under the minimum; Saturday evening's trip gets its
-        // grid charge that afternoon, and Monday runs out 6 points short. A charge on Friday would only take the place
-        // of the trip's grid charge
+        // grid charge that afternoon, and Monday runs out 6 points short. Friday has room for Monday's 36 points
         var trip = new Trip(at(SAT, 18), at(SAT, 23), 20, false);
         var planned = plan(system(100), dark(5), 46, at(FRI, 0), trip);
         assertThat(planned.day(FRI).endLevelPct().value()).isCloseTo(28, CLOSE);
@@ -1082,7 +1094,8 @@ class TripPlanningTest {
 
         assertThat(advice.day()).isEqualTo(SUN.plusDays(1));
         assertThat(advice.deficitPct()).isCloseTo(36, CLOSE);
-        assertThat(advice.window().orElseThrow().start()).isAfterOrEqualTo(trip.returnTime());
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(30, CLOSE);
+        assertThat(advice.window().orElseThrow().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
     }
 
     @Test
