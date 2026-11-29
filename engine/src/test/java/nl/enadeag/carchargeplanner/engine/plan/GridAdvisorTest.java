@@ -672,7 +672,7 @@ class GridAdvisorTest {
 
     @Test
     void anEveningWindowOnADayAwayStartsWhenTheCarIsBack() {
-        // 600 km a day ends a full 100 kWh battery at 23.5 %, 46.5 points under 70 %: 51.7 kWh, which 07:00 to 16:00
+        // from 06:00 600 km a day ends a full 100 kWh battery at 19 %, 51 points under 70 %, which 07:00 to 16:00
         // holds whole, before the car is away until 18:00. After the driving only 18:00 to midnight is left: 44.16 kWh
         var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.on(MONDAY, LocalTime.of(16, 0),
                 LocalTime.of(18, 0), TZ)), List.of());

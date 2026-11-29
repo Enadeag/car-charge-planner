@@ -204,9 +204,8 @@ public final class GridAdvisor {
      * The charge and its window. A window does not cross midnight. It counts before its day's driving when the room
      * at its start holds the charge; otherwise after it, where it starts as late as it can within the charging hours,
      * so the charge limit is the level the day ends at plus the charge, and not before the end of the day's last
-     * absence. A day the car runs out on needs its charge
-     * before its driving, after the solar charging the plan still puts in that day, so the charge limit never stops
-     * that sun. The charge is the deficit, or less when the room or what the free time can deliver is less: of the
+     * absence. A day the car runs out on needs its charge before its driving, after the solar charging the plan still
+     * puts in that day, so the charge limit never stops that sun. The charge is the deficit, or less when the room or what the free time can deliver is less: of the
      * days, the one whose window brings the most, on a tie the latest, so a whole charge goes on the last of the days
      * that has room and free time for it; a charge smaller than the noise is none. Without a window the charge is
      * the deficit for an ordinary dip and the largest room of the last day with room for a run-out; empty when the
