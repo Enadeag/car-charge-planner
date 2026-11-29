@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted; F-Droid dropped on 2026-11-27 (#539, #541), Google Play planned beside GitHub Releases (#527), see the 2026-11-27 note
 ---
 
 # An Android app beside the desktop app, sharing the engine

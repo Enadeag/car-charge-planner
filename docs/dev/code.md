@@ -11,7 +11,7 @@ The engine is held to Java 17: `engine/pom.xml` compiles its main code and its t
 - write a choice between the cases of a sealed type as an `if`/`else` chain that ends in a `throw` for an unknown case, with a test for every branch, as the compiler no longer checks that every case is covered;
 - write `get(0)`, `get(size() - 1)` and `remove(size() - 1)` for `getFirst()`, `getLast()` and `removeLast()`, and a reversed copy for `reversed()`.
 
-`.editorconfig` holds the house style for editors: UTF-8, LF line ends, a final newline, 4 spaces (2 in XML, YAML, JSON and scripts), lines of at most 120 characters, except in Markdown, where a paragraph is one line. There is no formatter. In IntelliJ IDEA, set Maven home to *Bundled* (Settings, Build Tools, Maven): its Maven connector fails on the wrapper's Maven 3.10.0, while `./mvnw` builds as usual.
+`.editorconfig` holds the house style for editors: UTF-8, LF line ends, a final newline, 4 spaces (2 in XML, YAML, JSON and scripts), lines of at most 120 characters, except in Markdown, where a paragraph is one line. There is no formatter. In IntelliJ IDEA, set Maven home to *Bundled* (Settings, Build Tools, Maven): its Maven connector fails on the wrapper's Maven, while running `./mvnw` in a terminal builds as usual.
 
 ## Code layout
 
