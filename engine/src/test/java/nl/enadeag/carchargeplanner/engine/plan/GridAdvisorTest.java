@@ -21,6 +21,7 @@ import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.PlanningFixtures;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
+import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -730,18 +732,89 @@ class GridAdvisorTest {
     }
 
     @Test
-    void aChargeBeforeADayWhoseSunFillsTheBatteryDoesNotCountForTheDaysAfterIt() {
-        // a 15 kWh battery and 25 km a day: Friday ends at 23.75 %, Saturday's sun charges up to the 80 % target, and
-        // Sunday ends at 20 %. A charge on Friday would only take the place of Saturday's sun
-        var advised = advise(Forecasts.withCar(new Car(15, 18, 25), Phases.ONE), days(120, 900, 120), 45,
+    void aDayWhoseSunFillsTheBatteryEndsTheDipsTheAdviceIsFor() {
+        // a 15 kWh battery and 40 km a day: Friday ends at 16 %, Saturday's sun charges up to the 80 % target, and
+        // Sunday runs out 16 points short. A charge on Friday would only take the place of Saturday's sun, so the
+        // advice is for Friday; Sunday's comes once Friday is behind
+        var advised = advise(Forecasts.withCar(new Car(15, 18, 40), Phases.ONE), days(120, 900, 120), 50,
                 fridayAt(7), AwayTimes.NONE);
-        assertThat(advised.days().get(0).endLevelPct().value()).isCloseTo(23.75, CLOSE);
         assertThat(advised.days().get(1).levelAfterChargingPct().value()).isCloseTo(80, CLOSE);
+        assertThat(advised.days().get(2).drivingShortPct()).isCloseTo(16, CLOSE);
         var advice = advised.advice();
-        assertThat(advice.day()).isEqualTo(SAT.plusDays(1));
-        assertThat(advice.endLevelPct()).isCloseTo(20, CLOSE);
+        assertThat(advice.day()).isEqualTo(FRI);
+        assertThat(advice.endLevelPct()).isCloseTo(16, CLOSE);
         assertThat(advice.chargedEndLevelPct()).isCloseTo(30, CLOSE);
-        assertThat(advised.window().start().atZone(TZ).toLocalDate()).isEqualTo(SAT.plusDays(1));
+        assertThat(advised.window().start().atZone(TZ).toLocalDate()).isEqualTo(FRI);
+    }
+
+    @Test
+    void aTripThatRunsTheCarOutEndsTheDipsTheAdviceIsFor() {
+        // Friday ends 10 points under the minimum, Saturday's trip runs the car out and Sunday starts from 0, so a
+        // charge before the trip does not reach Sunday's larger run-out
+        var sunday = SAT.plusDays(1);
+        var forecast = new ArrayList<>(hourly(FRI, Map.of()));
+        forecast.addAll(hourly(SAT, Map.of()));
+        forecast.addAll(hourly(sunday, Map.of()));
+        var trip = new Trip(at(SAT, 8), at(SAT, 20), 500, false);
+        var tripAdvice = new TripAdvice(trip, new Percent(100), List.of(), new Percent(20), Optional.empty(),
+                new Percent(20), 400, new Percent(0), 120, new Percent(100), Optional.empty());
+        var days = List.of(
+                new DayPlan(FRI, new Percent(40), List.of(), List.of(), new Percent(40), new Percent(80),
+                        new Percent(20), 20, 0, hourly(FRI, Map.of())),
+                new DayPlan(SAT, new Percent(20), List.of(new Percent(20)), List.of(), new Percent(20),
+                        new Percent(80), new Percent(0), 100, 80, hourly(SAT, Map.of())),
+                new DayPlan(sunday, new Percent(0), List.of(), List.of(), new Percent(0), new Percent(80),
+                        new Percent(0), 90, 90, hourly(sunday, Map.of())));
+
+        var advice = new GridAdvisor(Forecasts.example(), PREFERENCES, AwayTimes.NONE)
+                .advise(new Plan(days, List.of(tripAdvice)), forecast, fridayAt(0)).orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI);
+    }
+
+    /** Friday ends at 20 % and Sunday at 5 %; Saturday in between reaches this level and ends at 18 %. */
+    private static List<DayPlan> twoDipsAround(double saturdayHighestPct) {
+        var sunday = SAT.plusDays(1);
+        return List.of(
+                new DayPlan(FRI, new Percent(40), List.of(), List.of(), new Percent(40), new Percent(80),
+                        new Percent(20), 20, 0, hourly(FRI, Map.of())),
+                new DayPlan(SAT, new Percent(20), List.of(), List.of(), new Percent(saturdayHighestPct),
+                        new Percent(80), new Percent(18), 2, 0, hourly(SAT, Map.of())),
+                new DayPlan(sunday, new Percent(18), List.of(), List.of(), new Percent(18), new Percent(80),
+                        new Percent(5), 13, 0, hourly(sunday, Map.of())));
+    }
+
+    private static List<ForecastStep> dullFridayToSunday() {
+        var forecast = new ArrayList<>(hourly(FRI, Map.of()));
+        forecast.addAll(hourly(SAT, Map.of()));
+        forecast.addAll(hourly(SAT.plusDays(1), Map.of()));
+        return forecast;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"99, 2026-07-05", "99.5, 2026-07-03"})
+    void aDayThatKeepsLessThanAPointOfAnEarlierChargeEndsTheDipsTheAdviceIsFor(double saturdayHighestPct,
+            LocalDate advised) {
+        var advice = new GridAdvisor(Forecasts.example(), PREFERENCES, AwayTimes.NONE)
+                .advise(twoDipsAround(saturdayHighestPct), dullFridayToSunday(), fridayAt(0)).orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(advised);
+    }
+
+    @Test
+    void aTripsGridChargeAfterTheDipsDoesNotEndThem() {
+        var monday = SAT.plusDays(2);
+        var grid = new Window(at(monday, 20), at(monday, 22), 32, 7.36, 0, 14.72);
+        var trip = new Trip(at(monday.plusDays(1), 8), at(monday.plusDays(1), 18), 100, false);
+        var tripAdvice = new TripAdvice(trip, new Percent(50), List.of(), new Percent(5),
+                Optional.of(new TripGridCharge(grid, TripGridCharge.Start.PLANNED)), new Percent(50), 0,
+                new Percent(30), 50, new Percent(50), Optional.empty());
+
+        var advice = new GridAdvisor(Forecasts.example(), PREFERENCES, AwayTimes.NONE)
+                .advise(new Plan(twoDipsAround(20), List.of(tripAdvice)), dullFridayToSunday(), fridayAt(0))
+                .orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(SAT.plusDays(1));
     }
 
     @Test

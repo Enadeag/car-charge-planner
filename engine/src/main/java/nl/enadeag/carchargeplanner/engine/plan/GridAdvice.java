@@ -7,8 +7,9 @@ import java.util.Optional;
 /**
  * Advice to charge from the grid: the battery would end a day below the minimum charge level.
  *
- * @param day the day that would end furthest below the minimum, on a tie the earlier, of the days up to and including
- *     the first whose driving runs the car out; an earlier day may end below the minimum too
+ * @param day the day that would end furthest below the minimum, on a tie the earlier, of the days from the first that
+ *     would up to the first after it that keeps nothing of an earlier charge, and up to and including the first whose
+ *     driving runs the car out; an earlier day may end below the minimum too, and a later one is left to a later advice
  * @param endLevelPct the level at the end of that day without the grid charge; below 0 when the driving needs more than
  *     the battery holds
  * @param deficitPct how far that is below the minimum

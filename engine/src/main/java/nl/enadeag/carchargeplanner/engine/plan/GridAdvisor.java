@@ -51,12 +51,15 @@ public final class GridAdvisor {
     /**
      * Advice for the worst day that ends below the minimum after its planned solar charging and driving, so a dip that
      * solar charging fixes in time gives no advice, or whose driving runs the car out, even when a trip's grid charge
-     * that evening brings it back. The worst is the one furthest below the minimum, on a tie the earlier, of the days
-     * up to and including the first that runs the car out, as a charge before that day does not reach the days after
-     * it. Its window goes on or before the first day below the minimum whenever a window fits there, with the most
-     * one there brings, so it lifts every dip up to the worst; only without one there does it go where the worst
-     * day's own placement puts it. The days of a trip are left to its advice, and the window is placed after the
-     * return of the trips that leave before the first day it covers, and clear of their grid charges.
+     * that evening brings it back. The dips count from the first up to the first day after it that keeps nothing of an
+     * earlier charge, as its solar charging reaches what it aims at, the battery is full or a trip's grid charge
+     * charges to its own limit that day, and up to and including the first day that runs the car out, a trip's day
+     * too, as the plan starts the day after it from 0; the later dips are left to the advice that follows once these
+     * are behind. The worst is the one of them furthest below the minimum, on a tie the earlier. Its window goes on or
+     * before the first dip's day whenever a window fits there, with the most one there brings, so it lifts every dip
+     * up to the worst; only without one there does it go where the worst day's own placement puts it. The days of a
+     * trip are left to its advice, and the window is placed after the return of the trips that leave before the first
+     * day it covers, and clear of their grid charges.
      *
      * @param plan the plan the {@link Planner} made from this forecast, with its trips
      * @param forecast the forecast the plan was made from, in time order
@@ -78,7 +81,22 @@ public final class GridAdvisor {
                 .flatMap(trip -> trip.grid().stream())
                 .map(grid -> new BlockedTime(grid.window().start(), grid.window().end()))
                 .toList();
-        return advice(days, plan.trips(), dips.get(0).date(), worst(dips), forecast, now, tripGrid);
+        var firstDip = dips.get(0).date();
+        var split = days.stream()
+                .filter(day -> day.date().isAfter(firstDip))
+                .filter(day -> keptPct(day, plan.trips()) < MIN_DEFICIT_PCT)
+                .map(DayPlan::date)
+                .findFirst();
+        var runOut = days.stream()
+                .filter(day -> !day.date().isBefore(firstDip))
+                .filter(GridAdvisor::runsOut)
+                .map(DayPlan::date)
+                .findFirst();
+        var group = dips.stream()
+                .filter(dip -> split.isEmpty() || dip.date().isBefore(split.get()))
+                .filter(dip -> runOut.isEmpty() || !dip.date().isAfter(runOut.get()))
+                .toList();
+        return advice(days, plan.trips(), firstDip, worst(group), forecast, now, tripGrid);
     }
 
     /** The moment the trips that leave before a day are all back, and not before now. */
@@ -107,18 +125,12 @@ public final class GridAdvisor {
         return endLevelPct(day) < preferences.minimumPct().value() - MIN_DEFICIT_PCT;
     }
 
-    /**
-     * The dip furthest below the minimum, to a millionth of a kWh, on a tie the earlier, of the dips up to and
-     * including the first that runs the car out.
-     */
+    /** The dip furthest below the minimum, to a millionth of a kWh, on a tie the earlier. */
     private DayPlan worst(List<DayPlan> dips) {
         DayPlan worst = dips.get(0);
         for (var dip : dips) {
             if (Charging.roundKwh(energyKwh(deficitPct(dip))) > Charging.roundKwh(energyKwh(deficitPct(worst)))) {
                 worst = dip;
-            }
-            if (runsOut(dip)) {
-                break;
             }
         }
         return worst;
@@ -279,7 +291,7 @@ public final class GridAdvisor {
         DayPlan next = null;
         for (var day : latestFirst) {
             if (next != null) {
-                keptPct = Math.min(keptPct, keptThroughPct(next));
+                keptPct = Math.min(keptPct, keptPct(next, trips));
             }
             next = day;
             if (day.date().isAfter(lastDay)) {
@@ -307,6 +319,17 @@ public final class GridAdvisor {
             }
         }
         return Optional.ofNullable(most != null ? most : withoutWindow);
+    }
+
+    /**
+     * How much of a charge on an earlier day a day keeps: nothing on a day a trip's grid charge starts, as it charges
+     * to its own limit, and otherwise what {@link #keptThroughPct(DayPlan)} gives.
+     */
+    private double keptPct(DayPlan day, List<TripAdvice> trips) {
+        boolean tripGridCharge = trips.stream()
+                .flatMap(trip -> trip.grid().stream())
+                .anyMatch(grid -> grid.window().start().atZone(zone).toLocalDate().equals(day.date()));
+        return tripGridCharge ? 0 : keptThroughPct(day);
     }
 
     /**
