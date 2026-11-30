@@ -15,6 +15,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Android
 
+- The build no longer checks every downloaded library and plugin against checksums recorded in the repository; it checks only the Gradle it downloads (#577).
 - A settings file with a value the app cannot plan with no longer loads, with the same bounds as the desktop app: the usable battery from 1 to 1000 kWh, the consumption from 1 to 200 kWh per 100 km, the daily distance at most 1000 km, the charging efficiency from 1 to 100%, the minimum and the maximum charge current from 1 to 80 A, and the voltage from 100 to 400 V. Earlier versions saved any value above 0, so a value outside these makes the settings file unusable, and **Set up again** starts over; Settings now refuses such a value under its field (#410).
 - Settings and set-up name the limit when they refuse a number, as on the desktop ("Type a number from 1 to 1000.") (#317).
 - The trip entry refuses a trip of more than 20,000 km there and back, or one that lasts more than 366 days, and says so (#410).
