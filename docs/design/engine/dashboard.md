@@ -16,7 +16,7 @@ Decisions about what the engine's dashboard model, `engine.dashboard`, gives bot
 - The dashboard's rules are the engine's alone, in `engine.dashboard`; each app keeps only the words and the drawing. A client writes its words from the view alone (#400, #401).
 - Nothing in `engine.dashboard` reads the clock: "now" is the moment the plan was made (`theEngineReadsNoClock`). Hours are reckoned with the public `plan.Hours`, as the planner does (#400).
 - A day is named once, as a `DayName` (today, tomorrow or another day, each with its date), from the day the plan was made in the home's zone; the desktop's `Messages` and Android's words, notices and entries take it (#400).
-- Every flag and kind the model gives is derived from its components, not stored, so it cannot disagree with them: `DashboardDay.kind()` and `showsBattery()`, `BatteryLevels.charging()`, and the trip advice's `asksAction()`, `source()` and `shownOn` (#401, #403).
+- These flags and kinds are derived from their components, not stored, so they cannot disagree with them: `DashboardDay.kind()` and `showsBattery()`, `BatteryLevels.charging()`, and the trip advice's `asksAction()`, `source()` and `shownOn` (#401, #403).
 
 ### The solar chart
 
