@@ -10,7 +10,17 @@ Start the app from the Start menu (Windows), from the application menu (Linux, a
 
 Until you have said where your panels are, the app knows nothing about you: it **fetches nothing** (no request leaves your computer) and there is no plan. Set-up opens by itself the first time, and the dashboard and the tray menu lead back to it until it is done.
 
-Set-up takes a few minutes. It starts with what leaves your computer, then asks for your language and units, the **place** of your panels (searched by name, or typed as coordinates under **Coordinates and time zone**), your panels: their **number, direction, tilt and the year they were placed**, and the power per panel if you know it (more than one array if your panels face different ways), your **car**, the **charge power at home** (which you must choose: it decides from how much solar power the car can charge), the forecast provider, and optionally when the car is away each week. It does not ask for the house's own use: it plans with a typical household's, which you can change in Settings. Every question says where to find the answer; where you don't know a value, **I don't know: use typical values** fills in a typical one, which you can change there or later in Settings. Before Finish it checks the forecast and shows a preview of the dashboard. **Nothing is saved until Finish**: cancelled, the app stays not set up.
+Set-up takes a few minutes. It starts with what leaves your computer, then asks for:
+
+- your language and units;
+- the **place** of your panels, searched by name, or typed as coordinates under **Coordinates and time zone**;
+- your panels: their **number, direction, tilt and the year they were placed**, and the power per panel if you know it (more than one array if your panels face different ways);
+- your **car**;
+- the **charge power at home**, which you must choose: it decides from how much solar power the car can charge;
+- the forecast provider;
+- optionally, when the car is away each week.
+
+It does not ask for the house's own use: it plans with a typical household's, which you can change in Settings. Every question says where to find the answer; where you don't know a value, **I don't know: use typical values** fills in a typical one, which you can change there or later in Settings. Before Finish it checks the forecast and shows a preview of the dashboard. **Nothing is saved until Finish**: cancelled, the app stays not set up.
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/java/setup-welcome-english-dark.png"><img alt="Set-up's welcome step: what the app does, what leaves your computer, and that a typical value, which you can change later, fills in what you are not sure of." src="screenshots/java/setup-welcome-english-light.png" width="300"></picture>
@@ -58,21 +68,50 @@ A trip is kept until a day after its return, then it is dropped. The plan change
 - **Above the target level for a trip.** Your target charge level (80% by default) holds for every other day, but for a trip the plan charges higher, up to 100%, when the trip needs it. It does so as late as possible, so the battery stays at the higher level for as short a time as it can.
 - **The grid part is done an hour before the departure**, and it starts as late as the [charging hours](#charging-hours) allow, so the battery is not full for long. When there is no stretch left that would bring enough, it says to start now.
 - **Trips close together are charged for together.** When there is no time or sun to charge between two trips, the first charge also covers the second; at most 100% fits, so the last trip can still come out short.
-- **Km short.** When the battery leaves with more than a point less than the trip needs, your minimum charge level included, the advice says how many kilometres it is short and to plan a charging stop on the way. Before that it says why, unless the reason is too little time to charge or the car not being home: the trip needs more than a full battery, or your daily distance alone takes more than the battery holds above your minimum charge level; the driving between a grid charge on an earlier day and the departure would need that charge to end above a full battery; or the trip before it uses the charge. The notification names the kilometres short.
+- **Km short.** When the battery leaves with more than a point less than the trip needs, your minimum charge level included, the advice says how many kilometres it is short and to plan a charging stop on the way; the notification names the kilometres short. Before that the advice says why, unless the reason is too little time to charge or the car not being home:
+  - the trip needs more than a full battery, or your daily distance alone takes more than the battery holds above your minimum charge level;
+  - the driving between a grid charge on an earlier day and the departure would need that charge to end above a full battery;
+  - the trip before it uses the charge.
 
 ### The trip advice
 
-Each trip with something to do has a **trip advice** card below the day card, on today's tab and always on the day of the departure. It names the trip ("Trip Sunday at 08:30, 150 km there and back"), the level to charge to, the solar part and the grid part with the time to start, and the charge limit to set. When the battery leaves short, it says how many kilometres are missing and, unless the reason is too little time to charge or the car not being home, why. It says which battery level it assumes, with an **Adjust** button that opens the entry of today's battery level: a trip is where a wrong level costs most, so enter the one the car shows. When the plan already charges enough, the card says so.
+Each trip with something to do has a **trip advice** card below the day card, on today's tab and always on the day of the departure. It names the trip ("Trip Sunday at 08:30, 150 km there and back") and shows:
 
-The day card of the day a trip leaves shows the level at the start of the day and, when the plan charges before you leave, the level you leave with; then the level at the end of the day, after the trip, such as "Battery 50 → 80%, 61% after the trip". When the car charges after it is back, on solar power or for a later trip from the grid, it shows the highest level after the return instead, such as "Battery 50%, 80% after the return" when you leave with the 50% the day starts with, or "Battery 50 → 60%, 80% after the return" when the plan also charges before you leave. That is the highest level of the day, which can be above the next day's start, as the daily driving comes after it. With two trips on one day, the level you leave with is the first departure's, and charging between the trips counts as after the return. A charge after the return that stays at or below the level you left with is not named. On the days the car is away on a trip the card says that the car is away. A day before a trip on which the plan charges above the target says **No charge window** when no solar window comes and the battery is below what the trip needs. A day on which the trip's grid charge starts says only **No charge window**, with the battery levels, as the day a trip leaves does: the trip advice beside it says what to charge. It never says **Charging not needed** there, also when the battery already shows what the trip needs, as the day's own driving takes it below that before the charge. The same holds for a day the grid advice's charge starts on when that is before the day it is about.
+- the level to charge to, the solar part and the grid part with the time to start, and the charge limit to set;
+- when the battery leaves short, how many kilometres are missing and, where the plan can tell, [why](#how-the-plan-treats-a-trip);
+- which battery level it assumes, with an **Adjust** button that opens the entry of today's battery level: a trip is where a wrong level costs most, so enter the one the car shows.
+
+When the plan already charges enough, the card says so.
+
+The day card of the day a trip leaves shows the battery level at the start of the day, and then, depending on when the plan charges:
+
+| The plan charges | The card shows | Example |
+| --- | --- | --- |
+| not on that day | the start, and the level at the end of the day, after the trip | "Battery 50 → 39% after the trip" |
+| before you leave | the start, the level you leave with, and the level after the trip | "Battery 50 → 80%, 61% after the trip" |
+| after you are back | the start, which you leave with, and the highest level after the return | "Battery 50%, 80% after the return" |
+| both | the start, the level you leave with, and the highest level after the return | "Battery 50 → 60%, 80% after the return" |
+
+- The level after the return is the highest of the day, which can be above the next day's start, as the daily driving comes after it. A charge after the return that stays at or below the level you left with is not named.
+- With two trips on one day, the level you leave with is the first departure's, and charging between the trips counts as after the return.
+- On the days the car is away on a trip, the card says that the car is away.
+- A day before a trip on which the plan charges above the target says **No charge window** when no solar window comes and the battery is below what the trip needs.
+- A day on which a grid charge starts, for a trip or for grid advice about a later day, says only **No charge window**, with the battery levels, as the day a trip leaves does: the advice beside it says what to charge. It never says **Charging not needed** there, as the day's own driving can take the battery below what is needed before the charge.
 
 ### Charging hours
 
-**Start charging between** (Settings, Planning; 07:00 to 22:00 unless you change it) are the hours in which you can start a charge. Every grid charge, for a trip or not, starts within them, and may run on after them: a charge that starts at 21:00 can go on through the night. The hours may span midnight, such as 20:00 to 02:00. Because of it, grid advice starts at 07:00 rather than in the middle of the night, and a charge for an early trip starts the evening before. Grid advice that has to come after the day's driving, because the battery is too full to take it before, starts as late as it can within these hours and still end by midnight, such as at 22:00, and not before you are back from the day's last away period. With hours that end in the morning, such as 07:00 to 09:00, and no away period that day, it starts at 09:00, which may be before you drive. When it is too late to wait for the hours to begin, the advice says to start now.
+**Start charging between** (Settings, Planning; 07:00 to 22:00 unless you change it) are the hours in which you can start a charge. The hours may span midnight, such as 20:00 to 02:00.
+
+- Every grid charge, for a trip or not, starts within them, and may run on after them: a charge that starts at 21:00 can go on through the night.
+- So grid advice starts at 07:00 rather than in the middle of the night, and a charge for an early trip starts the evening before.
+- Grid advice that has to come after the day's driving starts as late as these hours allow; [Grid advice in detail](#grid-advice-in-detail) says more.
+- When it is too late to wait for the hours to begin, the advice says to start now.
 
 ### Setting the charge limit
 
-The app does not control your charger or your car. For a grid charge, the advice names a **charge limit**, such as "Set 10 A (2.3 kW), and a charge limit of 94% in the car or the charger": the battery level at which charging should stop, so that it brings the battery to what the plan needs and not further. For a grid charge on a day before the departure, such as the evening before a day you are away, that is the level the charge must end at: what the trip needs plus the daily distance of the days in between, at most 100%. Set it in the car's charging settings or in your charger's app, whichever you have, and the charge current as well. The notifications name it too.
+The app does not control your charger or your car. For a grid charge, the advice names a **charge limit**, such as "Set 10 A (2.3 kW), and a charge limit of 94% in the car or the charger": the battery level at which charging should stop, so that it brings the battery to what the plan needs and not further. Set it in the car's charging settings or in your charger's app, whichever you have, and the charge current as well. The notifications name it too.
+
+For a grid charge on a day before the departure, such as the evening before a day you are away, the limit also covers the daily distance of the days in between, at most 100%; [the trip rules](design/trips/decisions.md#the-charge-limit-and-a-trip-that-leaves-short) have the details.
 
 ### Daily distance and the trip surcharge
 
@@ -85,11 +124,11 @@ Two settings on the Car and house page of Settings belong to trips:
 
 Only when a trip asks for it, and never for a trip that is not with this car:
 
-- **Start charging**: shortly before a trip's grid charge begins (at its start with a lead of 0), with the time, and the charge limit to set. When little time is left it says to start now.
-- **Check the battery level**: the plan assumes a level until you enter one, and for a trip that needs a grid charge, or has little to spare, it asks whether it is right, when you have not entered one in the last 12 hours. It comes within the charging hours, from the day before the departure, and again only if the trip comes to need much more from the grid. The button (**Enter battery level**) opens the entry of the level; a click on the notification does the same.
-- **Plan a charging stop**: from 19:00 the day before a trip the battery cannot make, with the number of kilometres short.
+- **Start charging**: the notification lead time before a trip's grid charge begins, with the time and the charge limit to set. When little time is left it says to start now.
+- **Check the battery level**: the plan assumes a level until you enter one. For a trip that needs a grid charge, or has little to spare, it asks whether that level is right, unless you entered one recently. It asks within the charging hours, from the day before the departure, and again only if the trip comes to need much more from the grid. The button (**Enter battery level**) opens the entry of the level; a click on the notification does the same. [The battery check](design/trips/decisions.md#the-battery-check) has the exact rules.
+- **Plan a charging stop**: from the evening before a trip the battery cannot make, with the number of kilometres short.
 
-Like the notifications for charge windows, they do not come while the forecast is more than 6 hours old, and each comes once per trip.
+Each comes once per trip; only the battery check can come again, as above. Like the notifications for charge windows, none comes while the forecast is out of date (more than 6 hours old, or due for a refresh that failed), as the plan may then be wrong. [Trip notices](design/trips/decisions.md#trip-notices) has the exact rules.
 
 ## Settings
 
@@ -109,19 +148,45 @@ Open **Settings…** from the tray menu or the dashboard. Settings is a window w
 
 The power per panel (Wp) is on the invoice or the panel itself. Left empty, the app counts on the usual power of a panel placed in that year, from 220 Wp up to 2010 to 430 Wp from 2024, which may be 30 to 40 Wp off; the field shows it in grey. An array entered in an older version as a size in kWp says "Now set: … kWp" and keeps that size until you enter its number of panels. A tilt or direction entered in degrees shows as the nearest choice and stays as it is until you choose.
 
-A charge power fills in the phases and the maximum charge current at 230 V: 3.7 kW is one phase of 16 A, 7.4 kW one phase of 32 A, 11 kW three phases of 16 A and 22 kW three phases of 32 A; the minimum current and the efficiency stay as they are. The field always shows the power the settings under **More settings** give, and **Other** when they give none of the four, such as at 240 V or 25 A; **Other** opens those settings and changes nothing. If your charger has three phases but your car charges on one, choose 3.7 or 7.4 kW: that sets one phase, which is what the plan needs, as the car then charges from about 1.4 kW of solar power instead of 4.1 kW.
+A charge power fills in the phases and the maximum charge current at 230 V; the minimum current and the efficiency stay as they are:
+
+| Charge power | Phases | Maximum current |
+| --- | --- | --- |
+| 3.7 kW | one | 16 A |
+| 7.4 kW | one | 32 A |
+| 11 kW | three | 16 A |
+| 22 kW | three | 32 A |
+
+The field always shows the power the settings under **More settings** give, and **Other** when they give none of the four, such as at 240 V or 25 A; **Other** opens those settings and changes nothing. If your charger has three phases but your car charges on one, choose 3.7 or 7.4 kW: that sets one phase, which is what the plan needs, as the car then charges from about 1.4 kW of solar power instead of 4.1 kW.
 
 **Save** checks everything together. If something is wrong, it says what and writes nothing; otherwise the change applies at once. How the app shows itself (tray icon or window) applies the next time it starts.
 
-**Times** follow your system's 12- or 24-hour clock: on Windows the time format (Settings, Time and language, Language and region), on GNOME the clock format (Settings, System, Date and time), and on KDE Plasma and other desktops the time format of your region (`LC_TIME`) as it was when the app started. The dashboard, the tray icon's tooltip, the notifications and every time field show it, such as "7:30 pm" in English and "7:30 p.m." in Dutch; a change on Windows or GNOME applies at once, on other desktops from the app's next start. Without a setting the app can read, times are written the language's way, on a 24-hour clock in English and Dutch. A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30PM" and "7:30 p.m." are the same time, "7:30" without am or pm is in the morning, "12 am" is midnight and "12 pm" noon. The chart's time axis keeps its hours 00 to 24, and the settings file and the log keep times on a 24-hour clock.
+**Times** follow your system's 12- or 24-hour clock, such as "7:30 pm" in English and "7:30 p.m." in Dutch, on the dashboard, in the tray icon's tooltip, in the notifications and in every time field:
+
+- Windows: the time format (Settings, Time and language, Language and region); a change applies at once.
+- GNOME: the clock format (Settings, System, Date and time); a change applies at once.
+- KDE Plasma and other desktops: the time format of your region (`LC_TIME`) as it was when the app started; a change applies from the app's next start.
+- Without a setting the app can read, times are written the language's way, on a 24-hour clock in English and Dutch.
+
+A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30PM" and "7:30 p.m." are the same time, "7:30" without am or pm is in the morning, "12 am" is midnight and "12 pm" noon. The chart's time axis keeps its hours 00 to 24, and the settings file and the log keep times on a 24-hour clock.
 
 ## How it plans, briefly
 
 1. Surplus per step = the forecast provider's expected solar power minus the house's own use, scaled by a planning margin (85% by default) so it errs towards too little power rather than grid draw.
 2. A step counts only if the surplus covers at least your charger's minimum charge current (6 A by default: about 1.4 kW on a single-phase 230 V charger, about 4.1 kW on a three-phase one).
 3. Within the hours the car is home, it picks the window and power that bring in the most solar for the energy the car needs, up to your target charge level (80% by default).
-4. It projects the battery day by day, subtracting your daily distance (what you drive on a normal day, trips apart). If a day would end under your minimum charge level, it adds grid advice; so does a day whose daily distance runs the battery empty, also when a trip's grid charge that evening brings it back. When several days would, there is one advice, for the day furthest under your minimum up to the first day that runs the battery empty, with its window on or before the first of those days whenever one fits there, so one charge lifts them all: 400 km a day from 46% on a Friday evening gets Friday's last four hours for Saturday, and the advice says what that still leaves short. A charge counts only as far as the battery keeps it: not past a day whose sun reaches your target charge level, not before that day's own sun beyond the room the sun leaves, and never above a full battery. Days after one whose sun reaches your target, or after a trip's grid charge, are advised once the earlier ones are behind. The advice's window comes before the day's driving when the battery has room for the charge then, and otherwise after it, in the evening and after the day's last away period, with the charge limit the level the battery ends the day at plus the charge: a full battery whose day's driving ends it under your minimum gets its charge after that driving, not in the morning on the full battery. That limit can be close to your minimum, lower than some cars let you set; the app does not know your car, so set the lowest your car allows. When no one window before midnight can take the whole charge, the advice is the most that one can, and says so when the day still ends more than a point below your minimum. For a day whose daily distance runs the battery empty the advice charges at most what the battery can take before it, after that day's planned solar charging, on an earlier day also after that day's driving, and no more than the free time can deliver, with a charge limit of 100% when the battery takes all of it; of the days up to it, the one where the most can be charged gets the window, unless an earlier day dips as above. It says when even that leaves the day below your minimum or empty ("Even with it, the battery runs empty today: that day's driving is more than a full battery holds."); its notification then says it is as much as can be charged for that day. When the battery is full, or less than a point from it, on that day and the days before it, a grid charge cannot help and there is no advice. A [trip](#how-the-plan-treats-a-trip) is planned first, with its own energy.
+4. It projects the battery day by day, subtracting your daily distance (what you drive on a normal day, trips apart). When a day would end under your minimum charge level, or its driving would run the battery empty, it adds **grid advice**: when to charge from the grid and the charge limit to set, with one charge for several such days where it can ([Grid advice in detail](#grid-advice-in-detail)). A [trip](#how-the-plan-treats-a-trip) is planned first, with its own energy.
 5. A window you have been notified about is kept as announced while it runs, so the power on screen matches what you set.
+
+### Grid advice in detail
+
+- **One advice at a time.** When several days would dip, there is one advice, with its window on or before the first of them whenever one fits there, so one charge lifts them all. A charge counts only as far as the battery keeps it: never above a full battery, and not past a day whose sun reaches your target charge level. Later days are advised once the earlier ones are behind.
+- **Before or after the day's driving.** The charge comes before the day's driving when the battery has room for it then. Otherwise it comes after it: in the evening, after the day's last away period, as late as the charging hours allow and still ending by midnight. A full battery whose day's driving takes it under your minimum is charged that evening, not in the morning. With hours that end in the morning, such as 07:00 to 09:00, and no away period that day, it starts at 09:00, which may be before you drive.
+- **A low charge limit.** A charge after the driving has as its charge limit the level the day ends at plus the charge, which can be close to your minimum, lower than some cars let you set. The app does not know your car: set the lowest your car allows.
+- **When one charge is not enough.** A window does not run past midnight, so when no one window can take the whole charge, the advice is the most one can, and says so when the day still ends more than a point below your minimum. For a day whose driving runs the battery empty, it charges at most what the battery can take before that day, with a charge limit of 100% when it takes all of it, and says when even that is not enough ("Even with it, the battery runs empty today: that day's driving is more than a full battery holds."); its notification then says it is as much as can be charged for that day.
+- **No advice when it cannot help.** When the battery is full, or less than a point from it, on that day and the days before it, a grid charge cannot help and there is no advice.
+
+[The plan's rules](design/engine/plan.md#the-grid-advice-which-day) have the full detail.
 
 ## Limits to know about
 
@@ -143,7 +208,9 @@ Set-up opens by itself the first time, in seven steps: Welcome, Location, Panels
 
 ### The dashboard on the phone
 
-The dashboard is the home of the app. There is no tray icon: **Settings** (the gear) and **Refresh** are in the top bar, and a pull down the page refreshes too. A tab per day, **Today** first, runs across the top, and you can swipe between the days. Each day's page scrolls and holds, in this order, the warnings and the card that asks for notifications (on the day in view), the day card, a trip advice card for each trip, the grid advice, the chart of the expected solar power, the **Car battery** card, the **Trips** card, **Car away** and the footer with the forecast provider's credit and the age of the forecast. The plan is made again when you come back to the app after more than 15 minutes, and at once after a change in Settings.
+The dashboard is the home of the app. There is no tray icon: **Settings** (the gear) and **Refresh** are in the top bar, and a pull down the page refreshes too. A tab per day, **Today** first, runs across the top, and you can swipe between the days. The plan is made again when you come back to the app after more than 15 minutes, and at once after a change in Settings.
+
+Each day's page scrolls and holds, in this order, the warnings and the card that asks for notifications (on the day in view), the day card, a trip advice card for each trip, the grid advice, the chart of the expected solar power, the **Car battery** card, the **Trips** card, **Car away** and the footer with the forecast provider's credit and the age of the forecast.
 
 - **Update battery level** on today's Car battery card opens a field that starts empty, so you read the car rather than accept the assumed level: type a whole number from 0 to 100. Until you do, the plan assumes the level and says so.
 - **Add** in the **Car away** row marks the car away on the day you are looking at, **All day** or **Part of the day** with the times chosen on Material's time picker (**Keyboard** types them instead); each coming one has **Remove**, with **Undo** in the message after it.
@@ -179,4 +246,8 @@ The program also takes a few commands:
 
 The app keeps its settings, your entries, a forecast cache and a log of what it did in files on your computer; [What is kept, and where](privacy.md#what-is-kept-and-where) lists them per system.
 
-[`docs/example-engine.json`](example-engine.json) shows every setting of `engine.json`, for a made-up place. The app reads the files when it starts and writes them whole when you save; edit one by hand only while the app is closed. Each file says which version of its shape it holds, such as `"version": 2` in `engine.json`, which a panel array's number of panels and the place's name (`placeName`) need; one without it, from before, is read as version 1, and one written by a newer version of the app is not used, so a settings file saved by this version cannot be read by 0.6.0 or older. A file the app cannot use, such as a damaged one, is never overwritten: before it saves, the app renames it to `<name>.damaged-<date>-<time>` (UTC) and logs that, so you can still recover what it held. A file written by a newer version of the app is never overwritten, renamed or removed: saving then fails, until you update the app. Delete the data folder to reset your entries and the cache.
+[`docs/example-engine.json`](example-engine.json) shows every setting of `engine.json`, for a made-up place. The app reads the files when it starts and writes them whole when you save; edit one by hand only while the app is closed. Delete the data folder to reset your entries and the cache.
+
+- **Versions.** Each file says which version of its shape it holds, such as `"version": 2` in `engine.json`, which a panel array's number of panels and the place's name (`placeName`) need. One without it, from before, is read as version 1, and one written by a newer version of the app is not used, so a settings file saved by this version cannot be read by 0.6.0 or older.
+- **A damaged file**, or another the app cannot use, is never overwritten: before it saves, the app renames it to `<name>.damaged-<date>-<time>` (UTC) and logs that, so you can still recover what it held.
+- **A file written by a newer version** of the app is never overwritten, renamed or removed: saving then fails, until you update the app.
