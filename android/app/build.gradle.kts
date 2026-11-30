@@ -483,9 +483,11 @@ pitest {
     junit5PluginVersion = libs.versions.pitest.junit5
     // as the Maven runs: two test JVMs at once, each with a heap of 512 MB, and PIT's own JVM with as much
     threads = 2
-    // Robolectric offline too, should one of its tests come to run here
+    // Robolectric offline too, should one of its tests come to run here; and the example settings file, which
+    // ChangeRefreshTest reads as the unit-test task hands it
     jvmArgs = robolectricOffline.map { offline ->
-        listOf("-Xmx512m") + logicTestProperties.map { (name, value) -> "-D$name=$value" } + offline
+        listOf("-Xmx512m") + logicTestProperties.map { (name, value) -> "-D$name=$value" } + offline +
+            "-Dexample.config=${exampleConfig.absolutePath}"
     }
     mainProcessJvmArgs = listOf("-Xmx512m")
     outputFormats = setOf("HTML", "XML")
@@ -627,6 +629,7 @@ val checkPitScore = tasks.register<PitScore>("checkPitScore") {
 tasks.matching { it.name == "pitestDebug" }.configureEach {
     finalizedBy(checkPitScore)
     dependsOn(robolectricJars)
+    inputs.file(exampleConfig).withPropertyName("exampleConfig").withPathSensitivity(PathSensitivity.NONE)
 }
 
 /**
