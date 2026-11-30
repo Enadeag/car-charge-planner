@@ -12,7 +12,7 @@ import org.robolectric.plugins.DefaultSdkProvider
 /**
  * The jars of Robolectric's Android that the build hands the tests (`robolectricSdkJars` in `app/build.gradle.kts`,
  * given here as `robolectric.sdk.jars`), held to the ones this Robolectric asks for: the tests run with Robolectric
- * offline, so after a Robolectric update the build must name the jars the new version wants (#484).
+ * offline, so after a Robolectric update the build must name the jars the new version wants.
  */
 class RobolectricSdkJarsTest {
 

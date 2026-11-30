@@ -1,6 +1,6 @@
 # Android: build, tests and CI
 
-Decisions about building, testing and checking the Android app: SDK levels, dependencies, the debug build, StrictMode, the tests, mutation testing, the licence files, the emulator job, R8, the release, dependency verification, and the icon. How to build, test and release it is in [docs/dev/android.md](../../dev/android.md) and [docs/dev/ci-and-releasing.md](../../dev/ci-and-releasing.md); this file keeps the reasons behind them.
+Decisions about building, testing and checking the Android app: SDK levels, dependencies, the debug build, StrictMode, the tests, mutation testing, the licence files, the emulator job, R8, the release, dropped dependency verification, and the icon. How to build, test and release it is in [docs/dev/android.md](../../dev/android.md) and [docs/dev/ci-and-releasing.md](../../dev/ci-and-releasing.md); this file keeps the reasons behind them.
 
 What holds on every screen (top app bar, buttons, snackbars, dialogs, names, saved state) is in [screens.md](screens.md); read it too.
 
@@ -105,7 +105,7 @@ How the release build is shrunk, which rules it has, how to run the minified sui
 
 ### Release
 
-How a release is built, signed and published, with every check the workflow makes, is in [Releasing the Android app](../../dev/ci-and-releasing.md#releasing-the-android-app). The release key and the environment are the maintainer's (#271); R8 is under [R8](#r8) (#485), the second build under [Reproducible build](#reproducible-build) (#424) and Gradle's dependency verification under [Dependency verification](#dependency-verification) (#484). These are the reasons behind it.
+How a release is built, signed and published, with every check the workflow makes, is in [Releasing the Android app](../../dev/ci-and-releasing.md#releasing-the-android-app). The release key and the environment are the maintainer's (#271); R8 is under [R8](#r8) (#485), the second build under [Reproducible build](#reproducible-build) (#424) and why Gradle's dependency verification was dropped under [Dependency verification (dropped)](#dependency-verification-dropped) (#577). These are the reasons behind it.
 
 - A tag that is not `android-v` plus `versionName`, or a `-SNAPSHOT` version, stops the run, so the tag, the APK and the notes can never disagree. Tags are `android-vX.Y.Z` only, without pre-releases (#272).
 - A code of 0 or above Play's 2,100,000,000 fails the build too, as does a minor or patch above 99, as two versions could otherwise share a code (#272).
@@ -145,19 +145,12 @@ Two builds of the same commit must give the same APK apart from the signature, a
 - The trial, by hand, with a throw-away key (2026-11-18): the unsigned release APK built with `./gradlew --no-daemon --max-workers=2 --console=plain assembleRelease` (and `--rerun-tasks clean assembleRelease` for the variants), not the release's `lint check assembleRelease`, in two folders of one machine with a local Temurin 21.0.7+6 (the release uses 21.0.13+9), build-tools 36.0.0 and platform 37.0 revision 2, was identical by `cmp`, also with `TZ=Pacific/Auckland`, with `tr_TR.UTF-8`, with `C` and with an empty Gradle home. One was signed by the script; `apksigcopier compare --unsigned` (apksigcopier 1.1.1, `apksigner` 36.0.0) copied its signature onto the other and the result verified, byte for byte the signed APK. Signed without the option, 59 of the 161 entries moved and the copied signature failed: "CHUNKED_SHA256 digest mismatch" (#424).
 - The first dry run on `main` (2026-11-18, run 44392339199, commit 0fb925af) showed two runners giving the same APK, which the trial on one machine could not: `reproduce` found its unsigned APK byte for byte the build job's (SHA-256 `5897fead4a4ba7f16c5a9d5dc223aac60aa4b08c8ffc61242552cefc1b3637ad`), built with the release's `lint check assembleRelease` while Java saw the Turkish locale and New Zealand's time, both builds with build-tools 36.0.0, platform 37.0 revision 2 and Temurin 21.0.13+9; `sign-dry-run` started only after it. The run's result is recorded in #424, as GitHub keeps the log only for a time (#424).
 
-### Dependency verification
+### Dependency verification (dropped)
 
-Every file Gradle downloads is checked against its SHA-256 in `android/gradle/verification-metadata.xml`, so the signed release holds only recorded files. What the check covers, what `AndroidDependencyVerificationTest` checks, how to refresh the file and what lies outside the check are in [Dependency verification](../../dev/android.md#dependency-verification) (#484).
+Gradle's dependency verification (`verification-metadata.xml`, SHA-256 of every downloaded file) was dropped on 2026-11-30 (#577; it was added in #484): it came with the reproducible build F-Droid needed, and F-Droid is dropped; every Dependabot update of the Android build failed until the checksums were refreshed by hand; and the desktop's Maven build has no such check, so the protection was one-sided.
 
-- Checksums only, without PGP signatures or a keyring, in one file for the root build and its included builds, strict in every job (#484).
-- The refresh script runs PIT narrowed to one class, as its classpath is the full run's and the full run takes far longer. The review of a workflow change checks that every task a `./gradlew` call names is in the script's list, as the release and the weekly mutation run never run on a pull request (#484, #485).
-- Dependabot's pull requests for `/android`, and a version that reaches the build through `pom.xml`, are refreshed by hand: a step of `android.yml` says how after a verification failure, known by the report folder Gradle writes only then, and no workflow gets write rights (#484).
-- Dependabot leaves Robolectric's `android-all-instrumented` jars to a Robolectric update, as a lone bump would only fail `RobolectricSdkJarsTest` (#484).
-- The test is a tripwire against a mistake, not a guard against intent (decided 2026-11-18; #484). It had grown into a YAML parser with allowlists of Gradle calls, actions, inputs, variables and shell rules, and each round of review found a new way around it. A shell step can do anything, and whoever may edit a workflow may edit the test too, so that work could not be finished; the review of a pull request that touches `.github/`, the Android build's files or the test is the protection.
-- Of the Android build's sources, a source folder named `build` is read, and only a `build` folder beside a build or settings script and outside `src` is skipped as output (#484).
-- The wrapper's scripts are hashed with every line end read as LF, as the Windows job and a local checkout may have other line ends, and `gradle-wrapper.jar` as it is. The wrapper downloads Gradle into Gradle's user home (`distributionBase` and `zipStoreBase` `GRADLE_USER_HOME`), as its scripts and jar run before Gradle reads any setting (decided 2026-11-17; #484).
-- The short flags `-F` and `-M` count only on a line that names Gradle, a backslash's continuation joined, so `grep -F` or `tar -xf` elsewhere is no alarm. The hint after a failed check may name the refresh script and the metadata file, as the patterns are the flags, not those names (decided 2026-11-18; #484).
-- The comparison of `--clean` was tried only with bash as `sh`, a known limit (decided 2026-11-17; #484).
+- What stays: the wrapper downloads Gradle from `services.gradle.org` with a `distributionSha256Sum` (`AndroidGradleWrapperTest`), and `gradle/actions/setup-gradle` checks `gradle-wrapper.jar` against Gradle's published checksums in CI.
+- Dependabot leaves Robolectric's `android-all-instrumented` jars to a Robolectric update, as a lone bump would only fail `RobolectricSdkJarsTest`.
 
 ### Icon
 
