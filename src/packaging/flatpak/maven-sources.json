@@ -750,6 +750,13 @@
   },
   {
     "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/apache/40/apache-40.pom",
+    "sha256": "9c79f575a59ab5b622f591169411a4fdcfab71f8dc0440beaed87ac6b9b941f7",
+    "dest": "maven-local/org/apache/apache/40",
+    "dest-filename": "apache-40.pom"
+  },
+  {
+    "type": "file",
     "url": "https://repo.maven.apache.org/maven2/org/apache/apache/7/apache-7.pom",
     "sha256": "1397ce1db433adc9f223dbf07496d133681448751f4ae29e58f68e78fb4b6c25",
     "dest": "maven-local/org/apache/apache/7",
@@ -1303,6 +1310,13 @@
   },
   {
     "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/maven-parent/50/maven-parent-50.pom",
+    "sha256": "cf9f5cddd094740deb8912cfe06ddeda81f8bd914779aa9037488c27d08fe7da",
+    "dest": "maven-local/org/apache/maven/maven-parent/50",
+    "dest-filename": "maven-parent-50.pom"
+  },
+  {
+    "type": "file",
     "url": "https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-clean-plugin/3.5.0/maven-clean-plugin-3.5.0.jar",
     "sha256": "a15977e3457ff8cd803c1a37e1e53aad76e4609cd23bbca8e8f783e5c78e5fa8",
     "dest": "maven-local/org/apache/maven/plugins/maven-clean-plugin/3.5.0",
@@ -1401,17 +1415,17 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.6.0/maven-surefire-plugin-3.6.0.jar",
-    "sha256": "07117c7456920c14b9d3bdb9b1e82fbcb2fc5004ff2a3bd19c8fc6d25d6f15bb",
-    "dest": "maven-local/org/apache/maven/plugins/maven-surefire-plugin/3.6.0",
-    "dest-filename": "maven-surefire-plugin-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.6.1/maven-surefire-plugin-3.6.1.jar",
+    "sha256": "a67d0fee7dd2db3cf5678a6fa8bdcd8faa4c4454c2ce4a69c327e92b5a653015",
+    "dest": "maven-local/org/apache/maven/plugins/maven-surefire-plugin/3.6.1",
+    "dest-filename": "maven-surefire-plugin-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.6.0/maven-surefire-plugin-3.6.0.pom",
-    "sha256": "8a86be8c76f691ef2213ede052886e5692e2fc9a30e4a0af8efb038c41eb5721",
-    "dest": "maven-local/org/apache/maven/plugins/maven-surefire-plugin/3.6.0",
-    "dest-filename": "maven-surefire-plugin-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/3.6.1/maven-surefire-plugin-3.6.1.pom",
+    "sha256": "80da92a71046396952147a158bbf824beaed602363a53f63aac2f53a9148f562",
+    "dest": "maven-local/org/apache/maven/plugins/maven-surefire-plugin/3.6.1",
+    "dest-filename": "maven-surefire-plugin-3.6.1.pom"
   },
   {
     "type": "file",
@@ -1464,17 +1478,17 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-api/1.9.27/maven-resolver-api-1.9.27.jar",
-    "sha256": "a895d222283666a7320ddc76615e2e93a41fabd93ce9a6bf9ddee39272bb87b4",
-    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-api/1.9.27",
-    "dest-filename": "maven-resolver-api-1.9.27.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-api/2.0.24/maven-resolver-api-2.0.24.jar",
+    "sha256": "1ec0c3370158fd631dc3dcfc8b8f24041e6081f34f329dab1b8fe75c1007ca33",
+    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-api/2.0.24",
+    "dest-filename": "maven-resolver-api-2.0.24.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-api/1.9.27/maven-resolver-api-1.9.27.pom",
-    "sha256": "98dc031f75f2c9b7efeef344e1c74bb3d009c584e36e82a0ec3d263d2bfef373",
-    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-api/1.9.27",
-    "dest-filename": "maven-resolver-api-1.9.27.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-api/2.0.24/maven-resolver-api-2.0.24.pom",
+    "sha256": "bac2ec0e9dc83f177ec5c4e8d41780d2e1841601dca1fdd3e8164ce8fdcc3b53",
+    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-api/2.0.24",
+    "dest-filename": "maven-resolver-api-2.0.24.pom"
   },
   {
     "type": "file",
@@ -1506,17 +1520,17 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-util/1.9.27/maven-resolver-util-1.9.27.jar",
-    "sha256": "74a12548f0d6aad13c728666288c1e81201c24bd05bb4e4ec8c1558517b379a7",
-    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-util/1.9.27",
-    "dest-filename": "maven-resolver-util-1.9.27.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-util/2.0.24/maven-resolver-util-2.0.24.jar",
+    "sha256": "3fb490e1799f18aa22a05babdc57a74a3a1020c924890865a4cab7a7a34cd286",
+    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-util/2.0.24",
+    "dest-filename": "maven-resolver-util-2.0.24.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-util/1.9.27/maven-resolver-util-1.9.27.pom",
-    "sha256": "b2b3c7774cdc61887da814b42338c9421babbab9b1e87c3e6493885ffda53231",
-    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-util/1.9.27",
-    "dest-filename": "maven-resolver-util-1.9.27.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver-util/2.0.24/maven-resolver-util-2.0.24.pom",
+    "sha256": "e4c4f004f186d6d97a779bc4b6bde6914df9e2bd53d957d12cf782f09a2edcbc",
+    "dest": "maven-local/org/apache/maven/resolver/maven-resolver-util/2.0.24",
+    "dest-filename": "maven-resolver-util-2.0.24.pom"
   },
   {
     "type": "file",
@@ -1534,10 +1548,10 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver/1.9.27/maven-resolver-1.9.27.pom",
-    "sha256": "8924b41711cce058f83c46d79ad83d6e04edcf13ed5631ec11135656e0b87f56",
-    "dest": "maven-local/org/apache/maven/resolver/maven-resolver/1.9.27",
-    "dest-filename": "maven-resolver-1.9.27.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/resolver/maven-resolver/2.0.24/maven-resolver-2.0.24.pom",
+    "sha256": "84e91db544a36e0a9671626c4c89870f52ad54592e449def1b2b64c97696444b",
+    "dest": "maven-local/org/apache/maven/resolver/maven-resolver/2.0.24",
+    "dest-filename": "maven-resolver-2.0.24.pom"
   },
   {
     "type": "file",
@@ -1737,108 +1751,108 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/maven-surefire-common/3.6.0/maven-surefire-common-3.6.0.jar",
-    "sha256": "acf54c9a5dcdad4c5a30c2f731ee9892a80b4cc5126014c4f28851a5dc32c6ab",
-    "dest": "maven-local/org/apache/maven/surefire/maven-surefire-common/3.6.0",
-    "dest-filename": "maven-surefire-common-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/maven-surefire-common/3.6.1/maven-surefire-common-3.6.1.jar",
+    "sha256": "c71d5496fa762827db549389422c26bb27d44bb9fef790a51935caaf50350552",
+    "dest": "maven-local/org/apache/maven/surefire/maven-surefire-common/3.6.1",
+    "dest-filename": "maven-surefire-common-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/maven-surefire-common/3.6.0/maven-surefire-common-3.6.0.pom",
-    "sha256": "705cb0a1bfc42670f8147315c877f8b031326c0b468d0088b3d827f1bea290c5",
-    "dest": "maven-local/org/apache/maven/surefire/maven-surefire-common/3.6.0",
-    "dest-filename": "maven-surefire-common-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/maven-surefire-common/3.6.1/maven-surefire-common-3.6.1.pom",
+    "sha256": "9d2c65943eead0e717c98479871fdbef6fda1587bd0f1129fba30b9c0cb03750",
+    "dest": "maven-local/org/apache/maven/surefire/maven-surefire-common/3.6.1",
+    "dest-filename": "maven-surefire-common-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-api/3.6.0/surefire-api-3.6.0.jar",
-    "sha256": "b8cae78767db8c6660f9f07e635ec3e001b883f4e74087f60e995f39a848627e",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-api/3.6.0",
-    "dest-filename": "surefire-api-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-api/3.6.1/surefire-api-3.6.1.jar",
+    "sha256": "de84c80cedda049456cea40dd8bdc2027be13b51187c64a5718c741e7e7fb78c",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-api/3.6.1",
+    "dest-filename": "surefire-api-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-api/3.6.0/surefire-api-3.6.0.pom",
-    "sha256": "d3b541b93039a8782d26f8f3402374ec1dd1bd4ee610688c599f32115c72987c",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-api/3.6.0",
-    "dest-filename": "surefire-api-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-api/3.6.1/surefire-api-3.6.1.pom",
+    "sha256": "69860b1c11b272d7b9f925caa45e85b9e37207a2e7e98d0abab6225108929880",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-api/3.6.1",
+    "dest-filename": "surefire-api-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-booter/3.6.0/surefire-booter-3.6.0.jar",
-    "sha256": "d4a5121988ec22355b54d84f68a2638bdb7315814e650756183ba90a9b7cd0d2",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-booter/3.6.0",
-    "dest-filename": "surefire-booter-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-booter/3.6.1/surefire-booter-3.6.1.jar",
+    "sha256": "7acdda087826580c5a5cb0fcbdbd3e6163298feb3235acc553119c0f11623b47",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-booter/3.6.1",
+    "dest-filename": "surefire-booter-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-booter/3.6.0/surefire-booter-3.6.0.pom",
-    "sha256": "77614f6fcc6638eef7b9ed57294ba349f35802497fbed87fb3cfdfd5cb07f7bd",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-booter/3.6.0",
-    "dest-filename": "surefire-booter-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-booter/3.6.1/surefire-booter-3.6.1.pom",
+    "sha256": "aedc7b7ceaf2e1ba4a77e6941b05b1956a4ec81ad55911983786330fce0ac662",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-booter/3.6.1",
+    "dest-filename": "surefire-booter-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-api/3.6.0/surefire-extensions-api-3.6.0.jar",
-    "sha256": "8e2c305480fde793118cf1257696b7797ba25f3a40c6b3f44a349fd9445e3022",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-api/3.6.0",
-    "dest-filename": "surefire-extensions-api-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-api/3.6.1/surefire-extensions-api-3.6.1.jar",
+    "sha256": "619e0a465e7506c019c5d1627d4629b495c7a171004a778fd9baf3297e8df11e",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-api/3.6.1",
+    "dest-filename": "surefire-extensions-api-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-api/3.6.0/surefire-extensions-api-3.6.0.pom",
-    "sha256": "e8f71c97443b22fab60339f83508812c4f49cabb2d5126a4ea3592a8a5b82267",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-api/3.6.0",
-    "dest-filename": "surefire-extensions-api-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-api/3.6.1/surefire-extensions-api-3.6.1.pom",
+    "sha256": "da9bfd02374e041e06836dad5db475e9db486eedd84959dc126b2dcd23029ed2",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-api/3.6.1",
+    "dest-filename": "surefire-extensions-api-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-spi/3.6.0/surefire-extensions-spi-3.6.0.jar",
-    "sha256": "beadeb0485fc7f3505f26b0cfcf26602639b83e9badaebac4a3ce5345cc19c0e",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-spi/3.6.0",
-    "dest-filename": "surefire-extensions-spi-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-spi/3.6.1/surefire-extensions-spi-3.6.1.jar",
+    "sha256": "99ec0c43fd9f644d618d34c44bb8ec98c43a035448a80d623c0205b89d593b3a",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-spi/3.6.1",
+    "dest-filename": "surefire-extensions-spi-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-spi/3.6.0/surefire-extensions-spi-3.6.0.pom",
-    "sha256": "a1a2ac23bd9262ee4f01e36d3a58575b1320e035e1276b0994298c07f483467c",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-spi/3.6.0",
-    "dest-filename": "surefire-extensions-spi-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-extensions-spi/3.6.1/surefire-extensions-spi-3.6.1.pom",
+    "sha256": "4969c424f2db4f53b68934980b21000a139fd70bdf1c8941bc22edb74eeb7b8a",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-extensions-spi/3.6.1",
+    "dest-filename": "surefire-extensions-spi-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-logger-api/3.6.0/surefire-logger-api-3.6.0.jar",
-    "sha256": "3872f9506242841831b3ee321d5ae325128d3329906c6b83474056d91d2a309a",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-logger-api/3.6.0",
-    "dest-filename": "surefire-logger-api-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-logger-api/3.6.1/surefire-logger-api-3.6.1.jar",
+    "sha256": "8b785827526c78367dc3554b86f7520b1a432808f70eb3d84b1a5fc13a8449fa",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-logger-api/3.6.1",
+    "dest-filename": "surefire-logger-api-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-logger-api/3.6.0/surefire-logger-api-3.6.0.pom",
-    "sha256": "ffe629c6fc8a5c9bc666766687676248fbb405aa88630f2fb62ea1f96935f954",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-logger-api/3.6.0",
-    "dest-filename": "surefire-logger-api-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-logger-api/3.6.1/surefire-logger-api-3.6.1.pom",
+    "sha256": "f323e39c6e37a14ae8dee7277c8b2cc237828e3f80f1c1b521892b853e0637d9",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-logger-api/3.6.1",
+    "dest-filename": "surefire-logger-api-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-shared-utils/3.6.0/surefire-shared-utils-3.6.0.jar",
-    "sha256": "ce8cc10ffb0e848a8078acc9ddfd447ff69e308f82f431c6311af50c43404c6b",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-shared-utils/3.6.0",
-    "dest-filename": "surefire-shared-utils-3.6.0.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-shared-utils/3.6.1/surefire-shared-utils-3.6.1.jar",
+    "sha256": "a6c12347651a68928a9153cd328410c0efbd4b76ea6b1963cf8004716ee3fecc",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-shared-utils/3.6.1",
+    "dest-filename": "surefire-shared-utils-3.6.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-shared-utils/3.6.0/surefire-shared-utils-3.6.0.pom",
-    "sha256": "7d327849a8ecf43278dac7290f5712e5278f72b5fe1eed8efb352e96c6575ba3",
-    "dest": "maven-local/org/apache/maven/surefire/surefire-shared-utils/3.6.0",
-    "dest-filename": "surefire-shared-utils-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-shared-utils/3.6.1/surefire-shared-utils-3.6.1.pom",
+    "sha256": "fce8fbcf008d491b94fb08220225a28d3f890976e4d59be300be4e12e538f646",
+    "dest": "maven-local/org/apache/maven/surefire/surefire-shared-utils/3.6.1",
+    "dest-filename": "surefire-shared-utils-3.6.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire/3.6.0/surefire-3.6.0.pom",
-    "sha256": "172f76e8ad94a07a700ed7d5afc775c91f80cbd131eb60378b0d83d57d8131d9",
-    "dest": "maven-local/org/apache/maven/surefire/surefire/3.6.0",
-    "dest-filename": "surefire-3.6.0.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire/3.6.1/surefire-3.6.1.pom",
+    "sha256": "83caadbb007daee4653825100ab85a7a3deb5f32aae61cdd3507bddf968a062e",
+    "dest": "maven-local/org/apache/maven/surefire/surefire/3.6.1",
+    "dest-filename": "surefire-3.6.1.pom"
   },
   {
     "type": "file",
@@ -2402,6 +2416,13 @@
   },
   {
     "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/eclipse/jetty/jetty-bom/12.1.13/jetty-bom-12.1.13.pom",
+    "sha256": "7ace21d11ae572bf8053ba5b200c6b19d0db661db304cb006510f078e4102658",
+    "dest": "maven-local/org/eclipse/jetty/jetty-bom/12.1.13",
+    "dest-filename": "jetty-bom-12.1.13.pom"
+  },
+  {
+    "type": "file",
     "url": "https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.inject/1.0.0/org.eclipse.sisu.inject-1.0.0.jar",
     "sha256": "3ab8d7bfe68f3b6ec95c1a0a47e628edbc9d76e90634cb0a0ba121fbb11b8e42",
     "dest": "maven-local/org/eclipse/sisu/org.eclipse.sisu.inject/1.0.0",
@@ -2689,73 +2710,101 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1/javafx-base-27.0.1-linux.jar",
-    "sha256": "75661785ddcb30b2e2b0a49b85fc404426563f7c3d2bbf8326b7e9744efb7c10",
-    "dest": "maven-local/org/openjfx/javafx-base/27.0.1",
-    "dest-filename": "javafx-base-27.0.1-linux.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1.1/javafx-base-27.0.1.1-linux.jar",
+    "sha256": "1d2329de2447fed91e6273347c3a12d22ec69c3eaecb10c3cfd7bf1d27cece73",
+    "dest": "maven-local/org/openjfx/javafx-base/27.0.1.1",
+    "dest-filename": "javafx-base-27.0.1.1-linux.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1/javafx-base-27.0.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1.1/javafx-base-27.0.1.1.jar",
     "sha256": "96d6cf65983b431a39e7f6c4cd9aae245f9ec986e71537ef800353dc615d16b9",
-    "dest": "maven-local/org/openjfx/javafx-base/27.0.1",
-    "dest-filename": "javafx-base-27.0.1.jar"
+    "dest": "maven-local/org/openjfx/javafx-base/27.0.1.1",
+    "dest-filename": "javafx-base-27.0.1.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1/javafx-base-27.0.1.pom",
-    "sha256": "7900dc4385636886915ba1085764ddb9178e2edc495c07f2615698084dc60f0e",
-    "dest": "maven-local/org/openjfx/javafx-base/27.0.1",
-    "dest-filename": "javafx-base-27.0.1.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-base/27.0.1.1/javafx-base-27.0.1.1.pom",
+    "sha256": "3f6b947b995f551ecd387c72212ad8f3922befd65a381a80b038609a1c775a04",
+    "dest": "maven-local/org/openjfx/javafx-base/27.0.1.1",
+    "dest-filename": "javafx-base-27.0.1.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27.0.1/javafx-controls-27.0.1-linux.jar",
-    "sha256": "2c90a41c1a68f568c7211d2bd0779e57ba3e8c4447bf2f88391d8c55a9dbca93",
-    "dest": "maven-local/org/openjfx/javafx-controls/27.0.1",
-    "dest-filename": "javafx-controls-27.0.1-linux.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27.0.1.1/javafx-controls-27.0.1.1-linux.jar",
+    "sha256": "5946570fce8d923d93ed8f59b973fc1107425f45e9757ea8f4d9417940d08706",
+    "dest": "maven-local/org/openjfx/javafx-controls/27.0.1.1",
+    "dest-filename": "javafx-controls-27.0.1.1-linux.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27.0.1/javafx-controls-27.0.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27.0.1.1/javafx-controls-27.0.1.1.pom",
+    "sha256": "f38cf888a0cd65c0d31d76345a4c7c7f296253d7f1cf7c8339d017f553b7354b",
+    "dest": "maven-local/org/openjfx/javafx-controls/27.0.1.1",
+    "dest-filename": "javafx-controls-27.0.1.1.pom"
+  },
+  {
+    "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27/javafx-controls-27.jar",
     "sha256": "c784433ff123030dace20263dd9a1963337ad913ffb447353388ad76b66dac30",
-    "dest": "maven-local/org/openjfx/javafx-controls/27.0.1",
-    "dest-filename": "javafx-controls-27.0.1.jar"
+    "dest": "maven-local/org/openjfx/javafx-controls/27",
+    "dest-filename": "javafx-controls-27.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27.0.1/javafx-controls-27.0.1.pom",
-    "sha256": "24761e32a70e98961a1637c444c78bd029785302df0a5dd1e085632b82389f13",
-    "dest": "maven-local/org/openjfx/javafx-controls/27.0.1",
-    "dest-filename": "javafx-controls-27.0.1.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-controls/27/javafx-controls-27.pom",
+    "sha256": "d6bb93118d15f11391ad054f1ad140cf2c9fd2eb48c818f8178f9204ec8e88e6",
+    "dest": "maven-local/org/openjfx/javafx-controls/27",
+    "dest-filename": "javafx-controls-27.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1/javafx-graphics-27.0.1-linux.jar",
-    "sha256": "6823427dd66154e383879cdca968c9b9982c5d5048ec686b1d9e9ffe8852e339",
-    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1",
-    "dest-filename": "javafx-graphics-27.0.1-linux.jar"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1.1/javafx-graphics-27.0.1.1-linux.jar",
+    "sha256": "84eb4123a893a5e2bc002e752530ae3ac7cb288641211f93661b33acd0b97d1b",
+    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1.1",
+    "dest-filename": "javafx-graphics-27.0.1.1-linux.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1/javafx-graphics-27.0.1.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1.1/javafx-graphics-27.0.1.1.jar",
     "sha256": "3c491d46bdbf2e6b2654834b29eb6f26da290c35acb1d58d78defccecfe8bb5b",
-    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1",
-    "dest-filename": "javafx-graphics-27.0.1.jar"
+    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1.1",
+    "dest-filename": "javafx-graphics-27.0.1.1.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1/javafx-graphics-27.0.1.pom",
-    "sha256": "7d0a9b1d5963ec55cde0da074c08560c85608015fe11948a0b81c3193bd1872f",
-    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1",
-    "dest-filename": "javafx-graphics-27.0.1.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27.0.1.1/javafx-graphics-27.0.1.1.pom",
+    "sha256": "898ee6799cb33e4733df43018a4a82e202fb18d2d5200fbd61ff08b3ae6494b0",
+    "dest": "maven-local/org/openjfx/javafx-graphics/27.0.1.1",
+    "dest-filename": "javafx-graphics-27.0.1.1.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx/27.0.1/javafx-27.0.1.pom",
-    "sha256": "9b9b36629a45c07706e7a4ea94ba95e04bbd81adf2f39bd241478bf46cb1482a",
-    "dest": "maven-local/org/openjfx/javafx/27.0.1",
-    "dest-filename": "javafx-27.0.1.pom"
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27/javafx-graphics-27.jar",
+    "sha256": "3c491d46bdbf2e6b2654834b29eb6f26da290c35acb1d58d78defccecfe8bb5b",
+    "dest": "maven-local/org/openjfx/javafx-graphics/27",
+    "dest-filename": "javafx-graphics-27.jar"
+  },
+  {
+    "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx-graphics/27/javafx-graphics-27.pom",
+    "sha256": "76f5da494d9b2ec1ecee52149f8a6c90ed608fbcea4b483d9223f792f0bc40e4",
+    "dest": "maven-local/org/openjfx/javafx-graphics/27",
+    "dest-filename": "javafx-graphics-27.pom"
+  },
+  {
+    "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx/27.0.1.1/javafx-27.0.1.1.pom",
+    "sha256": "e3af758bdb4eb00cb05b81a609a43944cfd42f46ce911627e36e6e47f01ab7e2",
+    "dest": "maven-local/org/openjfx/javafx/27.0.1.1",
+    "dest-filename": "javafx-27.0.1.1.pom"
+  },
+  {
+    "type": "file",
+    "url": "https://repo.maven.apache.org/maven2/org/openjfx/javafx/27/javafx-27.pom",
+    "sha256": "5a531f2f6eb7f94013e4e4cfa5f164e921459bb80729571100a04ed3286da0b4",
+    "dest": "maven-local/org/openjfx/javafx/27",
+    "dest-filename": "javafx-27.pom"
   },
   {
     "type": "file",
@@ -3004,44 +3053,44 @@
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-core/3.2.3/jackson-core-3.2.3.jar",
-    "sha256": "a0c17e7e665a5e95c82f5fb45c0fec2ae3dc556c80f0016452c9c84cd23f3817",
-    "dest": "maven-local/tools/jackson/core/jackson-core/3.2.3",
-    "dest-filename": "jackson-core-3.2.3.jar"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-core/3.2.4/jackson-core-3.2.4.jar",
+    "sha256": "494b9f5fccf008042d5a72c5bf00629b144c0ba7362a9864cbb02234c9772651",
+    "dest": "maven-local/tools/jackson/core/jackson-core/3.2.4",
+    "dest-filename": "jackson-core-3.2.4.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-core/3.2.3/jackson-core-3.2.3.pom",
-    "sha256": "c89c26c7b3c32eb08311f7c7e0a96efd71a60591e56740556c7446daf9d12a97",
-    "dest": "maven-local/tools/jackson/core/jackson-core/3.2.3",
-    "dest-filename": "jackson-core-3.2.3.pom"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-core/3.2.4/jackson-core-3.2.4.pom",
+    "sha256": "728897bac06417793b6b0d957ab7e4899fc880594df422296b17d196a8bdd170",
+    "dest": "maven-local/tools/jackson/core/jackson-core/3.2.4",
+    "dest-filename": "jackson-core-3.2.4.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-databind/3.2.3/jackson-databind-3.2.3.jar",
-    "sha256": "235b72436af983857e44efa42449f4f0a2c571e69d6c5d9dd1253ae7d192dcf2",
-    "dest": "maven-local/tools/jackson/core/jackson-databind/3.2.3",
-    "dest-filename": "jackson-databind-3.2.3.jar"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-databind/3.2.4/jackson-databind-3.2.4.jar",
+    "sha256": "c4af37223d5024f1294a5450598b01b65f30c53d9e906f02c3955ba1fb14a67d",
+    "dest": "maven-local/tools/jackson/core/jackson-databind/3.2.4",
+    "dest-filename": "jackson-databind-3.2.4.jar"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-databind/3.2.3/jackson-databind-3.2.3.pom",
-    "sha256": "b2d27a02aed646aadb538cb107379c72b9d23944837330c782aad33897880a8b",
-    "dest": "maven-local/tools/jackson/core/jackson-databind/3.2.3",
-    "dest-filename": "jackson-databind-3.2.3.pom"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/core/jackson-databind/3.2.4/jackson-databind-3.2.4.pom",
+    "sha256": "ce888a26268256c5425d56f959a10fc9234a458bcd8b7299c07ea573a405d380",
+    "dest": "maven-local/tools/jackson/core/jackson-databind/3.2.4",
+    "dest-filename": "jackson-databind-3.2.4.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/jackson-base/3.2.3/jackson-base-3.2.3.pom",
-    "sha256": "8f7ce73ab560fb52c545c44876ae602f18ebabd18217ab2746f17f65acb6da29",
-    "dest": "maven-local/tools/jackson/jackson-base/3.2.3",
-    "dest-filename": "jackson-base-3.2.3.pom"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/jackson-base/3.2.4/jackson-base-3.2.4.pom",
+    "sha256": "6c89b94983cbd8c13a63527249b9fbf9027a2bf340d8fbe517c42c5c6bece821",
+    "dest": "maven-local/tools/jackson/jackson-base/3.2.4",
+    "dest-filename": "jackson-base-3.2.4.pom"
   },
   {
     "type": "file",
-    "url": "https://repo.maven.apache.org/maven2/tools/jackson/jackson-bom/3.2.3/jackson-bom-3.2.3.pom",
-    "sha256": "ad181b150b3f22bcf8ead7227d51ccc09e610c457c8bcc97d8958d2439ef16ec",
-    "dest": "maven-local/tools/jackson/jackson-bom/3.2.3",
-    "dest-filename": "jackson-bom-3.2.3.pom"
+    "url": "https://repo.maven.apache.org/maven2/tools/jackson/jackson-bom/3.2.4/jackson-bom-3.2.4.pom",
+    "sha256": "264046f38cab063138669a3b4c6ea1841600250494c33cf5880e2e39225ba313",
+    "dest": "maven-local/tools/jackson/jackson-bom/3.2.4",
+    "dest-filename": "jackson-bom-3.2.4.pom"
   }
 ]
