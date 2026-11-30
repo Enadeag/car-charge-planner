@@ -75,7 +75,7 @@ The hours in which the owner can start a charge (07:00–22:00 unless the owner 
 _Avoid_: Awake hours, charge times
 
 **Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. For a trip's grid charge on a day before the departure, that is the level it must end at so the daily distance of the days between still leaves what the trip needs; for a grid advice's window after a day's driving, the level the day ends at plus the charge. Not a setting of the app.
+The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app. How it is worked out is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#the-charge-limit-and-a-trip-that-leaves-short) for a trip and in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-before-or-after-the-days-driving) for the grid advice.
 _Avoid_: Target, maximum (the target charge level is the app's setting)
 
 **Battery level**:
@@ -103,27 +103,27 @@ The grid energy a charge window may draw before its charge power is lowered. Tha
 _Avoid_: Grid allowance, import limit
 
 **Announcement**:
-A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app; also for the window of a grid charge, and for a trip's grid charge, which is announced once per trip and at once when it has to start now. Each window is announced once, and not while the forecast could not be refreshed or is more than 6 hours old. A click on it, a tap on Android, opens the dashboard.
+A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app; also for a grid charge, the grid advice's or a trip's. When each is told is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
 _Avoid_: Reminder, alert
 
 **Battery check**:
-A notification that asks whether the assumed battery level is right, once per trip and again when the trip comes to need much more from the grid, when a trip needs a grid charge or is tight and the owner has not entered a level in the last 12 hours; a click opens the entry of today's battery level, as on Android a tap or its action **Enter battery level** does. Asked within the charging hours, from the day before the departure. Like an announcement, not while the forecast could not be refreshed or is more than 6 hours old.
+A notification that asks whether the assumed battery level is right, before a trip that depends on it. When it is asked, and what a click on it opens, is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#the-battery-check).
 _Avoid_: Battery question, level reminder
 
 **Notice**:
-Anything the app tells the owner of its own accord, shown as a notification: an announcement (of a trip's grid charge too: the trip start notice), a battery check, a trip short notice, and on Android the problem notice, which says that the forecast cannot be updated until the owner fixes the settings file, updates the app for one of a newer version, or changes an API key a provider refused. The engine decides all but the problem notice, which is the Android app's own and comes once per episode of such a problem.
+Anything the app tells the owner of its own accord, shown as a notification: an announcement (of a trip's grid charge too: the trip start notice), a battery check, a trip short notice, and on Android the problem notice. The engine decides all but the problem notice, the Android app's own, which says that the forecast cannot be updated until the owner fixes a problem ([docs/design/android/notifications.md](docs/design/android/notifications.md#problems-notification)).
 _Avoid_: Alert, message, notification (the way a system shows a notice)
 
 **Trip start notice**:
-The announcement of a trip's grid charge, a part of the announcement and not a notice of its own kind: when to start charging for the trip and the charge limit to set, within the notification lead time before the charge starts, or at once when it has to start now, then also outside the charging hours when waiting for them would leave too little time. Once per trip.
+The announcement of a trip's grid charge, a part of the announcement and not a notice of its own kind: when to start charging for the trip and the charge limit to set. When it comes is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#trip-notices).
 _Avoid_: Trip reminder, departure alert
 
 **Trip short notice**:
-The notice that the battery will leave short for a trip: how many km are missing, and to plan a charging stop. Within the charging hours, from 19:00 the evening before the departure; once per trip.
+The notice that the battery will leave short for a trip: how many km are missing, and to plan a charging stop. When it comes is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#trip-notices).
 _Avoid_: Range warning, low-range alert
 
 **Grid advice**:
-The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or a day before it, before that day's driving when the battery has room then and otherwise in the evening after it. When several days would, one advice is for the one furthest below of those one charge can reach (up to a day whose sun fills the battery, a trip's grid charge or a run-out), with its window on or before the first of them whenever one fits there; the charge is at most what the battery and the free time can take and what the days up to the advice's day keep of it, and the advice says what it still cannot fix. The charging it asks for is a **grid charge**, announced like any charge window (rules in `docs/design/engine/decisions.md`).
+The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or a day before it. The charging it asks for is a **grid charge**, announced like any charge window. Which day it is for and how its window and charge are chosen is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-which-day).
 _Avoid_: Grid warning, top-up, emergency charge
 
 ## Setting up
@@ -137,7 +137,7 @@ The state before set-up was finished: there is no settings file yet, so no forec
 _Avoid_: Unconfigured, first run (first run is the moment, not the state)
 
 **Unusable config**:
-A settings file that is there but cannot be used, because it cannot be read, holds a value that is not allowed, or was written by a newer version of the app. Unlike not set up, the owner fixes the file rather than going through set-up; the Android app also offers "Set up again", which keeps the file aside as `engine.json.damaged-<time>` and starts set-up. A file of a newer version is never set aside or written over: the owner updates the app.
+A settings file that is there but cannot be used, because it cannot be read, holds a value that is not allowed, or was written by a newer version of the app. Unlike not set up, the owner fixes the file rather than going through set-up, or updates the app for a file of a newer version; what each app offers is in [docs/design/engine/files-and-settings.md](docs/design/engine/files-and-settings.md#files-of-a-newer-version-and-damaged-files).
 _Avoid_: Broken config, not set up (that is the state without a file)
 
 **Settings file**:
@@ -145,7 +145,7 @@ The file that holds the description of the owner's system, the planning preferen
 _Avoid_: Config file, configuration, engine config
 
 **Panel array**:
-Solar panels that share one tilt and one direction, described by their number and the power per panel (Wp), or the year they were placed when the power is not known, from which the app takes the usual power of that year; by their tilt and direction, chosen from fixed choices; and by their losses and an optional name. Their size in kWp, which the forecast providers get, follows from these. An array entered before as a size in kWp keeps that size until its panels are entered. A home has one or more (an east and a west roof, a garage); the forecast is the sum of all of them.
+Solar panels that share one tilt and one direction, described by their number and the power per panel, or the year they were placed when the power is not known, and by their tilt, direction, losses and an optional name; their size in kWp follows from these. A home has one or more (an east and a west roof, a garage); the forecast is the sum of all of them. The rules are in [docs/design/engine/files-and-settings.md](docs/design/engine/files-and-settings.md#panel-arrays-count-power-per-panel-and-year).
 _Avoid_: Plane (the forecast services' word), string (an electrical term), roof
 
 **Typical value**:
@@ -173,7 +173,7 @@ Whether the charger charges on one phase or three. Each amp delivers three times
 _Avoid_: Single/three-phase connection (the home connection can have three phases while the charger uses one)
 
 **Charge power at home**:
-The power the car charges with at home, the lower of what the charger and the car can take, which the owner chooses from 3.7, 7.4, 11 and 22 kW, or "Other". A choice stands for the charger phases and the highest charge current at 230 V (3.7 kW one phase of 16 A, 7.4 kW one phase of 32 A, 11 kW three phases of 16 A, 22 kW three phases of 32 A); the settings keep those, not the kW. A charger of other values is "Other", never the nearest power.
+The power the car charges with at home, the lower of what the charger and the car can take, which the owner chooses from a few common powers or "Other". A choice stands for the charger phases and the highest charge current; the settings keep those, not the kW. The powers and their rules are in [docs/design/engine/files-and-settings.md](docs/design/engine/files-and-settings.md#the-charge-power-at-home).
 _Avoid_: Charger power, charger size, wallbox rating (the car may take less than the charger gives)
 
 ## Forecasts
@@ -195,7 +195,7 @@ One span of time in a forecast, such as a quarter of an hour or an hour, with th
 _Avoid_: Slot, interval, sample
 
 **Forecast freshness**:
-How recent the forecast behind a plan is. **Fresh**: it was just fetched from the provider. **Cached**: it was fetched earlier and it is too soon to ask again. **Stale**: a refresh was due but failed, and the older forecast is still young enough to use. A planning round that may use only the stored forecast tells it as stale when its provider failed when it was last asked, also in another process, with no answer since, and else as cached. A forecast too old to use is not stale: there is then no forecast.
+How recent the forecast behind a plan is: **fresh** when it was just fetched from the provider, **cached** when it was fetched earlier and it is too soon to ask again, **stale** when a refresh was due but failed and the older forecast is still young enough to use. A forecast too old to use is not stale: there is then no forecast. How a round that uses only the stored forecast tells it is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#the-stored-forecast-and-its-freshness).
 _Avoid_: Age, outdated, expired
 
 **Cool-down**:
@@ -207,7 +207,7 @@ The code a forecast provider gives for a paid plan, which the app sends with eac
 _Avoid_: Secret, token, password, key (on its own)
 
 **Refused key**:
-A forecast provider answered that it does not accept the API key it was sent (HTTP 401 or 403). The outlook names such a provider until it answers again or the owner saves the keys or the settings, also while a fallback's or an older forecast still gives a plan. It does not fix itself, so on Android it is a problem: the dashboard shows it as a warning, and a round that asked the providers starts the problem notice.
+A forecast provider answered that it does not accept the API key it was sent. It does not fix itself, so the dashboard warns of it, also while another forecast still gives a plan, and on Android it is a problem. How long the app names it is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#a-refused-api-key).
 _Avoid_: Invalid key, wrong key (the app cannot tell why the provider refused it), unauthorised
 
 **Secret setting**:
@@ -245,7 +245,7 @@ What the engine tells its clients after each planning round: either the plan for
 _Avoid_: Status, result, plan (a plan is only one kind of outlook)
 
 **Round**:
-One planning round of the engine: it reads the settings, gets the forecast, makes the outlook and tells the notices that are due. A round may ask the providers, as their rules allow, or use only the stored forecast, which asks nobody. The desktop app makes a round every minute and soon after each change the owner makes, asking the providers; the Android app makes one in the hourly update, when the app is opened, after each change the owner makes (also one that failed), at Finish and after the phone restarts or the app is updated, asking them; and from the stored forecast only, right after the phone restarts or the app is updated, and when its alarm goes off: shortly before a notice is due, or, after a round that gave no outlook, as a retry 9, 18, 36 and then at most 60 minutes later.
+One planning round of the engine: it reads the settings, gets the forecast, makes the outlook and tells the notices that are due. A round may ask the providers, as their rules allow, or use only the stored forecast, which asks nobody. When each app makes one is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#rounds) and [docs/design/android/notifications.md](docs/design/android/notifications.md#rounds-in-the-background).
 _Avoid_: Tick, cycle, refresh (a round need not ask a provider), poll
 
 **Hourly update**:
@@ -271,7 +271,7 @@ Not built yet (no car is read). A way for an owner to read their own car that th
 _Avoid_: Official API (a maker can have an API that owners may not use), unofficial route
 
 **Local network (not encrypted)**:
-Not built yet. An integration that reaches a device on the owner's own network over plain http, which only a private address allows; Settings is to label it so, and the Android app would need the local network permission for it (#505). Today only a loopback address (`localhost`, `127.0.0.1`, `[::1]`) is allowed plain http, and only on the desktop; the Android app takes https only, in Settings and in its network security configuration. Nothing is labelled.
+Not built yet. An integration that reaches a device on the owner's own network over plain http, which only a private address allows; Settings is to label it so. What may use plain http today is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#fetching-from-the-web).
 _Avoid_: LAN, insecure, http mode
 
 **Home Assistant**:

@@ -1,6 +1,6 @@
 # The desktop's Settings window: decisions
 
-What the desktop's Settings and set-up do with a typed number and a typed time, beside [ADR 0011](../../adr/0011-engine-says-what-a-setting-may-be.md). The Android app's forms are in [android/settings.md](../android/settings.md) and the engine's side in [engine/decisions.md](../engine/decisions.md).
+What the desktop's Settings and set-up do with a typed number and a typed time, beside [ADR 0011](../../adr/0011-engine-says-what-a-setting-may-be.md). The Android app's forms are in [android/settings.md](../android/settings.md) and the engine's side in [engine/files-and-settings.md](../engine/files-and-settings.md).
 
 ### Numbers and the engine's rules
 

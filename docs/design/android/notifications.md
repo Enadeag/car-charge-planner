@@ -6,10 +6,9 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 ### The engine's part
 
-- A round with `STORED_ONLY`, used only by the alarm's and the boot receiver's rounds, never asks a provider and reads no API key: it plans from the primary's stored forecast while that is still useful, else the fallback's, and does not wait for a provider being asked (#359).
-- Each provider's cache file keeps `refreshFailed`, cleared by its next answer, not by a settings save; every failed ask counts, a cool-down and a missing required setting included. A stored-only round tells such a forecast as stale, so nothing is announced while the forecast could not be refreshed (#359).
-- `Engine.nextNoticeDue` gives the earliest moment a window not yet announced (its start minus the lead time, or with a lead of 0 its start) or a trip's charge start is due; moments at which the forecast would be stale or more than 6 hours old are left out, and so are the battery check and a short trip (#359).
-- `keyRefusedBy` (a 401 or 403) names the providers that refused their key, also while a fallback answered or an older forecast is used, until the provider answers or the keys or settings are saved; a stored-only round never says so (#359).
+- A round with `STORED_ONLY` is used only by the alarm's and the boot receiver's rounds. What it reads is the engine's rule in [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#rounds), and when it tells a forecast as stale is [below it](../engine/rounds-and-notices.md#the-stored-forecast-and-its-freshness) (#359).
+- The alarm is set by `Engine.nextNoticeDue`, whose rules are in [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#notices) (#359).
+- A refused key (`keyRefusedBy`) is the engine's: [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#a-refused-api-key) (#359).
 - Only classes in the package `nl.enadeag.carchargeplanner.android.background` may make a round or ask for the next notice, through `EngineAccess`; `AppArchitectureTest` holds this (#359).
 - `ForecastService.refresh` must not be wired to a caller before a key refused to a forced request within the minimum refresh interval reaches the next ordinary request (#359).
 
@@ -45,6 +44,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 ### Rounds in the background
 
+- The app makes a round that asks the providers in the hourly update, when the app is opened, after each change the owner makes (also one that failed), at Finish, and after the phone restarts or the app is updated. It makes one from the stored forecast only right after the phone restarts or the app is updated, and when its alarm goes off: shortly before a notice is due, or as the retry below (#359, #362).
 - One `Mutex` per process keeps rounds apart: the hourly work's and the round now's ask the providers; the alarm's and the boot receiver's use the stored forecast only (#362).
 - With notifications not allowed a round cancels the work and the alarm and makes no round; without a settings file it cancels them after the Problems episodes. Otherwise, after the episodes, it sets the alarm for the next notice, never sooner than 9 minutes from now, or cancels it when nothing is due (#362).
 - A failure is logged by its kind only and ends the round as a success. A round without an outlook sets the alarm 9 minutes from now, so the alarm never stops coming; each further one in a row doubles the gap, 18, 36, then at most 60 minutes, and a round with an outlook resets it. The count is `missed_rounds` in the `state` store (#362).

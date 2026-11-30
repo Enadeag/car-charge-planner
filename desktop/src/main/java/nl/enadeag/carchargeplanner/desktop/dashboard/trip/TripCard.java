@@ -85,7 +85,8 @@ public final class TripCard extends VBox {
 
     /**
      * Shows the trips of a day, with Add for that day. An open entry stays open while the same day shows, and closes
-     * on another day.
+     * on another day. It takes the day's date, title and trip rows rather than its {@code DayModel}, so the
+     * {@code day} and {@code trip} packages do not depend on each other.
      *
      * @param selected the selected day, on which Add enters a trip; never null
      * @param title the selected day's name, which Add's hint tells: "Today", "Tomorrow" or the weekday
