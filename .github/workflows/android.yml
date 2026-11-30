@@ -11,7 +11,8 @@ name: Android
 # requests into them, weekly, by hand, and for a pull request that changes this file, the root pom.xml, engine/pom.xml
 # or android/gradle/libs.versions.toml, as a library can pass the build and fail on the device (#497), or
 # tools/android-backup-check.sh, the app's AndroidManifest.xml, one of its two backup rule files, anything under
-# android/app/src/debug/ or android/app/build.gradle.kts, which that check runs or guards (#397). (CONTRIBUTING.md, What is tested where)
+# android/app/src/debug/ or android/app/build.gradle.kts, which that check runs or guards (#397).
+# (CONTRIBUTING.md, What is tested where)
 on:
   push:
     branches: [main, "release/android-*"]

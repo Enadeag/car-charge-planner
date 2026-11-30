@@ -147,7 +147,7 @@ Two builds of the same commit must give the same APK apart from the signature, a
 
 ### Dependency verification (dropped)
 
-Gradle's dependency verification (`verification-metadata.xml`, SHA-256 of every downloaded file) was dropped on 2026-11-30 (#577; it was added in #484): a checksum is only as good as the download it was first recorded from, and keeping the file, its refresh script and a guard test up to date cost more than the check gave.
+Gradle's dependency verification (`verification-metadata.xml`, SHA-256 of every downloaded file) was dropped on 2026-11-30 (#577; it was added in #484): it came with the reproducible build F-Droid needed, and F-Droid is dropped; every Dependabot update of the Android build failed until the checksums were refreshed by hand; and the desktop's Maven build has no such check, so the protection was one-sided.
 
 - What stays: the wrapper downloads Gradle from `services.gradle.org` with a `distributionSha256Sum` (`AndroidGradleWrapperTest`), and `gradle/actions/setup-gradle` checks `gradle-wrapper.jar` against Gradle's published checksums in CI.
 - Dependabot leaves Robolectric's `android-all-instrumented` jars to a Robolectric update, as a lone bump would only fail `RobolectricSdkJarsTest`.
