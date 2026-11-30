@@ -35,9 +35,8 @@ fun languageFolders(res: File): List<String> = res.listFiles().orEmpty().map { i
 val debugBuildLabel: Provider<String> = providers.environmentVariable("BUILD_COMMIT")
     .filter { it.isNotEmpty() }.map { it.take(7) }.orElse("dev")
 
-// Robolectric's Android for each SDK the tests run on, by SDK: Gradle downloads these jars and checks them against
-// gradle/verification-metadata.xml, and the tests run with Robolectric offline, finding them in one folder by their
-// Maven names, so Robolectric downloads nothing itself (#484). RobolectricSdkJarsTest holds them to what Robolectric
+// Robolectric's Android for each SDK the tests run on, by SDK: Gradle downloads these jars, and the tests run with
+// Robolectric offline, finding them in one folder by their Maven names, so Robolectric downloads nothing itself. RobolectricSdkJarsTest holds them to what Robolectric
 // asks for; a test on an SDK left out here fails, as Robolectric finds no jar for it.
 val robolectricSdkJars = mapOf(32 to libs.robolectric.android.sdk32, 33 to libs.robolectric.android.sdk33,
     36 to libs.robolectric.android.sdk36, 37 to libs.robolectric.android.sdk37)
