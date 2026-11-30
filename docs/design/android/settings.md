@@ -20,6 +20,14 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 - A save that worked says so in a snackbar. One that failed puts "Not saved." under the top app bar, read at once, and why, with the English details, at the top of the page that scrolls, so the bar never crowds the page out at 200% (#315).
 - The home asks for the plan again only when a save changed something stored; a save outcome no screen showed yet shows on the home; a save that finds the settings file unusable or newer leads to that file's screen (#315).
 
+### Typed values
+
+These hold for set-up's forms too.
+
+- A typed value is refused only when the engine's own rules refuse it (`InvalidSetting`, `Percent.of`, the whole-minute rules), as an error under its field; nothing is clamped or rounded (#313). A number outside its setting's limit names the limit ("Type a number from 1 to 1000."), from the engine's constants, as on the desktop (#317).
+- The amps and the fields in minutes refuse a number with decimals, even `,0`, with "Type a whole number, without decimals."; nothing is rounded, and those fields get a keypad without a decimal mark (`NumberText.readWhole`) (#313).
+- Each save's outcome is kept in the app's scope until a screen has shown it, oldest first (`Saves.lastOutcome`, `Saves.shown`), so a later success never takes a failure's place. Only an unshown outcome that equals a later one is replaced by it (#313).
+
 ### Location
 
 - Settings treats a stored time zone as chosen by hand, so typed coordinates leave it alone; set-up keeps its own rule (#315).
@@ -31,7 +39,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 - The page keeps its title "Car and house". It is set-up's Car step: the battery, the consumption and the daily distance, with "km" after it, then the car's "I don't know", which stays after them and fills in those three only; then the shared fold row "More settings" with the trip surcharge, and after it the household use and its own "I don't know", without a "House" heading: one fold for the page. The fold is closed each time the page opens, also when a value is not the typical one; a problem in the trip surcharge or the household use opens it, and it stays open also after the problem is put right, while a press on its row does nothing meanwhile, as the Location page's fold (#449, #450, #452). Its state survives turning the phone (`rememberSaveable`).
 - The daily distance has the keyboard's Done while the fold is closed, the household use while it is open (#450, #452).
-- The field and the conversion are in [engine/decisions.md](../engine/decisions.md#the-houses-use) (#450).
+- The field and the conversion are in [engine/files-and-settings.md](../engine/files-and-settings.md#the-houses-use) (#450).
 - The list's line under Car and house is the battery only, such as "Battery 60.0 kWh" (#450).
 
 ### Planning
