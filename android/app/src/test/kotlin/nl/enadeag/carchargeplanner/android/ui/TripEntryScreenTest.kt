@@ -433,7 +433,7 @@ class TripEntryScreenTest {
         openAdd()
         click(button(R.string.trip_departure_day))
 
-        click(compose.onNode(hasContentDescription("Switch to selecting a year") and hasClickAction()))
+        click(compose.onNode(hasContentDescription("Activate to change the year") and hasClickAction()))
 
         val years = compose.onAllNodes(hasText("Navigate to year", substring = true) and hasClickAction())
             .fetchSemanticsNodes().flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
@@ -492,7 +492,7 @@ class TripEntryScreenTest {
         assertThat(apart / saturday.layoutInfo.density.density).isGreaterThanOrEqualTo(6 * 48f - 0.5f)
         reachable(hasContentDescription("Change to previous month") and hasClickAction())
         reachable(hasContentDescription("Change to next month") and hasClickAction())
-        reachable(hasContentDescription("Switch to selecting a year") and hasClickAction())
+        reachable(hasContentDescription("Activate to change the year") and hasClickAction())
         reachable(hasText(text(R.string.one_off_keyboard)) and hasClickAction())
         reachable(hasText(text(R.string.action_cancel)) and hasClickAction())
         reachable(hasText(text(R.string.action_ok)) and hasClickAction())
