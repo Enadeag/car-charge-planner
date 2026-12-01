@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,9 +48,15 @@ class DashboardGridAdviceTest {
     /** The plan's days all drive {@code drivingPct} of the battery. */
     private static DashboardView dashboard(Instant madeAt, Optional<GridAdvice> grid, double minimumPct,
             List<OneOffAwayPeriod> away, List<Trip> trips, double drivingPct) {
+        return dashboard(madeAt, grid, minimumPct, away, trips, date -> drivingPct);
+    }
+
+    /** Each day of the plan drives what {@code drivingPct} gives for its date. */
+    private static DashboardView dashboard(Instant madeAt, Optional<GridAdvice> grid, double minimumPct,
+            List<OneOffAwayPeriod> away, List<Trip> trips, Function<LocalDate, Double> drivingPct) {
         var days = List.of(TODAY, TODAY.plusDays(1), TODAY.plusDays(2)).stream()
                 .map(date -> DayPlans.of(date, new Percent(40), List.of(), new Percent(40), new Percent(80),
-                        new Percent(40), drivingPct, List.of()))
+                        new Percent(40), drivingPct.apply(date), List.of()))
                 .toList();
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
                 ProviderRole.PRIMARY, "", Optional.empty(), List.of());
@@ -148,6 +155,28 @@ class DashboardGridAdviceTest {
                 .orElseThrow();
 
         assertThat(advice.drivingExceedsBattery()).isEqualTo(exceeds);
+    }
+
+    @Test
+    void onlyTheAdviceDaysOwnDrivingCountsWhenItIsMoreThanAFullBattery() {
+        var adviceDay = TODAY.plusDays(1);
+        var grid = new GridAdvice(adviceDay, -58, 88, 55.6, -8, Optional.empty(), Optional.empty());
+
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(),
+                date -> date.equals(adviceDay) ? 150.0 : 10.0).gridAdvice().orElseThrow();
+
+        assertThat(advice.drivingExceedsBattery()).isTrue();
+    }
+
+    @Test
+    void anotherDaysDrivingOverAFullBatteryDoesNotCountForTheAdviceDay() {
+        var adviceDay = TODAY.plusDays(1);
+        var grid = new GridAdvice(adviceDay, -58, 88, 55.6, -8, Optional.empty(), Optional.empty());
+
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(),
+                date -> date.equals(adviceDay) ? 10.0 : 150.0).gridAdvice().orElseThrow();
+
+        assertThat(advice.drivingExceedsBattery()).isFalse();
     }
 
     @Test

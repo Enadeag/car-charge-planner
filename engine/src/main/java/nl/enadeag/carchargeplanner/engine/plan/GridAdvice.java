@@ -19,7 +19,7 @@ import java.util.Optional;
  *     nothing above a full battery and, with solar charging, nothing above what that charging aims at, also on the
  *     window's own day when its sun comes after the window; then as much as can be charged for that day
  * @param chargedEndLevelPct the level at the end of that day with the grid charge: the minimum, or below it when the
- *     energy is less than the day needs; below 0 when that day's driving is more than a full battery holds
+ *     energy is less than the day needs; 0 or below when even the charge does not keep that day from running empty
  * @param window the window to charge in, starting within the charging hours: on or before the first day that would
  *     end below the minimum when a window fits there, so it lifts that day too, otherwise on that day or a day before
  *     it; of those days on the one whose window brings the most, the latest on a tie; before its day's driving when

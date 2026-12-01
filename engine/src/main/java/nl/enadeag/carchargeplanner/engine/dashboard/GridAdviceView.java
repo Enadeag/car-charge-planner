@@ -13,13 +13,12 @@ import java.util.Optional;
  *     that it is below the plan's minimum; not a {@link Percent}, as it goes below 0 when the driving needs more than
  *     the battery holds
  * @param chargedEndLevelPct the battery level that day would end at with the grid charge, finite and not below
- *     {@code endLevelPct}; below 0 when that day's driving is more than a full battery holds
+ *     {@code endLevelPct}; 0 or below when even the charge does not keep that day from running empty
  * @param leavesShort whether the battery still ends that day more than 1 percentage point below the minimum with the
  *     grid charge, as it cannot take what the day needs; the dashboard checks that the charged end level is then below
  *     the plan's minimum
- * @param drivingExceedsBattery whether that day's driving alone is more than a full battery holds, more than 100% of
- *     it; not the same as the charged end level being 0 or less, which a grid charge that cannot take what the day
- *     needs also leaves
+ * @param drivingExceedsBattery whether that day's driving alone is more than a full battery holds (more than 100% of
+ *     it)
  * @param window the window to charge in, with its day and the charge limit to set; never null, empty when no day up
  *     to {@code day} has room for the charge
  */
