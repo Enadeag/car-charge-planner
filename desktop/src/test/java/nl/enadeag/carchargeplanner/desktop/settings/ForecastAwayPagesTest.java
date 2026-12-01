@@ -22,6 +22,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderError;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
+import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import java.nio.file.Files;
@@ -248,6 +249,29 @@ class ForecastAwayPagesTest {
 
         assertThat(Fx.call(() -> Scenes.visibleTexts(view).stream().anyMatch(text -> text.startsWith(works))))
                 .as("the result was for the earlier key").isFalse();
+    }
+
+    @Test
+    void editingAValueWhileItsTestIsAskingDropsTheTestAndTheLateAnswerIsNotShown() throws Exception {
+        var held = new BusyScreens.Held();
+        settings = new SettingsFixture(folder, Language.ENGLISH,
+                List.of(provider("open-meteo", "Open-Meteo"), provider("forecast-solar", "Forecast.Solar")),
+                new NoKeychain(), held.background);
+        var view = settings.open();
+        Fx.run(held::runAll);
+        Fx.run(() -> view.show(Category.FORECAST));
+        var works = settings.messages.text(TextKey.PROVIDER_WORKS, 3).substring(0, 5);
+        var test = Fx.call(() -> button(view, TextKey.PROVIDER_TEST));
+        Fx.run(test::fire);
+        assertThat(Fx.call(test::isDisabled)).as("asking").isTrue();
+
+        Fx.run(() -> ((TextInputControl) SettingsFixture.field(view, "API key")).setText("another-key"));
+
+        assertThat(Fx.call(test::isDisabled)).as("the Test button is usable again after the edit").isFalse();
+        Fx.run(held::runAll);
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view).stream().anyMatch(text -> text.startsWith(works))))
+                .as("the late answer was for the earlier key").isFalse();
+        assertThat(Fx.call(test::isDisabled)).as("the late answer leaves the button alone").isFalse();
     }
 
     /** The folds on the Forecast page, in the order of the cards shown. */
