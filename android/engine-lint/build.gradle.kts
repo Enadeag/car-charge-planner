@@ -10,7 +10,11 @@ plugins {
 
 android {
     namespace = "nl.enadeag.carchargeplanner.engine.lint"
-    compileSdk = libs.versions.android.compile.sdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compile.sdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compile.minor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.android.min.sdk.get().toInt()

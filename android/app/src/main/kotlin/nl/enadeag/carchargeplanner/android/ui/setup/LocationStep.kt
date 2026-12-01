@@ -147,8 +147,9 @@ private fun SearchResults(places: PlaceSearch, onChoose: (PlaceSearch.Result) ->
                         if (index > 0) {
                             HorizontalDivider()
                         }
-                        ListItem(headlineContent = { Text(result.label) },
-                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onChoose(result) })
+                        ListItem(
+                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onChoose(result) },
+                        ) { Text(result.label) }
                     }
                 }
             }

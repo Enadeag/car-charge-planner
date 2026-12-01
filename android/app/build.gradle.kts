@@ -78,7 +78,11 @@ if (minifiedKeystore.isPresent && !minifiedKeystorePassword.isPresent) {
 
 android {
     namespace = "nl.enadeag.carchargeplanner.android"
-    compileSdk = libs.versions.android.compile.sdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compile.sdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compile.minor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.enadeag.car_charge_planner"
