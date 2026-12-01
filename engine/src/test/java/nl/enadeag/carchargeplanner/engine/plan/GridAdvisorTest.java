@@ -700,6 +700,30 @@ class GridAdvisorTest {
     }
 
     @Test
+    void aWindowBeforeItsDaysSunOnAnOrdinaryDipLeavesTheSunItsRoom() {
+        // an ordinary dip, not a run-out: from 60 % at midnight 233 km a day ends Friday at 15.9 %, 14.1 points under
+        // the minimum, with the car away from 16:00 so the night before the sun is the only time. Friday's sun
+        // aims at 80 % and brings the day to 75.8 % before the rest of its driving, so only 4.2 points fit before it
+        var system = Forecasts.withCar(new Car(70, 18, 233), Phases.ONE);
+        var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.on(FRI, LocalTime.of(16, 0),
+                LocalTime.of(23, 59), TZ)), List.of());
+        var forecast = days(900);
+        var advised = adviseAtNight(system, forecast, 60, fridayAt(0), away);
+        var friday = advised.days().get(0);
+        assertThat(friday.drivingShortPct()).isZero();
+        double sunLeavesPct = friday.chargeToPct().value() - friday.levelAfterChargingPct().value();
+        var advice = advised.advice();
+        assertThat(advice.deficitPct()).isGreaterThan(sunLeavesPct);
+        assertThat(advice.energyKwh()).isCloseTo(sunLeavesPct / 100 * 70 / 0.9, CLOSE);
+        assertThat(advised.window().end()).isBeforeOrEqualTo(friday.windows().get(0).start());
+        // with that charge in the battery from midnight, the sun still brings all it planned
+        double chargePct = advice.chargedEndLevelPct() - advice.endLevelPct();
+        var followed = new Planner(system, NIGHT_CHARGING, away).plan(forecast, new Percent(60 + chargePct),
+                fridayAt(0), List.of());
+        assertThat(followed.get(0).endLevelPct().value()).isCloseTo(advice.chargedEndLevelPct(), CLOSE);
+    }
+
+    @Test
     void aWindowBeforeItsDaysSunTakesAllTheRoomThatSunLeaves() {
         // 233 km a day from 50 % at midnight, charging hours from 20:00 to 06:00 and the car away from 16:00: the
         // night before the sun is the only time, and the sun leaves room for less than the day's dip

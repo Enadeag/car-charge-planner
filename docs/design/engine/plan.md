@@ -32,7 +32,7 @@ Decisions about how the planner makes a plan: its horizon, a day's battery level
 - The grid advice is for the first group of dips: from the first dip (a day not a trip's, more than the 1-point floor below the minimum) up to the first later day that keeps nothing of an earlier charge (below), and up to and including the first day that runs out, a trip's day too. Later groups wait (#558).
 - The group's worst dip, the earlier on a tie, is `GridAdvice.day`. A window on or before the first dip's day, after the return of the trips that leave before it, takes the most one there brings; else the worst's own placement holds (#558).
 - A grid charge counts only as far as the days after the window's, up to the advice's day, keep it: nothing above a full battery at the day's highest level (`levelAfterChargingPct`), nothing above what its solar charging aims at (`chargeToPct`), and nothing on a day a trip's grid charge starts, as that charges to its own limit (#558).
-- A window that starts before its own day's last solar window is capped the same way. A day that keeps less than the 1-point floor ends a group (#558).
+- A window that starts before its own day's last solar window is capped the same way. A day that keeps less than the 1-point floor ends a group (#558, #561).
 
 ### The grid advice: the charge
 
