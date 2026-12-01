@@ -13,15 +13,17 @@ import java.util.Optional;
  *     that it is below the plan's minimum; not a {@link Percent}, as it goes below 0 when the driving needs more than
  *     the battery holds
  * @param chargedEndLevelPct the battery level that day would end at with the grid charge, finite and not below
- *     {@code endLevelPct}; below 0 when that day's driving is more than a full battery holds
+ *     {@code endLevelPct}; 0 or below when even the charge does not keep that day from running empty
  * @param leavesShort whether the battery still ends that day more than 1 percentage point below the minimum with the
  *     grid charge, as it cannot take what the day needs; the dashboard checks that the charged end level is then below
  *     the plan's minimum
+ * @param drivingExceedsBattery whether that day's driving alone is more than a full battery holds (more than 100% of
+ *     it)
  * @param window the window to charge in, with its day and the charge limit to set; never null, empty when no day up
  *     to {@code day} has room for the charge
  */
 public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, double chargedEndLevelPct,
-        boolean leavesShort, Optional<GridWindow> window) {
+        boolean leavesShort, boolean drivingExceedsBattery, Optional<GridWindow> window) {
 
     /**
      * Checks the energy, the end levels and the window's day.
@@ -58,8 +60,9 @@ public record GridAdviceView(DayName day, double energyKwh, double endLevelPct, 
     }
 
     /**
-     * Whether the battery would run empty that day even with the grid charge, as that day's driving is more than a full
-     * battery holds.
+     * Whether the battery would run empty that day even with the grid charge, whatever the reason: that day's driving
+     * may be more than a full battery holds ({@code drivingExceedsBattery}), or the charge falls short for another
+     * reason, such as the room before it.
      *
      * @return true when the charged end level is 0 or less
      */

@@ -236,8 +236,13 @@ public enum TextKey {
      * with it in %, {2} the minimum in %.
      */
     ADVICE_STILL_ENDS_LOW,
-    /** What the grid charge cannot fix, when even a full battery runs empty: {0} the day in a sentence. */
+    /**
+     * What the grid charge cannot fix, when the day's driving is more than a full battery holds: {0} the day in a
+     * sentence.
+     */
     ADVICE_STILL_RUNS_EMPTY,
+    /** What the grid charge cannot fix, when the battery still runs empty for another reason: {0} the day in a sentence. */
+    ADVICE_STILL_RUNS_EMPTY_NO_REASON,
     /** The dashboard and tray before the first plan. */
     LOADING,
     /** The dashboard's headline without a forecast. */

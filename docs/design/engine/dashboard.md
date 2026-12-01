@@ -54,7 +54,8 @@ Decisions about what the engine's dashboard model, `engine.dashboard`, gives bot
 
 ### The grid advice
 
-- When the advice leaves the day short, both apps add a sentence between the why and what to set: the day still ends below the minimum with the charge ("Even with it, the battery ends today at 28%, below the minimum of 30%."), or, when that end level is 0 or less, runs empty, as that day's driving is more than a full battery holds (#553).
+- When the advice leaves the day short, both apps add a sentence between the why and what to set: when the end level with the charge is above 0, the day still ends below the minimum ("Even with it, the battery ends today at 28%, below the minimum of 30%."); when it is 0 or less, the day runs empty (#553).
+- The runs-empty sentence names a reason only when the advice day's driving is more than a full battery (`GridAdviceView.drivingExceedsBattery`, from `DayPlan.drivingPct` above 100, so exactly 100 fits): "Even with it, the battery runs empty today: that day's driving is more than a full battery holds." Otherwise the charge is short for another reason, such as the room or the free time before it, and the sentence has none: "Even with it, the battery runs empty today." (#565).
 - The grid charge's announcement carries `fillsBattery`, from `leavesShort()`, set whenever the charge is more than the 1-point floor less than the deficit, whether the room or the free time caps it; its notification then says "as much as can be charged for that day" instead of the minimum it cannot keep (#553).
 - The tray's tooltip reads the same advice as the day card (#553).
 - The advice has no minimum of its own: the words read the plan's (`DashboardView.levels().minimumPct()`), not one made again from the end level and the deficit (#402).

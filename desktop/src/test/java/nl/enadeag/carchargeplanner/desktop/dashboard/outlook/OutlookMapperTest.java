@@ -259,7 +259,14 @@ class OutlookMapperTest {
     }
 
     private static String detail(OutlookMapper mapper, GridAdvice advice) {
-        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY)), new Percent(50), false,
+        return detail(mapper, advice, 12);
+    }
+
+    /** The advice's day drives {@code drivingPct} of the battery. */
+    private static String detail(OutlookMapper mapper, GridAdvice advice, double drivingPct) {
+        var driving = DayPlans.of(TODAY, new Percent(50), List.of(), new Percent(74), new Percent(80), new Percent(62),
+                drivingPct, List.of());
+        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(driving), new Percent(50), false,
                 Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30), new Percent(80));
         return ((DashboardModel.Plan) mapper.map(planned)).days().getFirst().gridAdvice().orElseThrow().detail();
     }
@@ -283,11 +290,25 @@ class OutlookMapperTest {
         var window = new Window(at(TODAY, 7, 0), at(TODAY, 23, 10), 15, 3.5, 0, 55.6);
         var advice = new GridAdvice(TODAY, -58, 88, 55.6, -8, Optional.of(window), Optional.of(new Percent(100)));
 
-        assertThat(detail(MAPPER, advice)).isEqualTo("Without it the battery runs empty today; the minimum is 30%. "
+        assertThat(detail(MAPPER, advice, 158)).isEqualTo("Without it the battery runs empty today; the minimum is 30%. "
                 + "Even with it, the battery runs empty today: that day's driving is more than a full battery holds. "
                 + "Set 15 A (3.5 kW), and a charge limit of 100% in the car or the charger.");
-        assertThat(detail(DUTCH, advice)).isEqualTo("Anders raakt de accu vandaag leeg; het minimum is 30%. "
+        assertThat(detail(DUTCH, advice, 158)).isEqualTo("Anders raakt de accu vandaag leeg; het minimum is 30%. "
                 + "Ook dan raakt de accu vandaag leeg: het rijden van die dag is meer dan een volle accu aankan. "
+                + "Stel 15 A in (3,5 kW), en een laadlimiet van 100% in de auto of de laadpaal.");
+    }
+
+    @Test
+    void gridAdviceThatLeavesTheDayEmptyWhileTheDrivingFitsTheBatteryNamesNoReason() {
+        // 15 kWh and 50 km a day: about 57 % of the battery, and the charge is short for another reason
+        var window = new Window(at(TODAY, 7, 0), at(TODAY, 8, 0), 15, 3.5, 0, 3.39);
+        var advice = new GridAdvice(TODAY, -62.3, 92.3, 3.39, -39.7, Optional.of(window), Optional.of(new Percent(100)));
+
+        assertThat(detail(MAPPER, advice, 57)).isEqualTo("Without it the battery runs empty today; the minimum is "
+                + "30%. Even with it, the battery runs empty today. "
+                + "Set 15 A (3.5 kW), and a charge limit of 100% in the car or the charger.");
+        assertThat(detail(DUTCH, advice, 57)).isEqualTo("Anders raakt de accu vandaag leeg; het minimum is 30%. "
+                + "Ook dan raakt de accu vandaag leeg. "
                 + "Stel 15 A in (3,5 kW), en een laadlimiet van 100% in de auto of de laadpaal.");
     }
 

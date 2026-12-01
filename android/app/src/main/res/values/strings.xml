@@ -289,9 +289,11 @@
        sentence (today, tomorrow, Sunday); %2$s the battery level it ends at with the grid charge; %3$s the minimum
        charge level; both written already -->
   <string name="advice_still_ends_low">Even with it, the battery ends %1$s at %2$s%%, below the minimum of %3$s%%.</string>
-  <!-- after advice_runs_empty when even a full battery runs empty: %1$s the day as in a sentence (today, tomorrow,
-       Sunday) -->
+  <!-- after advice_runs_empty when that day's driving is more than a full battery holds: %1$s the day as in a sentence
+       (today, tomorrow, Sunday) -->
   <string name="advice_still_runs_empty">Even with it, the battery runs empty %1$s: that day\'s driving is more than a full battery holds.</string>
+  <!-- after advice_runs_empty when the battery still runs empty for another reason: %1$s the day as in a sentence -->
+  <string name="advice_still_runs_empty_no_reason">Even with it, the battery runs empty %1$s.</string>
 
   <!-- the advice for a trip, on the tab of its departure day and on today's when it asks the owner to act: its
        heading, drawn in the colours of where the charge comes from -->

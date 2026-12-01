@@ -227,7 +227,8 @@ internal class DashboardWords(private val resources: Resources, private val loca
             else text(R.string.advice_ends_low, day, whole(advice.endLevelPct()), minimum)
         val still = when {
             !advice.leavesShort() -> null
-            advice.runsEmptyCharged() -> text(R.string.advice_still_runs_empty, day)
+            advice.runsEmptyCharged() && advice.drivingExceedsBattery() -> text(R.string.advice_still_runs_empty, day)
+            advice.runsEmptyCharged() -> text(R.string.advice_still_runs_empty_no_reason, day)
             else -> text(R.string.advice_still_ends_low, day, whole(advice.chargedEndLevelPct()), minimum)
         }
         val window = advice.window().orElse(null)
