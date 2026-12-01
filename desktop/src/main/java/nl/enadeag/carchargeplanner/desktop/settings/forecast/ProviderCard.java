@@ -39,6 +39,7 @@ final class ProviderCard {
     private final Fold fold;
     private final CardView card;
     private boolean loaded;
+    private int asked;
 
     /**
      * Makes the card, with empty settings until {@link #load(Map, Map, boolean)}.
@@ -68,6 +69,7 @@ final class ProviderCard {
                 row.showTag(messages.text(TextKey.PROVIDER_REQUIRED));
                 content.add(row);
             }
+            input.onChange(this::dropResult);
             inputs.put(setting.name(), input);
             rows.put(setting.name(), row);
         }
@@ -109,7 +111,7 @@ final class ProviderCard {
             fold.setOpen(filled);
             loaded = true;
         }
-        result.setText("");
+        dropResult();
     }
 
     /**
@@ -198,13 +200,26 @@ final class ProviderCard {
     private void test(ProviderTester tester) {
         var settings = new LinkedHashMap<>(plain());
         settings.putAll(secret());
+        var mine = ++asked;
         test.setDisable(true);
         result.setText(messages.text(TextKey.PROVIDER_TESTING, info.name()));
-        background.run("testing a forecast provider", () -> tester.test(info.id(), settings), this::showResult,
-                failure -> showResult(new ConnectionResult(false, 0, Background.describe(failure, messages))));
+        background.run("testing a forecast provider", () -> tester.test(info.id(), settings),
+                outcome -> showResult(mine, outcome),
+                failure -> showResult(mine,
+                        new ConnectionResult(false, 0, Background.describe(failure, messages))));
     }
 
-    private void showResult(ConnectionResult outcome) {
+    /** An answer, or one still under way, was for values that are not the ones typed now: it is not shown. */
+    private void dropResult() {
+        asked++;
+        test.setDisable(false);
+        result.setText("");
+    }
+
+    private void showResult(int answered, ConnectionResult outcome) {
+        if (answered != asked) {
+            return;
+        }
         test.setDisable(false);
         result.setText(outcome.worked() ? messages.text(TextKey.PROVIDER_WORKS, outcome.days())
                 : messages.text(TextKey.PROVIDER_FAILED, outcome.message()));

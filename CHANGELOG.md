@@ -5,6 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Fixed
+- The result of a provider's Check connection on the Forecast page goes when you change one of its values, and a check still under way no longer shows its answer for the old values (#513).
 - The battery card of the day a trip leaves says whether the car charges before the trip, after the return or both. A day that starts at 50%, leaves at 50%, is back at 31% and then charges on solar power to 80% read "Battery 50 → 80%, 80% after the trip", as if the car charged before it left; it now reads "Battery 50%, 80% after the return". With a charge before the trip as well it reads, for example, "Battery 50 → 60%, 80% after the return", and the middle figure of "Battery 50 → 80%, 61% after the trip" is now the level the car leaves with. A charge after the return is also a later trip's grid charge that evening, and with two trips on a day the charging between them (#512).
 - A trip's grid charge on a day before the departure names the level the charge must end at as its charge limit, so the driving of the days in between still leaves what the trip needs. A trip on Sunday that needs 93%, with the car away on Saturday, used to say "charge limit of 93%" for Friday evening's charge, and the car left with 84%; it now says 100%, as the day card of Friday shows. The trip advice and the notification name the same figure (#511).
 - A trip advice that leaves the battery short says why, before the kilometres short: the trip needs more than a full battery with your minimum charge level ("This trip cannot be done on one charge: with the minimum of 30% it needs 123%, and a full battery holds 100%."), your daily distance alone takes more than the battery holds above the minimum, the driving between the charge and the departure, or the trip before it uses the charge (#511).
@@ -16,6 +17,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Android
 
+- The result of Check connection on the Forecast page goes when you change a value of that provider or choose another provider for it, and a check still under way no longer shows its answer for the old values (#513).
 - The grid advice card no longer says the day's driving is more than a full battery holds when it is not, as on the desktop: it reads "Ook dan raakt de accu zondag leeg." unless the driving really is more than a full battery (#565).
 - The build no longer checks every downloaded library and plugin against checksums recorded in the repository; it checks only the Gradle it downloads (#577).
 - A settings file with a value the app cannot plan with no longer loads, with the same bounds as the desktop app: the usable battery from 1 to 1000 kWh, the consumption from 1 to 200 kWh per 100 km, the daily distance at most 1000 km, the charging efficiency from 1 to 100%, the minimum and the maximum charge current from 1 to 80 A, and the voltage from 100 to 400 V. Earlier versions saved any value above 0, so a value outside these makes the settings file unusable, and **Set up again** starts over; Settings now refuses such a value under its field (#410).

@@ -78,13 +78,13 @@ internal fun ForecastPage(session: SettingsSession, edits: Edits, problems: Prob
 
     ChoiceRow(stringResource(R.string.forecast_primary), stringResource(R.string.forecast_primary_hint),
         providers.map { it.id() }, primary, { session.providerName(it) },
-        { id -> edits.make { forecast.choosePrimary(id) } })
+        { id -> edits.make { session.choose(SettingsSession.Role.PRIMARY, id) } })
     primary?.let { CheckConnection(session, SettingsSession.Role.PRIMARY, session.primaryCheck, it) }
     val fallbackProblem = shown[ForecastForm.Target.Fallback]
     ChoiceRow(stringResource(R.string.forecast_fallback), stringResource(R.string.forecast_fallback_hint),
         listOf<ProviderId?>(null) + providers.map { it.id() }, fallback,
         { id -> id?.let { session.providerName(it) } ?: stringResource(R.string.forecast_none) },
-        { id -> edits.make { forecast.chooseFallback(id) } }, problem = fallbackProblem,
+        { id -> edits.make { session.choose(SettingsSession.Role.FALLBACK, id) } }, problem = fallbackProblem,
         focus = rememberFieldFocus(problems, 0, fallbackProblem != null))
     fallback?.let { CheckConnection(session, SettingsSession.Role.FALLBACK, session.fallbackCheck, it) }
 
@@ -113,7 +113,7 @@ internal fun ForecastPage(session: SettingsSession, edits: Edits, problems: Prob
         @Composable
         fun setting(place: Int, spec: SettingSpec) {
             val target = ForecastForm.Target.Setting(info.id(), spec.name())
-            ProviderSetting(forecast, info, spec, keys != null, edits,
+            ProviderSetting(session, info, spec, keys != null, edits,
                 rememberFieldFocus(problems, 10 * (index + 1) + place, target in shown), shown[target],
                 last = target == shownSettings.lastOrNull())
         }
@@ -193,12 +193,13 @@ private fun CheckConnection(session: SettingsSession, role: SettingsSession.Role
 
 /** One setting of a provider: an API key masked, any other as text, each named with its provider. */
 @Composable
-private fun ProviderSetting(forecast: ForecastForm, info: ProviderInfo, setting: SettingSpec, keysRead: Boolean,
+private fun ProviderSetting(session: SettingsSession, info: ProviderInfo, setting: SettingSpec, keysRead: Boolean,
     edits: Edits, focus: FocusRequester, problem: FieldProblem?, last: Boolean) {
+    val forecast = session.forms.forecast
     val label = stringResource(R.string.provider_setting_of, settingLabel(setting), info.name())
     val hint = settingHint(info, setting)
     val text = edits.shown { forecast.text(info.id(), setting.name()) }
-    val onEdit = { typed: String -> edits.make { forecast.edit(info.id(), setting.name(), typed) } }
+    val onEdit = { typed: String -> edits.make { session.edit(info.id(), setting.name(), typed) } }
     val imeAction = if (last) ImeAction.Done else ImeAction.Next
     if (setting.secret()) {
         KeyField(label, hint, text, onEdit, problem, keysRead, info.name(), focus, imeAction)

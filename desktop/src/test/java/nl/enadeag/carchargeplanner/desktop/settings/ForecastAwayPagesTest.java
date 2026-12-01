@@ -236,6 +236,20 @@ class ForecastAwayPagesTest {
         assertThat(settings.engine.storedApiKeys().of(OPEN_METEO)).as("nothing saved").isEmpty();
     }
 
+    @Test
+    void editingAProvidersValueDropsTheResultOfItsTest() throws Exception {
+        var view = open();
+        Fx.run(() -> view.show(Category.FORECAST));
+        var works = settings.messages.text(TextKey.PROVIDER_WORKS, 3).substring(0, 5);
+        Fx.run(() -> button(view, TextKey.PROVIDER_TEST).fire());
+        SettingsFixture.waitFor(() -> Scenes.visibleTexts(view).stream().anyMatch(text -> text.startsWith(works)));
+
+        Fx.run(() -> ((TextInputControl) SettingsFixture.field(view, "API key")).setText("another-key"));
+
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view).stream().anyMatch(text -> text.startsWith(works))))
+                .as("the result was for the earlier key").isFalse();
+    }
+
     /** The folds on the Forecast page, in the order of the cards shown. */
     private static List<Fold> folds(SettingsView view) {
         return view.pages().stream().filter(page -> page.category() == Category.FORECAST)

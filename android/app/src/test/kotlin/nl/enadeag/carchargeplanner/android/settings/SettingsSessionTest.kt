@@ -391,6 +391,67 @@ class SettingsSessionTest {
             ForecastSelection(forecastSolar, Optional.of(openMeteo), mapOf()))
     }
 
+    /** A check that worked for a primary of Open-Meteo and a fallback of Forecast.Solar, both shown. */
+    private fun TestScope.bothChecksWorked(): SettingsSession {
+        val session = sessionOver(ForecastSelection(openMeteo, Optional.of(forecastSolar), mapOf()))
+        session.open(SettingsPage.FORECAST)
+        runCurrent()
+        for (role in SettingsSession.Role.entries) {
+            session.checkConnection(role)
+            runCurrent()
+        }
+        access.checks.forEach { it.complete(ConnectionResult(true, 2, "Works")) }
+        runCurrent()
+        assertThat(session.primaryCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+        assertThat(session.fallbackCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+        return session
+    }
+
+    @Test
+    fun editingAProvidersValueDropsTheResultOfTheCheckOfThatProviderOnly() = runTest {
+        val session = bothChecksWorked()
+
+        session.edit(openMeteo, "base_url", "https://localhost:8443")
+
+        assertThat(session.primaryCheck.state.value).isEqualTo(SetUpCheck.State.NotAsked)
+        assertThat(session.fallbackCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+    }
+
+    @Test
+    fun choosingAnotherProviderForARoleDropsThatRolesResultAndChoosingTheSameOneKeepsIt() = runTest {
+        val session = bothChecksWorked()
+
+        session.choose(SettingsSession.Role.PRIMARY, openMeteo)
+        session.choose(SettingsSession.Role.FALLBACK, forecastSolar)
+        assertThat(session.primaryCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+        assertThat(session.fallbackCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+
+        session.choose(SettingsSession.Role.FALLBACK, null)
+
+        assertThat(session.fallbackCheck.state.value).isEqualTo(SetUpCheck.State.NotAsked)
+        assertThat(session.primaryCheck.state.value).isInstanceOf(SetUpCheck.State.Works::class.java)
+
+        session.choose(SettingsSession.Role.PRIMARY, forecastSolar)
+
+        assertThat(session.primaryCheck.state.value).isEqualTo(SetUpCheck.State.NotAsked)
+    }
+
+    @Test
+    fun anEditWhileTheCheckIsAskingDropsItAndItsLateAnswerIsNotShown() = runTest {
+        val session = sessionOver(ForecastSelection(openMeteo, Optional.empty(), mapOf()))
+        session.open(SettingsPage.FORECAST)
+        runCurrent()
+        session.checkConnection(SettingsSession.Role.PRIMARY)
+        runCurrent()
+        assertThat(session.primaryCheck.state.value).isEqualTo(SetUpCheck.State.Asking)
+
+        session.edit(openMeteo, "base_url", "https://localhost:8443")
+        access.checks.single().complete(ConnectionResult(true, 2, "Works"))
+        runCurrent()
+
+        assertThat(session.primaryCheck.state.value).isEqualTo(SetUpCheck.State.NotAsked)
+    }
+
     @Test
     fun checkingTheFallbackWithAKeyInTheWrongFormShowsItAtTheKeyAndAsksNothing() = runTest {
         val session = sessionOver(ForecastSelection(openMeteo, Optional.of(forecastSolar), mapOf()))
