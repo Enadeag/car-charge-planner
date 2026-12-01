@@ -87,12 +87,11 @@ internal fun LicencesScreen(files: LicenceFiles, onClose: () -> Unit) {
 @Composable
 private fun PartRow(title: String, open: Boolean, toggle: () -> Unit) {
     ListItem(
-        headlineContent = { Text(title) },
+        modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = toggle),
         trailingContent = {
             Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
         },
-        modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = toggle),
-    )
+    ) { Text(title) }
 }
 
 /** A text shown under its row, in the body's font, wrapping, read off the main thread once it shows. */

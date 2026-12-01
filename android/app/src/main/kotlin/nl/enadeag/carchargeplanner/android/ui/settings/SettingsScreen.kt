@@ -114,28 +114,25 @@ private fun SettingsList(session: SettingsSession, snackbars: SnackbarHostState,
                 HorizontalDivider()
             }
             ListItem(
-                headlineContent = { Text(stringResource(page.title())) },
-                supportingContent = { Text(summary(page, config, session)) },
-                leadingContent = { Icon(page.icon(), contentDescription = null) },
                 modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button) { session.open(page) },
-            )
+                leadingContent = { Icon(page.icon(), contentDescription = null) },
+                supportingContent = { Text(summary(page, config, session)) },
+            ) { Text(stringResource(page.title())) }
         }
         HorizontalDivider()
         val context = LocalContext.current
         ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_notifications)) },
-            supportingContent = { Text(stringResource(R.string.settings_notifications_summary)) },
-            leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
             modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button) {
                 openNotificationSettings(context)
             },
-        )
+            leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
+            supportingContent = { Text(stringResource(R.string.settings_notifications_summary)) },
+        ) { Text(stringResource(R.string.settings_notifications)) }
         HorizontalDivider()
         ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_licences)) },
-            leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
             modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = openLicences),
-        )
+            leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
+        ) { Text(stringResource(R.string.settings_licences)) }
     }
 }
 
