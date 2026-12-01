@@ -50,7 +50,7 @@ class DashboardWordsTest {
 
     @Test
     fun gridAdviceThatAFullBatteryCannotFixSaysTheDayStillEndsLow() {
-        val advice = GridAdviceView(DayName.Today(today), 55.6, -22.0, 28.0, true, window)
+        val advice = GridAdviceView(DayName.Today(today), 55.6, -22.0, 28.0, true, false, window)
 
         assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("Without it the battery runs empty today; the " +
             "minimum is 30%. Even with it, the battery ends today at 28%, below the minimum of 30%. Set 15 A " +
@@ -62,7 +62,7 @@ class DashboardWordsTest {
 
     @Test
     fun gridAdviceThatAFullBatteryCannotFixSaysTheDayStillRunsEmpty() {
-        val advice = GridAdviceView(DayName.Today(today), 55.6, -58.0, -8.0, true, window)
+        val advice = GridAdviceView(DayName.Today(today), 55.6, -58.0, -8.0, true, true, window)
 
         assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("Without it the battery runs empty today; the " +
             "minimum is 30%. Even with it, the battery runs empty today: that day's driving is more than a full " +
@@ -73,8 +73,21 @@ class DashboardWordsTest {
     }
 
     @Test
+    fun gridAdviceThatLeavesTheDayEmptyWhileTheDrivingFitsTheBatteryNamesNoReason() {
+        // 15 kWh and 50 km a day: the driving is about 57%, the charge is short for another reason
+        val advice = GridAdviceView(DayName.Today(today), 3.39, -62.3, -39.7, true, false, window)
+
+        assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("Without it the battery runs empty today; the " +
+            "minimum is 30%. Even with it, the battery runs empty today. Set 15 A (3.5 kW), and a charge limit of " +
+            "100% in the car or the charger.")
+        assertThat(words("nl").adviceDetail(advice, levels)).isEqualTo("Anders raakt de accu vandaag leeg; het " +
+            "minimum is 30%. Ook dan raakt de accu vandaag leeg. Stel 15 A in (3,5 kW), en een laadlimiet van 100% " +
+            "in de auto of de laadpaal.")
+    }
+
+    @Test
     fun gridAdviceThatBringsTheDayUpToTheMinimumSaysNothingMore() {
-        val advice = GridAdviceView(DayName.Today(today), 55.6, -22.0, 30.0, false, window)
+        val advice = GridAdviceView(DayName.Today(today), 55.6, -22.0, 30.0, false, false, window)
 
         assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("Without it the battery runs empty today; the " +
             "minimum is 30%. Set 15 A (3.5 kW), and a charge limit of 100% in the car or the charger.")

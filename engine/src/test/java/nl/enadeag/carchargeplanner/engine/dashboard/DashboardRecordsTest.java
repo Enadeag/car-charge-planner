@@ -288,7 +288,7 @@ class DashboardRecordsTest {
     private static GridAdviceView gridAdvice(double energyKwh, double endLevelPct, double chargedEndLevelPct,
             boolean leavesShort) {
         return new GridAdviceView(new DayName.Tomorrow(DAY.plusDays(1)), energyKwh, endLevelPct, chargedEndLevelPct,
-                leavesShort, Optional.empty());
+                leavesShort, false, Optional.empty());
     }
 
     @ParameterizedTest
@@ -382,11 +382,11 @@ class DashboardRecordsTest {
         var before = new GridWindow(WINDOW, new DayName.Today(DAY), limit);
         var after = new GridWindow(WINDOW, new DayName.Other(DAY.plusDays(2)), limit);
 
-        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(sameDay)).window())
+        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, false, Optional.of(sameDay)).window())
                 .contains(sameDay);
-        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(before)).window())
+        assertThat(new GridAdviceView(tomorrow, 6, 10, 30, false, false, Optional.of(before)).window())
                 .contains(before);
-        assertThatThrownBy(() -> new GridAdviceView(tomorrow, 6, 10, 30, false, Optional.of(after)))
+        assertThatThrownBy(() -> new GridAdviceView(tomorrow, 6, 10, 30, false, false, Optional.of(after)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

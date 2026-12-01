@@ -16,7 +16,12 @@ final class GridAdviceBuilder {
         var today = parts.today();
         return parts.gridAdvice().map(advice -> new GridAdviceView(DayName.of(advice.day(), today),
                 advice.energyKwh(), advice.endLevelPct(), advice.chargedEndLevelPct(), advice.leavesShort(),
-                window(advice, zone, today)));
+                drivingExceedsBattery(parts, advice), window(advice, zone, today)));
+    }
+
+    /** Whether the advice day's driving is more than a full battery; exactly a full battery still fits. */
+    private static boolean drivingExceedsBattery(PlanParts parts, GridAdvice advice) {
+        return parts.days().stream().anyMatch(day -> day.date().equals(advice.day()) && day.drivingPct() > 100);
     }
 
     /** The window's day is that of its start in the home's zone; the charge limit comes with the window. */

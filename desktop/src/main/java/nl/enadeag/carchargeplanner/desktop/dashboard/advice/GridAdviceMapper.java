@@ -65,7 +65,8 @@ public final class GridAdviceMapper {
         }
         var day = messages.inSentence(advice.day());
         if (advice.runsEmptyCharged()) {
-            return " " + messages.text(TextKey.ADVICE_STILL_RUNS_EMPTY, day);
+            return " " + messages.text(advice.drivingExceedsBattery() ? TextKey.ADVICE_STILL_RUNS_EMPTY
+                    : TextKey.ADVICE_STILL_RUNS_EMPTY_NO_REASON, day);
         }
         return " " + messages.text(TextKey.ADVICE_STILL_ENDS_LOW, day, messages.whole(advice.chargedEndLevelPct()),
                 messages.whole(levels.minimumPct().value()));
