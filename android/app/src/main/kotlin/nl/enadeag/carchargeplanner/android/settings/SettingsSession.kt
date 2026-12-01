@@ -247,6 +247,39 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
     }
 
     /**
+     * Chooses the provider of a role. A result of that role's check goes when the provider is another one, as it was
+     * for the earlier one.
+     *
+     * @param role the primary or the fallback
+     * @param provider the provider chosen; null for no fallback
+     */
+    fun choose(role: Role, provider: ProviderId?) {
+        val forecast = forms.forecast
+        val before = if (role == Role.PRIMARY) forecast.primary() else forecast.fallback()
+        if (role == Role.PRIMARY) forecast.choosePrimary(provider!!) else forecast.chooseFallback(provider)
+        if (provider != before) {
+            checkOf(role).cancel()
+        }
+    }
+
+    /**
+     * Puts what the owner typed in a setting of a provider. The result of the check of each role that asks this
+     * provider goes, as it was for the earlier value, and an answer still under way with it.
+     *
+     * @param provider the provider
+     * @param name the setting's name
+     * @param text what the field holds now
+     */
+    fun edit(provider: ProviderId, name: String, text: String) {
+        val forecast = forms.forecast
+        forecast.edit(provider, name, text)
+        Role.entries.filter { role -> (if (role == Role.PRIMARY) forecast.primary() else forecast.fallback()) == provider }
+            .forEach { checkOf(it).cancel() }
+    }
+
+    private fun checkOf(role: Role) = if (role == Role.PRIMARY) primaryCheck else fallbackCheck
+
+    /**
      * Asks a provider for one forecast with the Forecast page's values as typed, keys included; nothing is saved. A
      * value Save would refuse or a required one that is missing shows its problem at its field instead, the provider is
      * not asked, and an earlier result of this check goes.
@@ -256,7 +289,7 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
     fun checkConnection(role: Role) {
         val forecast = forms.forecast
         val provider = (if (role == Role.PRIMARY) forecast.primary() else forecast.fallback()) ?: return
-        val check = if (role == Role.PRIMARY) primaryCheck else fallbackCheck
+        val check = checkOf(role)
         if (!forecast.checkSettingsOf(provider)) {
             // an earlier result was for other values, and an answer still under way would be too
             check.cancel()
