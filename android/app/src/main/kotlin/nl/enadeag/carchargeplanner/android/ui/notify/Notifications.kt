@@ -186,7 +186,7 @@ internal fun allowed(context: Context, sdk: Int = Build.VERSION.SDK_INT): Boolea
 
 /**
  * Opens Android's settings of the app's notifications, where the owner allows them and chooses per channel; the app's
- * own page of Android's settings where a phone has none.
+ * own page of Android's settings where a phone has none; nothing when that fails too.
  *
  * @param context a context that can start an activity, such as the screen's
  */
@@ -215,18 +215,26 @@ internal fun exemptFromBatteryOptimisation(context: Context): Boolean =
     context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
 /**
- * Starts [wanted], or the app's own page of Android's settings when no activity handles it; nothing when that fails
+ * Starts [wanted], or the app's own page of Android's settings when the phone cannot start it; nothing when that fails
  * too.
  */
 private fun openSettings(context: Context, wanted: Intent) {
-    try {
-        context.startActivity(wanted)
-    } catch (missing: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null)))
-        } catch (alsoMissing: ActivityNotFoundException) {
-            // a phone without even that page: the row does nothing
-        }
+    if (!started(context, wanted)) {
+        started(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null)))
     }
 }
+
+/**
+ * Whether [intent] started: false when no activity handles it, or when a phone maker's settings activity refuses to be
+ * started by an app with a [SecurityException].
+ */
+private fun started(context: Context, intent: Intent): Boolean =
+    try {
+        context.startActivity(intent)
+        true
+    } catch (missing: ActivityNotFoundException) {
+        false
+    } catch (refused: SecurityException) {
+        false
+    }

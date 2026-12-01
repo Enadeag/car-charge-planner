@@ -361,6 +361,20 @@ class NotificationsTest {
     }
 
     @Test
+    fun aPhoneWhoseListRefusesTheAppGetsTheAppsOwnPage() {
+        openBatteryOptimisationSettings(object : ContextWrapper(app) {
+            override fun startActivity(intent: Intent) {
+                if (intent.action == Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) {
+                    throw SecurityException("not exported")
+                }
+                app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        })
+
+        assertThat(shadowOf(app).nextStartedActivity.action).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+    }
+
+    @Test
     fun aPhoneWithNeitherPageDoesNothing() {
         openBatteryOptimisationSettings(withoutActivities { false })
 

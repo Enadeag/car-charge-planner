@@ -651,7 +651,7 @@
   <string name="planning_hours_intro">A grid charge starts within these hours, and may run on after them.</string>
   <string name="planning_hours_from">Start charging from</string>
   <string name="planning_hours_until">Start charging no later than</string>
-  <!-- Settings' row before the licences', which opens Android's settings of the app's notifications -->
+  <!-- Settings' row after the pages, which opens Android's settings of the app's notifications -->
   <string name="settings_notifications">Notifications</string>
   <string name="settings_notifications_summary">Opens Android\'s settings for this app</string>
   <string name="settings_battery">Battery optimisation</string>

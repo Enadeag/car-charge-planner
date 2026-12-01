@@ -31,6 +31,7 @@ class MergedManifestTest {
     fun theAppAsksForTheNetworkTheNotificationsThePhonesStartAndWhatWorkManagerNeeds() {
         val ownReceivers = manifest.getAttribute("package") + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
+        // never REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: a Google Play policy risk; Settings opens Android's list instead (#358)
         assertThat(elements("uses-permission").map { it.android("name") }).containsExactlyInAnyOrder(
             "android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.WAKE_LOCK",
