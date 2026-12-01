@@ -1,5 +1,8 @@
 package nl.enadeag.carchargeplanner.android.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
@@ -12,9 +15,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -50,6 +56,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
@@ -57,7 +64,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
@@ -947,21 +956,139 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun anApiKeyIsMaskedFilledWithTheStoredKeyAndShowShowsIt() {
+    fun anApiKeyIsHiddenFilledWithTheStoredKeyAndShowShowsItAndHideHidesItAgain() {
         access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
         show()
         open(SettingsPage.FORECAST)
-        val key = field(text(R.string.provider_setting_of, text(R.string.provider_api_key), "Open-Meteo"))
-        key.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        assertThat(drawn(key)).isNotEqualTo("STORED1").hasSize("STORED1".length)
+        // a password field in both modes, so the keyboard neither suggests nor learns the key
+        apiKey.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, true))
+        assertThat(drawn(apiKey)).isEqualTo("•".repeat("STORED1".length))
 
-        compose.onNodeWithContentDescription(text(R.string.key_show_of, "Open-Meteo")).performScrollTo()
-            .performClick()
+        keyToggle(R.string.key_show_of).performClick()
 
-        assertThat(drawn(key)).isEqualTo("STORED1")
-        // it stays a password field, so the keyboard neither suggests nor learns it
-        key.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        compose.onNodeWithContentDescription(text(R.string.key_hide_of, "Open-Meteo")).assertExists()
+        assertThat(drawn(apiKey)).isEqualTo("STORED1")
+        apiKey.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, false))
+
+        keyToggle(R.string.key_hide_of).performClick()
+
+        assertThat(drawn(apiKey)).isEqualTo("•".repeat("STORED1".length))
+        apiKey.assert(SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, true))
+        keyToggle(R.string.key_show_of).assertExists()
+    }
+
+    @Test
+    fun whileHiddenTheLastCharacterTypedShowsForAMomentAndWhileShownEveryCharacterDoes() {
+        val session = show()
+        open(SettingsPage.FORECAST)
+        pressProviderFold()
+        compose.mainClock.autoAdvance = false
+
+        apiKey.performTextInput("K")
+        apiKey.performTextInput("1")
+        compose.mainClock.advanceTimeByFrame()
+        assertThat(drawn(apiKey)).isEqualTo("•1")
+        compose.mainClock.advanceTimeBy(2_000)
+        assertThat(drawn(apiKey)).isEqualTo("••")
+
+        compose.mainClock.autoAdvance = true
+        keyToggle(R.string.key_show_of).performClick()
+        apiKey.performTextInput("2")
+        compose.waitForIdle()
+        assertThat(drawn(apiKey)).isEqualTo("K12")
+        assertThat(session.forms.forecast.text(openMeteo, "api_key")).isEqualTo("K12")
+    }
+
+    @Test
+    fun aKeyCanNeverBeCopiedOrCutAlsoWhileShownButCanBePasted() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        show()
+        open(SettingsPage.FORECAST)
+        apiKey.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        apiKey.performSemanticsAction(SemanticsActions.SetSelection) { it(0, "STORED1".length, false) }
+        apiKey.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 7)))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CopyText))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CutText))
+
+        keyToggle(R.string.key_show_of).performClick()
+        apiKey.performSemanticsAction(SemanticsActions.RequestFocus)
+        apiKey.performSemanticsAction(SemanticsActions.SetSelection) { it(0, "STORED1".length, false) }
+        apiKey.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, 7)))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CopyText))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.CutText))
+
+        compose.activity.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("key", "PASTED9"))
+        apiKey.performSemanticsAction(SemanticsActions.PasteText)
+        compose.waitForIdle()
+
+        assertThat(drawn(apiKey)).isEqualTo("PASTED9")
+        click(R.string.action_save)
+        compose.waitForIdle()
+        assertThat(access.keys.of(openMeteo)).containsEntry("api_key", "PASTED9")
+    }
+
+    @Test
+    fun keysReadAfterTheFieldShowsFillItWithoutCountingAsAnEdit() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        val keys = CompletableDeferred<Unit>()
+        access.keysGate = keys
+        show()
+        open(SettingsPage.FORECAST)
+        pressProviderFold()
+        // a field that is off takes no text, so it is found by its label alone
+        val off = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
+            and hasText(text(R.string.provider_setting_of, text(R.string.provider_api_key), "Open-Meteo")))
+        off.assertIsNotEnabled()
+        assertThat(drawn(off)).isEmpty()
+        click(R.string.forecast_check, "Open-Meteo")
+        compose.waitForIdle()
+        access.checks.single().complete(ConnectionResult(true, 7, "Received a forecast for 7 days."))
+        compose.waitForIdle()
+        val works = compose.activity.resources.getQuantityString(R.plurals.check_works, 7, "Open-Meteo", 7)
+        compose.onNodeWithText(works).assertExists()
+
+        keys.complete(Unit)
+        compose.waitForIdle()
+
+        apiKey.assertIsEnabled()
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("STORED1")
+        // an edit would have dropped the result of the check, which was for the values before it
+        compose.onNodeWithText(works).assertExists()
+        baseUrl.performTextInput("https://example.org")
+        click(R.string.action_save)
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.settings_saved)).assertExists()
+        assertThat(access.written).doesNotContain("keys")
+    }
+
+    @Test
+    fun theApiKeyAndItsShowButtonFitWholeAtTwiceTheFontSize() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        show(fontScaleTwo = true)
+        open(SettingsPage.FORECAST)
+
+        val toggle = keyToggle(R.string.key_show_of).fetchSemanticsNode()
+        val field = apiKey.fetchSemanticsNode()
+
+        val fieldBounds = Rect(field.positionInRoot, field.size.toSize())
+        val toggleBounds = Rect(toggle.positionInRoot, toggle.size.toSize())
+        assertThat(fieldBounds.left).isGreaterThanOrEqualTo(0f)
+        assertThat(fieldBounds.right).isLessThanOrEqualTo(compose.onRoot().fetchSemanticsNode().size.width.toFloat())
+        assertThat(fieldBounds.intersect(toggleBounds)).isEqualTo(toggleBounds)
+        val layouts = mutableListOf<TextLayoutResult>()
+        toggle.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        // what the text needs against what it got, as the action lays it out anew on the widest constraints
+        val shown = layouts.single()
+        assertThat(shown.multiParagraph.maxIntrinsicWidth).`as`("the width of Show")
+            .isLessThanOrEqualTo(shown.size.width.toFloat())
+        assertThat(shown.didOverflowHeight).`as`("whether Show is cut at the bottom").isFalse()
+        // the key keeps room of its own beside the button
+        val key = mutableListOf<TextLayoutResult>()
+        field.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(key)
+        assertThat(toggleBounds.left - fieldBounds.left).isGreaterThan(key.single().size.height.toFloat())
     }
 
     @Test
@@ -1442,20 +1569,85 @@ class SettingsScreenTest {
             }
         }
         open(SettingsPage.FORECAST)
-        val show = text(R.string.key_show_of, "Open-Meteo")
-        compose.onNodeWithContentDescription(show).performScrollTo().performClick()
+        keyToggle(R.string.key_show_of).performClick()
         assertThat(drawn(apiKey)).isEqualTo("STORED1")
 
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         assertThat(drawn(apiKey)).isNotEqualTo("STORED1").hasSize("STORED1".length)
-        compose.onNodeWithContentDescription(show).performScrollTo().performClick()
+        keyToggle(R.string.key_show_of).performClick()
         assertThat(drawn(apiKey)).isEqualTo("STORED1")
 
         session = session(handle.afterTheSystemEndedTheApp())
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         assertThat(drawn(apiKey)).isNotEqualTo("STORED1").hasSize("STORED1".length)
+    }
+
+    @Test
+    fun aKeyTypedOverTheStoredOneStaysAfterTurningThePhoneButNotAfterTheSystemEndedTheApp() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        val restoration = StateRestorationTester(compose)
+        var session by mutableStateOf(session())
+        restoration.setContent {
+            AppTheme {
+                val page by session.page.collectAsState()
+                SettingsScreen(session, page, OffWifiOnly)
+            }
+        }
+        open(SettingsPage.FORECAST)
+        apiKey.performScrollTo().performTextReplacement("TYPED9")
+        compose.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("TYPED9")
+
+        session = session(handle.afterTheSystemEndedTheApp())
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("STORED1")
+        click(R.string.action_save)
+        compose.waitForIdle()
+        assertThat(access.written).doesNotContain("keys")
+    }
+
+    @Test
+    fun neitherAStoredNorATypedKeyReachesTheScreensSavedState() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        val session = session()
+        val saved = SaveableStateRegistry(null) { true }
+        compose.setContent {
+            CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
+                AppTheme {
+                    val page by session.page.collectAsState()
+                    SettingsScreen(session, page, OffWifiOnly)
+                }
+            }
+        }
+        open(SettingsPage.FORECAST)
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(everything(saved.performSave())).doesNotContain("STORED1")
+
+        apiKey.performTextReplacement("TYPED9")
+        compose.waitForIdle()
+
+        assertThat(drawn(apiKey)).isEqualTo("TYPED9")
+        assertThat(everything(saved.performSave())).doesNotContain("TYPED9")
+    }
+
+    /** Saved state written out whole, into the maps, lists and bundles it holds. */
+    @Suppress("DEPRECATION")
+    private fun everything(value: Any?): String = when (value) {
+        is Map<*, *> -> value.entries.joinToString(prefix = "{", postfix = "}") {
+            everything(it.key) + "=" + everything(it.value)
+        }
+        is Iterable<*> -> value.joinToString(prefix = "[", postfix = "]") { everything(it) }
+        is Array<*> -> value.joinToString(prefix = "[", postfix = "]") { everything(it) }
+        is Bundle -> value.keySet().joinToString(prefix = "{", postfix = "}") { it + "=" + everything(value.get(it)) }
+        else -> value.toString()
     }
 
     /**
@@ -1580,6 +1772,15 @@ class SettingsScreenTest {
         compose.waitForIdle()
 
         timeButton(text(R.string.away_until, 4)).assertIsFocused().assertIsDisplayed()
+    }
+
+    /**
+     * Open-Meteo's Show or Hide, its field scrolled into view first: the button is inside the field, whose text
+     * scrolls sideways, and a scroll to the button would move only that text.
+     */
+    private fun keyToggle(id: Int): SemanticsNodeInteraction {
+        apiKey.performScrollTo()
+        return compose.onNodeWithContentDescription(text(id, "Open-Meteo"))
     }
 
     /** The text a field draws, after its mask. */
