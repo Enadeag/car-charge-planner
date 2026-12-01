@@ -441,6 +441,9 @@
   <string name="planning_hours_until">Laden starten uiterlijk om</string>
   <string name="settings_notifications">Meldingen</string>
   <string name="settings_notifications_summary">Opent de instellingen van Android voor deze app</string>
+  <string name="settings_battery">Batterijoptimalisatie</string>
+  <string name="settings_battery_not_exempt">Android kan de meldingen van de app stoppen. Tik om de app uit te zonderen.</string>
+  <string name="settings_battery_exempt">De app is uitgezonderd: Android stopt de meldingen niet.</string>
   <string name="settings_licences">Opensourcelicenties</string>
   <string name="licences_source">Broncode: %1$s</string>
   <string name="licences_reading">De licenties worden gelezen…</string>

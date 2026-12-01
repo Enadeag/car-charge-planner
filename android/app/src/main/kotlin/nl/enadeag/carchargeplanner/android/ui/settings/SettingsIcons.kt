@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Six of Material's Filled icons, which material-icons-core lacks, from
+ * Seven of Material's Filled icons, which material-icons-core lacks, from
  * androidx.compose.material:material-icons-extended-android 1.7.8 (the Compose BOM's); the licence's text is also in
- * android/legal/apache-2.0.txt. Changed: the six files are merged into one object in this package, each icon built on
+ * android/legal/apache-2.0.txt. Changed: the seven files are merged into one object in this package, each icon built on
  * first use; the icons' names (`Filled.X`) and path data are unchanged, and each is reached as `SettingsIcons.X`.
  * None of them is mirrored right to left in Material.
  */
@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * Material's Filled icons that Settings' list shows and `material-icons-core` lacks, each built when first drawn;
- * copied because `material-icons-extended-android` holds thousands of icons, too large a dependency for six.
+ * copied because `material-icons-extended-android` holds thousands of icons, too large a dependency for seven.
  */
 internal object SettingsIcons {
 
@@ -297,6 +297,28 @@ internal object SettingsIcons {
                 lineToRelative(5.25f, 3.15f)
                 lineToRelative(0.75f, -1.23f)
                 lineToRelative(-4.5f, -2.67f)
+                close()
+            }
+        }
+    }
+
+    /** Material's `Filled.BatteryFull`: a battery, for the phone's battery optimisation. */
+    val BatteryFull: ImageVector by lazy {
+        materialIcon(name = "Filled.BatteryFull") {
+            materialPath {
+                moveTo(15.67f, 4.0f)
+                horizontalLineTo(14.0f)
+                verticalLineTo(2.0f)
+                horizontalLineToRelative(-4.0f)
+                verticalLineToRelative(2.0f)
+                horizontalLineTo(8.33f)
+                curveTo(7.6f, 4.0f, 7.0f, 4.6f, 7.0f, 5.33f)
+                verticalLineToRelative(15.33f)
+                curveTo(7.0f, 21.4f, 7.6f, 22.0f, 8.33f, 22.0f)
+                horizontalLineToRelative(7.33f)
+                curveToRelative(0.74f, 0.0f, 1.34f, -0.6f, 1.34f, -1.33f)
+                verticalLineTo(5.33f)
+                curveTo(17.0f, 4.6f, 16.4f, 4.0f, 15.67f, 4.0f)
                 close()
             }
         }

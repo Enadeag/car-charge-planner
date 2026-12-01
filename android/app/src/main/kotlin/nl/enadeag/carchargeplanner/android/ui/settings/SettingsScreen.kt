@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import nl.enadeag.carchargeplanner.android.R
@@ -55,6 +57,8 @@ import nl.enadeag.carchargeplanner.android.ui.components.DiscardChangesDialog
 import nl.enadeag.carchargeplanner.android.ui.components.EnglishDetails
 import nl.enadeag.carchargeplanner.android.ui.components.ProblemFocus
 import nl.enadeag.carchargeplanner.android.ui.components.SaveButton
+import nl.enadeag.carchargeplanner.android.ui.notify.exemptFromBatteryOptimisation
+import nl.enadeag.carchargeplanner.android.ui.notify.openBatteryOptimisationSettings
 import nl.enadeag.carchargeplanner.android.ui.notify.openNotificationSettings
 import nl.enadeag.carchargeplanner.android.ui.setup.Edits
 
@@ -101,8 +105,9 @@ internal fun SettingsScreen(session: SettingsSession, page: SettingsPage?, wifiO
 
 /**
  * The pages, each a row with its icon, its name and its current values, which wrap rather than being cut, the whole row
- * a button; then the row of the notifications, which opens Android's settings of them, and the open source licences'
- * row; a divider between two rows. The icon is decoration: the name says what the row is.
+ * a button; then the row of the notifications, which opens Android's settings of them, the row of the battery
+ * optimisation, which says whether Android leaves the app out of it and opens Android's list, and the open source
+ * licences' row; a divider between two rows. The icon is decoration: the name says what the row is.
  */
 @Composable
 private fun SettingsList(session: SettingsSession, snackbars: SnackbarHostState, openLicences: () -> Unit) {
@@ -128,6 +133,20 @@ private fun SettingsList(session: SettingsSession, snackbars: SnackbarHostState,
             leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
             supportingContent = { Text(stringResource(R.string.settings_notifications_summary)) },
         ) { Text(stringResource(R.string.settings_notifications)) }
+        HorizontalDivider()
+        // read again on every resume, so it is right after the owner comes back from Android's list
+        var exempt by remember { mutableStateOf(exemptFromBatteryOptimisation(context)) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exempt = exemptFromBatteryOptimisation(context) }
+        ListItem(
+            modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button) {
+                openBatteryOptimisationSettings(context)
+            },
+            leadingContent = { Icon(SettingsIcons.BatteryFull, contentDescription = null) },
+            supportingContent = {
+                Text(stringResource(if (exempt) R.string.settings_battery_exempt
+                    else R.string.settings_battery_not_exempt))
+            },
+        ) { Text(stringResource(R.string.settings_battery)) }
         HorizontalDivider()
         ListItem(
             modifier = Modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = openLicences),

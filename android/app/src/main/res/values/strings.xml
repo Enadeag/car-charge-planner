@@ -654,6 +654,9 @@
   <!-- Settings' row before the licences', which opens Android's settings of the app's notifications -->
   <string name="settings_notifications">Notifications</string>
   <string name="settings_notifications_summary">Opens Android\'s settings for this app</string>
+  <string name="settings_battery">Battery optimisation</string>
+  <string name="settings_battery_not_exempt">Android may stop the app\'s notices. Tap to exempt the app.</string>
+  <string name="settings_battery_exempt">The app is exempt: Android does not stop its notices.</string>
   <!-- Settings' last row and the read-only screen it opens: the licence texts of the app and its libraries (#331). The
        texts themselves and their titles stay English. -->
   <string name="settings_licences">Open source licences</string>

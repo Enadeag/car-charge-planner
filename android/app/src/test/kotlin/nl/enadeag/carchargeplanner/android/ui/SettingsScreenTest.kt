@@ -3,6 +3,7 @@ package nl.enadeag.carchargeplanner.android.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
@@ -2091,7 +2093,7 @@ class SettingsScreenTest {
         show()
 
         (SettingsPage.entries.map { it to row(it) } + ("notifications" to notificationsRow()) +
-            ("licences" to licencesRow())).forEach { (page, row) ->
+            ("battery" to batteryRow()) + ("licences" to licencesRow())).forEach { (page, row) ->
             assertThat(row.size.height / row.layoutInfo.density.density).`as`("the height of %s's row", page)
                 .isGreaterThanOrEqualTo(56f)
         }
@@ -2114,6 +2116,68 @@ class SettingsScreenTest {
         val last = row(SettingsPage.entries.last()).positionInRoot.y
         assertThat(notificationsRow().positionInRoot.y).isGreaterThan(last)
             .isLessThan(licencesRow().positionInRoot.y)
+    }
+
+    /** The battery optimisation's row, after the notifications', scrolled to. */
+    private fun batteryRow() = compose.onNode(hasClickAction() and hasText(text(R.string.settings_battery)))
+        .performScrollTo().fetchSemanticsNode()
+
+    private fun batteryLine() = batteryRow().config[SemanticsProperties.Text].map { it.text }
+
+    private fun exempt(now: Boolean) = shadowOf(compose.activity.getSystemService(PowerManager::class.java))
+        .setIgnoringBatteryOptimizations(compose.activity.packageName, now)
+
+    @Test
+    fun theBatteryRowSitsBetweenTheNotificationsAndTheLicencesAndAlwaysShows() {
+        exempt(true)
+        show()
+
+        val row = batteryRow()
+        assertThat(row.config.getOrNull(SemanticsProperties.Role)).isEqualTo(Role.Button)
+        assertThat(row.size.height / row.layoutInfo.density.density).isGreaterThanOrEqualTo(56f)
+        assertThat(batteryRow().positionInRoot.y).isGreaterThan(notificationsRow().positionInRoot.y)
+            .isLessThan(licencesRow().positionInRoot.y)
+    }
+
+    @Test
+    fun theBatteryRowSaysWhetherTheAppIsExemptAndReadsItAgainOnResume() {
+        exempt(false)
+        show()
+        assertThat(batteryLine()).containsExactly("Battery optimisation",
+            "Android may stop the app's notices. Tap to exempt the app.")
+
+        exempt(true)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        assertThat(batteryLine()).containsExactly("Battery optimisation",
+            "The app is exempt: Android does not stop its notices.")
+    }
+
+    @Test
+    @Config(qualifiers = "nl")
+    fun theBatteryRowIsInDutch() {
+        exempt(false)
+        show()
+
+        assertThat(batteryLine()).containsExactly("Batterijoptimalisatie",
+            "Android kan de meldingen van de app stoppen. Tik om de app uit te zonderen.")
+        exempt(true)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertThat(batteryLine()).last().isEqualTo("De app is uitgezonderd: Android stopt de meldingen niet.")
+    }
+
+    @Test
+    fun theBatteryRowOpensAndroidsListOfTheAppsBatteryOptimisation() {
+        show()
+
+        click(R.string.settings_battery)
+
+        assertThat(shadowOf(compose.activity).nextStartedActivity.action)
+            .isEqualTo(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
     }
 
     @Test
@@ -2274,7 +2338,7 @@ class SettingsScreenTest {
     fun theGapBetweenTwoRowsIsOneDividerThick() {
         show()
 
-        val rows = SettingsPage.entries.map { row(it) } + notificationsRow() + licencesRow()
+        val rows = SettingsPage.entries.map { row(it) } + notificationsRow() + batteryRow() + licencesRow()
         val divider = DividerDefaults.Thickness.value * rows.first().layoutInfo.density.density
         val gaps = rows.zipWithNext { above, below ->
             below.positionInRoot.y - (above.positionInRoot.y + above.size.height)
