@@ -211,7 +211,7 @@ A forecast provider answered that it does not accept the API key it was sent. It
 _Avoid_: Invalid key, wrong key (the app cannot tell why the provider refused it), unauthorised
 
 **Secret setting**:
-A provider's setting whose value is kept like an API key, in the keychain and never in the settings files, and is hidden while it is typed.
+A provider's setting whose value is kept like an API key, in the keychain and never in the settings files, and is hidden on screen unless the owner chooses to show it, apart from the last character typed for a moment when the phone is set to show passwords.
 _Avoid_: Secret (on its own), password field
 
 **Keychain**:

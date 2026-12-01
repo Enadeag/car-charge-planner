@@ -17,6 +17,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Android
 
+- The API key on the Forecast page shows the last character you type for a moment when your phone is set to show passwords, and can no longer be copied or cut, also while shown; pasting a key works as before (#582).
 - The result of Check connection on the Forecast page goes when you change a value of that provider or choose another provider for it, and a check still under way no longer shows its answer for the old values (#513).
 - The grid advice card no longer says the day's driving is more than a full battery holds when it is not, as on the desktop: it reads "Ook dan raakt de accu zondag leeg." unless the driving really is more than a full battery (#565).
 - The build no longer checks every downloaded library and plugin against checksums recorded in the repository; it checks only the Gradle it downloads (#577).

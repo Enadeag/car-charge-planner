@@ -106,7 +106,7 @@ internal fun SemanticsNodeInteractionsProvider.assertEveryControlIsNamedAndLarge
  * nothing and pass the rest.
  */
 internal fun SemanticsNodeInteractionsProvider.assertScrolls() {
-    val page = onNode(hasScrollAction() and hasAnyDescendant(hasClickAction()))
+    val page = onNode(SCROLLS_UP_AND_DOWN and hasAnyDescendant(hasClickAction()))
     val controls = onAllNodes(hasClickAction() and ON_A_SCROLLING_PAGE)
     val nodes = controls.fetchSemanticsNodes()
     assertThat(nodes).isNotEmpty()
