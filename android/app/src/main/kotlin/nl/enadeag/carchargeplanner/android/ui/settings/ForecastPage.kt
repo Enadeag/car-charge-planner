@@ -32,6 +32,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -202,11 +203,12 @@ private fun ProviderSetting(session: SettingsSession, info: ProviderInfo, settin
     val forecast = session.forms.forecast
     val label = stringResource(R.string.provider_setting_of, settingLabel(setting), info.name())
     val hint = settingHint(info, setting)
-    val text = edits.shown { forecast.text(info.id(), setting.name()) }
+    val read = { forecast.text(info.id(), setting.name()) }
+    val text = edits.shown(read)
     val onEdit = { typed: String -> edits.make { session.edit(info.id(), setting.name(), typed) } }
     val imeAction = if (last) ImeAction.Done else ImeAction.Next
     if (setting.secret()) {
-        KeyField(label, hint, text, onEdit, problem, keysRead, info.name(), focus, imeAction)
+        KeyField(label, hint, text, read, onEdit, problem, keysRead, info.name(), focus, imeAction)
     } else {
         EntryField(label, hint, text, onEdit,
             if (setting.format() == SettingFormat.SERVER_ADDRESS) FieldKind.ADDRESS else FieldKind.TEXT, problem,
@@ -215,15 +217,19 @@ private fun ProviderSetting(session: SettingsSession, info: ProviderInfo, settin
 }
 
 /**
- * An API key: hidden until Show, apart from the last character typed for a moment, on a keyboard that neither suggests
- * nor learns it, off while the stored keys are read; it can never be copied or cut, also while shown, but it can be
- * pasted. The form holds its text, only in memory: the field takes the form's text whenever that changes, as when the
- * stored keys are read or after Save, and hands on only what the owner types, so taking the form's text never counts
- * as an edit, which Save would write.
+ * An API key: hidden until Show, on a keyboard that neither suggests nor learns it, off while the stored keys are read;
+ * while hidden, the last character typed shows for a moment only when the phone is set to show passwords. It can never
+ * be copied or cut, also while shown, but it can be pasted, and it is marked as sensitive for accessibility services.
+ * The form holds its text, only in memory: the field takes the form's text whenever that changes, as when the stored
+ * keys are read or after Save, and hands on only what the owner types, so taking the form's text never counts as an
+ * edit, which Save would write.
+ *
+ * @param text the form's text, whose change makes the field take it
+ * @param read the form's text as it is now, which may be newer than [text]
  */
 @Composable
-private fun KeyField(label: String, hint: String, text: String, onEdit: (String) -> Unit, problem: FieldProblem?,
-    enabled: Boolean, provider: String, focus: FocusRequester, imeAction: ImeAction) {
+private fun KeyField(label: String, hint: String, text: String, read: () -> String, onEdit: (String) -> Unit,
+    problem: FieldProblem?, enabled: Boolean, provider: String, focus: FocusRequester, imeAction: ImeAction) {
     // none of this is saved: after the system ended the app, as after turning the phone, the key comes back hidden,
     // and a typed key never leaves memory
     var visible by remember { mutableStateOf(false) }
@@ -231,10 +237,13 @@ private fun KeyField(label: String, hint: String, text: String, onEdit: (String)
     // the text the field and the form last agreed on
     val agreed = remember { AgreedText(text) }
     val edit by rememberUpdatedState(onEdit)
+    val now by rememberUpdatedState(read)
     LaunchedEffect(text) {
-        if (text != agreed.text) {
-            agreed.text = text
-            state.setTextAndPlaceCursorAtEnd(text)
+        // the form as it is when this runs: what the owner typed since this effect was started may have reached it
+        val form = now()
+        if (form != agreed.text) {
+            agreed.text = form
+            state.setTextAndPlaceCursorAtEnd(form)
         }
     }
     LaunchedEffect(state) {
@@ -252,7 +261,7 @@ private fun KeyField(label: String, hint: String, text: String, onEdit: (String)
         label = { Text(label) },
         enabled = enabled,
         isError = problem != null,
-        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.System,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false,
             imeAction = imeAction),
         trailingIcon = {
@@ -269,7 +278,7 @@ private fun KeyField(label: String, hint: String, text: String, onEdit: (String)
                 Text(hint)
             }
         },
-        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { isSensitiveData = true },
     )
 }
 

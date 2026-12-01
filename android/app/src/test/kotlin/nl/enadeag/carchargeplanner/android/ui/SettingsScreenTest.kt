@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -43,6 +44,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -58,6 +60,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -978,8 +981,19 @@ class SettingsScreenTest {
         keyToggle(R.string.key_show_of).assertExists()
     }
 
+    /**
+     * The phone's "Show passwords", as Android 17 keeps it: one for typing on the screen, one for a keyboard of its
+     * own. The names are Android's own, which it does not publish.
+     */
+    private fun showPasswords(touch: Boolean, physical: Boolean) {
+        val resolver = compose.activity.contentResolver
+        Settings.Secure.putInt(resolver, "show_password_touch", if (touch) 1 else 0)
+        Settings.Secure.putInt(resolver, "show_password_physical", if (physical) 1 else 0)
+    }
+
     @Test
-    fun whileHiddenTheLastCharacterTypedShowsForAMomentAndWhileShownEveryCharacterDoes() {
+    fun whileHiddenTheLastCharacterTypedShowsForAMomentWhenThePhoneShowsPasswordsAndWhileShownEveryCharacterDoes() {
+        showPasswords(touch = true, physical = false)
         val session = show()
         open(SettingsPage.FORECAST)
         pressProviderFold()
@@ -998,6 +1012,35 @@ class SettingsScreenTest {
         compose.waitForIdle()
         assertThat(drawn(apiKey)).isEqualTo("K12")
         assertThat(session.forms.forecast.text(openMeteo, "api_key")).isEqualTo("K12")
+    }
+
+    @Test
+    fun whileHiddenNoCharacterTypedShowsWhenThePhoneShowsNoPasswords() {
+        showPasswords(touch = false, physical = true)
+        val session = show()
+        open(SettingsPage.FORECAST)
+        pressProviderFold()
+        compose.mainClock.autoAdvance = false
+
+        apiKey.performTextInput("K")
+        apiKey.performTextInput("1")
+        compose.mainClock.advanceTimeByFrame()
+
+        assertThat(drawn(apiKey)).isEqualTo("••")
+        assertThat(session.forms.forecast.text(openMeteo, "api_key")).isEqualTo("K1")
+    }
+
+    @Test
+    fun theApiKeyIsMarkedAsSensitiveForAccessibilityServicesHiddenAndShown() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        show()
+        open(SettingsPage.FORECAST)
+        val sensitive = SemanticsMatcher.expectValue(SemanticsProperties.IsSensitiveData, true)
+
+        apiKey.assert(sensitive)
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("STORED1")
+        apiKey.assert(sensitive)
     }
 
     @Test
@@ -1089,6 +1132,147 @@ class SettingsScreenTest {
         val key = mutableListOf<TextLayoutResult>()
         field.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(key)
         assertThat(toggleBounds.left - fieldBounds.left).isGreaterThan(key.single().size.height.toFloat())
+    }
+
+    /** Chooses Forecast.Solar as the fallback and opens its fold with its API key. */
+    private fun forecastSolarAsFallback() {
+        compose.onNode(hasText("Forecast.Solar") and hasAnyAncestor(fallbackGroup())).performScrollTo().performClick()
+        pressProviderFold(text(R.string.provider_api_key))
+    }
+
+    @Test
+    fun aRefusedKeyShowsItsProblemAtItsFieldUntilItIsTypedOver() {
+        show()
+        open(SettingsPage.FORECAST)
+        forecastSolarAsFallback()
+        forecastSolarKey.performTextInput("not-a-key")
+
+        click(R.string.action_save)
+        compose.waitForIdle()
+
+        val problem = text(R.string.problem_letters_and_digits)
+        forecastSolarKey.assert(hasText(problem)).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        assertThat(access.written).isEmpty()
+
+        forecastSolarKey.performTextInput("1")
+        compose.waitForIdle()
+
+        forecastSolarKey.assert(!hasText(problem)).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+    }
+
+    @Test
+    fun aRefusedKeyInAClosedFoldOpensItOnSaveAndTakesTheFocus() {
+        show()
+        open(SettingsPage.FORECAST)
+        forecastSolarAsFallback()
+        forecastSolarKey.performTextInput("not-a-key")
+        pressProviderFold(text(R.string.provider_api_key))
+        forecastSolarKey.assertDoesNotExist()
+
+        click(R.string.action_save)
+        compose.waitForIdle()
+
+        providerFoldIsOpen(text(R.string.provider_api_key), true)
+        forecastSolarKey.assertIsFocused().assert(hasText(text(R.string.problem_letters_and_digits)))
+        assertThat(access.written).isEmpty()
+    }
+
+    @Test
+    fun nextOnAnApiKeyMovesTheFocusToTheNextFieldAndDoneOnTheLastClosesTheKeyboard() {
+        access.keys = Secrets(mapOf(forecastSolar to mapOf("api_key" to "FS1")))
+        show()
+        open(SettingsPage.FORECAST)
+        pressProviderFold()
+        apiKey.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        apiKey.assertIsFocused()
+
+        apiKey.performImeAction()
+        compose.waitForIdle()
+
+        forecastSolarKey.assertIsFocused()
+        apiKey.assertIsNotFocused()
+        val keyboard = shadowOf(compose.activity.getSystemService(InputMethodManager::class.java))
+        assertThat(keyboard.isSoftInputVisible).isTrue()
+
+        forecastSolarKey.performImeAction()
+        compose.waitForIdle()
+
+        assertThat(keyboard.isSoftInputVisible).`as`("whether the keyboard shows").isFalse()
+    }
+
+    @Test
+    fun theFieldShowsTheSavedKeyAfterSaveWithoutCountingAsAnEdit() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        val session = show()
+        open(SettingsPage.FORECAST)
+        apiKey.performScrollTo().performTextReplacement("TYPED9")
+        compose.waitForIdle()
+        click(R.string.forecast_check, "Open-Meteo")
+        compose.waitForIdle()
+        access.checks.single().complete(ConnectionResult(true, 7, "Received a forecast for 7 days."))
+        compose.waitForIdle()
+        val works = compose.activity.resources.getQuantityString(R.plurals.check_works, 7, "Open-Meteo", 7)
+        compose.onNodeWithText(works).assertExists()
+        // the keys are read again after the save; until then the field takes the form's text as it is meanwhile
+        val reread = CompletableDeferred<Unit>()
+        access.keysGate = reread
+
+        click(R.string.action_save)
+        compose.waitForIdle()
+        reread.complete(Unit)
+        compose.waitForIdle()
+
+        assertThat(access.keys.of(openMeteo)).containsEntry("api_key", "TYPED9")
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("TYPED9")
+        // an edit would have dropped the result of the check and left the page with something to save or discard
+        compose.onNodeWithText(works).assertExists()
+        assertThat(session.forms.forecast.isEdited()).isFalse()
+    }
+
+    @Test
+    fun afterDiscardTheFieldShowsTheStoredKeyAgain() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1")))
+        show()
+        open(SettingsPage.FORECAST)
+        apiKey.performScrollTo().performTextReplacement("TYPED9")
+        compose.waitForIdle()
+
+        up()
+        compose.waitForIdle()
+        click(R.string.discard)
+        compose.waitForIdle()
+        open(SettingsPage.FORECAST)
+
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("STORED1")
+        assertThat(access.written).isEmpty()
+    }
+
+    @Test
+    fun eachProvidersKeyFieldKeepsItsOwnKeyWhenAnotherProviderIsChosen() {
+        access.keys = Secrets(mapOf(openMeteo to mapOf("api_key" to "STORED1"),
+            forecastSolar to mapOf("api_key" to "FS1")))
+        val session = show()
+        open(SettingsPage.FORECAST)
+        apiKey.performScrollTo().performTextReplacement("TYPED9")
+        compose.waitForIdle()
+        val primary = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+            .fetchSemanticsNodes().minBy { it.boundsInRoot.top }
+
+        compose.onNode(hasText("Forecast.Solar") and hasAnyAncestor(SemanticsMatcher("the primary's group") {
+            it.id == primary.id
+        })).performScrollTo().performClick()
+        compose.waitForIdle()
+
+        assertThat(session.forms.forecast.primary()).isEqualTo(forecastSolar)
+        keyToggle(R.string.key_show_of).performClick()
+        assertThat(drawn(apiKey)).isEqualTo("TYPED9")
+        forecastSolarKey.performScrollTo()
+        compose.onNodeWithContentDescription(text(R.string.key_show_of, "Forecast.Solar")).performClick()
+        assertThat(drawn(forecastSolarKey)).isEqualTo("FS1")
+        assertThat(session.forms.forecast.text(forecastSolar, "api_key")).isEqualTo("FS1")
+        assertThat(session.forms.forecast.text(openMeteo, "api_key")).isEqualTo("TYPED9")
     }
 
     @Test
