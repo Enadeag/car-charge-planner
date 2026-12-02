@@ -291,40 +291,7 @@ class BatteryEntryScreenTest {
         field.assertIsFocused()
     }
 
-    @Test
-    fun whileTheLevelIsSavedSaveAndCancelAreOffAndSaveShowsItsProgressThenTheEntryCloses() {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        show()
-        openTheEntry()
-        field.performTextInput("64")
 
-        click(R.string.action_save)
-
-        compose.onNodeWithText(text(R.string.saving)).assertExists()
-        compose.onNodeWithText(text(R.string.action_cancel)).assertIsNotEnabled()
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and
-            hasAnyAncestor(isDialog()), useUnmergedTree = true).assertExists()
-        gate.complete(Unit)
-        compose.waitForIdle()
-        compose.onNode(isDialog()).assertDoesNotExist()
-        assertThat(access.batteryLevels).containsExactly(Percent(64.0))
-    }
-
-    @Test
-    fun aSaveThatFailedSaysSoInTheEntryAtOnceWithTheEnglishDetailsAndKeepsWhatWasTyped() {
-        access.batteryFails = "No space left on device"
-        show()
-        openTheEntry()
-        field.performTextInput("64")
-
-        click(R.string.action_save)
-
-        compose.onNodeWithText(text(R.string.battery_not_saved)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.details_in_english, "No space left on device")).assertIsDisplayed()
-        field.assert(hasText("64"))
-        compose.onNodeWithText(text(R.string.battery_saved)).assertDoesNotExist()
-    }
 
     @Test
     fun cancelClosesWithoutAskingAndTheFocusGoesBackToUpdate() {
@@ -491,6 +458,7 @@ class BatteryEntryScreenTest {
         openTheEntry()
         field.performTextInput("64")
         click(R.string.action_save)
+        click(R.string.action_edit)
 
         compose.assertEveryControlIsNamedAndLargeEnough()
         compose.onNodeWithText(text(R.string.battery_not_saved)).performScrollTo().assertIsDisplayed()

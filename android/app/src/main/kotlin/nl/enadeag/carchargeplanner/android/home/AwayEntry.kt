@@ -26,17 +26,16 @@ import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway
  * The dashboard's changes to the one-off away periods: the entry of one on a day of the plan, all day or part
  * of it, and Remove of a coming one with Undo. The entry opens on all day, with the times ready at 09:00 and 17:00;
  * Save refuses, as the desktop does, an end that is not after the start and a period that has passed by the clock at
- * Save, and nothing is saved then. The times are read in the home's time zone, not the phone's. A save that worked
- * closes the entry, says so once and hands the stored periods on; one that failed keeps the entry open with what was
- * entered and why. Remove acts at once and says so once, with the period, so Undo can add it back; a Remove or an
- * Undo that failed says so once with the engine's words. Only one change runs at a time: while one does, the others
- * do nothing, as the screen has them off, except an Undo, which waits for it and then runs, as its snackbar has
- * closed and would otherwise lose the period; when that change has something to say, the Undo waits until the screen
- * said it, so neither notice is lost. Back, or a tap beside the entry, asks before it throws changed times or
- * choice away; Cancel throws them away at once. While a save runs, nothing closes the entry. Whether it is open, its
- * day and zone, what was entered and the question survive turning the phone and the system ending the app in the
- * [SavedStateHandle], and are forgotten when it closes, or when they can no longer be read, such as a time zone that
- * an update removed; what a change came to and the problem shown are not kept.
+ * Save, and nothing is saved then. The times are read in the home's time zone, not the phone's. Save that takes the
+ * period closes the entry at once; a store that worked then says so once and hands the stored periods on, and one that
+ * failed keeps what was entered, with why, until Edit opens the entry on it again (see [EntryFlow]). Remove acts at
+ * once and says so once, with the period, so Undo can add it back; a Remove or an Undo that failed says so once with
+ * the engine's words. The changes run one at a time, in the order they came (see [ChangeQueue]): a Save, a Remove or
+ * an Undo that comes while another runs waits its turn; Add does nothing then, as the screen holds it. Back, or a tap
+ * beside the entry, asks before it throws changed times or choice away; Cancel throws them away at once. Whether it is
+ * open, its day and zone, what was entered and the question survive turning the phone and the system ending the app in
+ * the [SavedStateHandle], and are forgotten when it closes, or when they can no longer be read, such as a time zone
+ * that an update removed; what a change came to, the problem shown and a failed store are not kept there.
  * Called from the main thread.
  *
  * @param handle the screen's saved state
@@ -147,8 +146,9 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     private val draftNow = MutableStateFlow(kept())
     private val problemNow = MutableStateFlow<OneOffAwayProblem?>(null)
     private val changes = ChangeQueue<Notice>(scope)
-    private val flow = EntryFlow(handle, DISCARD, changes, { draftNow.value != null },
-        { draftNow.value?.edited == true }, ::closed)
+    private val flow = EntryFlow<Draft>(handle, DISCARD, changes, { draftNow.value != null },
+        { draftNow.value?.edited == true }, ::closed, ::open)
+    private val going = mutableSetOf<OneOffAwayPeriod>()
 
     /** What the open entry holds; null while it is closed. */
     val draft: StateFlow<Draft?> = draftNow.asStateFlow()
@@ -159,10 +159,13 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     /** True while Back asks whether to throw what was entered away. */
     val discardAsked: StateFlow<Boolean> = flow.discardAsked
 
-    /** Where the entry's Save is. */
-    val saving: StateFlow<SaveState> = flow.saving
+    /** The last store of the entry that failed, with what was entered, until Edit or Close; null when there is none. */
+    val failed: StateFlow<EntryFlow.Failed<Draft>?> = flow.failed
 
-    /** True while a change runs: a save, a Remove or an Undo; Add and Remove are off then. */
+    /** Why the store failed of what the entry holds, after Edit opened it on that; null otherwise. */
+    val reason: StateFlow<String?> = flow.reason
+
+    /** True while a change runs or waits its turn: a store, a Remove or an Undo; Add is held then. */
     val busy: StateFlow<Boolean> = changes.busy
 
     /** What the last change came to, until the screen said so, as [noticeShown] tells; null when nothing is to say. */
@@ -176,12 +179,7 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
      * @param zone the home's time zone, in which the times are read
      */
     fun open(day: LocalDate, zone: ZoneId) {
-        if (draftNow.value != null || changes.busy.value) {
-            return
-        }
-        handle[DAY] = day.toString()
-        handle[ZONE] = zone.id
-        put(Draft(day, zone, Kind.ALL_DAY, FIRST_START, FIRST_END))
+        open(Draft(day, zone, Kind.ALL_DAY, FIRST_START, FIRST_END))
     }
 
     /**
@@ -205,10 +203,13 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
      */
     fun end(time: LocalTime) = change { it.copy(end = time) }
 
-    /** Saves the period entered, or shows why it cannot be saved. While a change runs it does nothing. */
+    /**
+     * Saves the period entered, or shows why it cannot be saved: a period Save takes closes the entry at once and is
+     * stored after the changes of the away periods before it.
+     */
     fun save() {
         val draft = draftNow.value ?: return
-        flow.save({ checked(draft) }) { period ->
+        flow.save(draft, { checked(draft) }) { period ->
             when (val outcome = access.addAwayPeriod(period)) {
                 is AwaySave.Saved -> {
                     changes.say(Notice.Saved(period, Entered(draft.zone,
@@ -222,57 +223,55 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     }
 
     /**
-     * Removes a coming period at once. While a change runs, or the entry is open, it does nothing.
+     * Removes a coming period, in its turn. While the period's own Remove waits or runs, it does nothing: it is the
+     * same row's change, not a new one.
      *
      * @param period the period as the dashboard lists it
+     * @return true when the Remove was taken; false when the period's own Remove waits or runs already
      */
-    fun remove(period: OneOffAwayPeriod) {
-        if (draftNow.value == null) {
-            run(period, access::removeAwayPeriod, { Notice.Removed(period) }, Notice::NotRemoved)
+    fun remove(period: OneOffAwayPeriod): Boolean {
+        if (!going.add(period)) {
+            return false
         }
+        run(period, access::removeAwayPeriod, { Notice.Removed(period) }, Notice::NotRemoved) { going.remove(period) }
+        return true
     }
 
     /**
-     * Adds a removed period back, as Undo does. While a change runs it waits for it, and for the screen to say what
-     * it came to, and then runs, also when the entry is open by then; while the entry is open and no change runs it
-     * does nothing.
+     * Adds a removed period back, as Undo does, in its turn.
      *
      * @param period the period that was removed
      */
-    fun undo(period: OneOffAwayPeriod) {
-        when {
-            changes.busy.value -> changes.later { restore(period) }
-            draftNow.value == null -> restore(period)
-        }
-    }
-
-    /** Cancel: closes the entry and throws away what was entered; while a save runs it does nothing. */
-    fun cancel() = flow.discard()
+    fun undo(period: OneOffAwayPeriod) = run(period, access::addAwayPeriod, { Notice.Saved(period) }, Notice::NotSaved)
 
     /**
-     * Back, or a tap beside the entry: with something changed, asks whether to throw it away; without, closes. While
-     * a save runs it does nothing.
+     * Edit on the notice of a failed store: opens the entry on what was entered, with why the store failed. While
+     * the entry is open, or a change of the away periods runs, it does nothing and the failed store stays.
+     *
+     * @return true when the entry opened
      */
+    fun editFailed(): Boolean = flow.edit()
+
+    /** Close on the notice of a failed store: forgets what was entered. */
+    fun closeFailed() = flow.closeFailed()
+
+    /** Cancel: closes the entry and throws away what was entered. */
+    fun cancel() = flow.discard()
+
+    /** Back, or a tap beside the entry: with something changed, asks whether to throw it away; without, closes. */
     fun back() = flow.back()
 
-    /** Throws what was entered away and closes, as the owner chose Discard; while a save runs it does nothing. */
+    /** Throws what was entered away and closes, as the owner chose Discard. */
     fun discard() = flow.discard()
 
     /** Stays in the entry with what was entered, as the owner chose Keep editing. */
     fun keepEditing() = flow.keepEditing()
 
-    /**
-     * The screen said what the last change came to, so it is not said again after turning; an Undo that waited for
-     * that change runs now.
-     */
+    /** The screen said what the last change came to, so it is not said again after turning; the next change runs. */
     fun noticeShown() = changes.noticeShown()
 
-    private fun restore(period: OneOffAwayPeriod) {
-        run(period, access::addAwayPeriod, { Notice.Saved(period) }, Notice::NotSaved)
-    }
-
     private fun run(period: OneOffAwayPeriod, store: suspend (OneOffAwayPeriod) -> AwaySave, saved: () -> Notice,
-        failed: (String) -> Notice) {
+        failed: (String) -> Notice, done: () -> Unit = {}) {
         changes.run({
             when (val outcome = store(period)) {
                 is AwaySave.Saved -> {
@@ -281,7 +280,7 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
                 }
                 is AwaySave.Failed -> changes.say(failed(outcome.detail))
             }
-        })
+        }, done)
     }
 
     /** The period entered; null when Save refuses it, its problem then shown. */
@@ -295,11 +294,19 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
 
     private fun change(edit: (Draft) -> Draft) {
         val draft = draftNow.value ?: return
-        if (!flow.takesEdits) {
-            return
-        }
         problemNow.value = null
         put(edit(draft))
+    }
+
+    /** Opens the entry on a draft, unless one is open or a change runs; true when it opened. */
+    private fun open(draft: Draft): Boolean {
+        if (draftNow.value != null || changes.busy.value) {
+            return false
+        }
+        handle[DAY] = draft.day.toString()
+        handle[ZONE] = draft.zone.id
+        put(draft)
+        return true
     }
 
     private fun put(draft: Draft) {

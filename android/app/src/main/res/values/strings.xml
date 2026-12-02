@@ -387,8 +387,8 @@
   <string name="battery_entry_text">Enter the battery level the car shows.</string>
   <string name="battery_entry_field">Battery level in percent</string>
   <string name="battery_entry_hint">A whole number from 0 to 100, such as 64.</string>
-  <!-- after a save of the battery level: in a snackbar when it worked; in the entry when it failed, above the
-       English details -->
+  <!-- after a save of the battery level, in a snackbar: when it worked; when it failed, before the English details,
+       with action_edit, and under the field of the entry that action_edit opened again -->
   <string name="battery_saved">Battery level saved.</string>
   <string name="battery_not_saved">Not saved: the battery level could not be written.</string>
   <!-- asked by Back with a level typed, under discard_question -->
@@ -429,8 +429,12 @@
   <string name="one_off_saved">Saved: %1$s.</string>
   <string name="one_off_removed">Removed: %1$s.</string>
   <string name="action_undo">Undo</string>
-  <!-- after a change failed, above or before the English details: in the entry after its Save, or in a snackbar
-       after Undo; in a snackbar after Remove -->
+  <!-- the action of the snackbar that says an entry's Save could not be stored: opens the entry again on what was
+       entered -->
+  <string name="action_edit">Edit</string>
+  <!-- after a change failed, before the English details, in a snackbar: after the entry's Save, with action_edit,
+       and after Undo; after Remove. Not saved also shows in the entry that action_edit opened again, under the end
+       time or the choice for all day -->
   <string name="one_off_not_saved">Not saved: the away time could not be written.</string>
   <string name="one_off_not_removed">Not removed: the away time could not be written.</string>
   <!-- asked by Back in the entry with the choice or a time changed, under discard_question -->
@@ -456,8 +460,9 @@
        which adds it back, and Saved follows that Undo or the trip entry's Save -->
   <string name="trip_saved">Saved: %1$s.</string>
   <string name="trip_removed">Removed: %1$s.</string>
-  <!-- after a change failed, before the English details: a choice or an Undo, in a snackbar, or the trip entry's
-       Save, in the entry; a Remove, in a snackbar -->
+  <!-- after a change failed, before the English details, in a snackbar: a choice or an Undo, or the trip entry's
+       Save, with action_edit; a Remove. Not saved also shows at the top of the trip entry that action_edit opened
+       again -->
   <string name="trip_not_saved">Not saved: the trip could not be written.</string>
   <string name="trip_not_removed">Not removed: the trip could not be written.</string>
   <!-- the Trips card's button in its heading row, which opens the entry of a new trip on the page's day -->
@@ -563,7 +568,7 @@
   <!-- %1$s the target and %2$s the minimum charge level, written already, such as 80 -->
   <string name="settings_planning_summary">Charge to %1$s%%, minimum %2$s%%</string>
 
-  <!-- Save while it saves, on a Settings page and in the battery level's entry -->
+  <!-- Save while it saves, on a Settings page -->
   <string name="saving">Saving…</string>
   <string name="settings_saved">Saved.</string>
   <string name="settings_not_saved">Not saved.</string>

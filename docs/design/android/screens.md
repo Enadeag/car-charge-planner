@@ -22,10 +22,11 @@ Decisions that hold on every screen of the app: the top app bar, buttons, snackb
 ### Snackbars
 
 - `AppSnackbar` draws the app's own **Close** (`action_close`) on every snackbar that asks for a close button, the Undo one too, never Material's "Dismiss"; `BarScaffold` pads the page's bottom by the shown snackbar's height, so the last row and the footer scroll above it (#338).
+- An entry's failed store has the one snackbar action **Edit** ("Bewerken") beside Close, and it is the only snackbar a later notice does not take away (#415).
 
 ### Dialogs
 
-- An entry dialog has its title at the top; Save shows its progress, and nothing closes while it saves. A failed save shows at once with the English details. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
+- An entry dialog has its title at the top; a valid Save closes it at once, and a failed store shows, with the English details, in the entry that Edit reopened: at the top of the trip entry, under the battery level, under the away entry's end time or all-day choice. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
 - The trip entry never closes on a tap beside it; Back is its Close (#376).
 
 ### Saved state

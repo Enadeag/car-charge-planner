@@ -364,7 +364,7 @@ class TripsCardScreenTest {
     }
 
     @Test
-    fun aRemovePressedWhileAnotherRunsDoesNothingAndTheFocusFollowsTheFirst() {
+    fun aRemovePressedWhileAnotherRunsWaitsItsTurnAChoiceDoesNothingAndTheFocusFollowsTheLast() {
         val evening = trip(today, "19:00", today, "22:00", 300.0)
         access.trips = listOf(dayTrip, evening)
         val gate = CompletableDeferred<Unit>()
@@ -379,9 +379,9 @@ class TripsCardScreenTest {
         gate.complete(Unit)
         compose.waitForIdle()
 
-        assertThat(access.tripChanges).containsExactly("remove" to evening)
-        assertThat(access.trips).containsExactly(dayTrip)
-        compose.onNodeWithText(dayTripLine()).assertIsFocused()
+        assertThat(access.tripChanges).containsExactly("remove" to evening, "remove" to dayTrip)
+        assertThat(access.trips).isEmpty()
+        compose.onNodeWithText(text(R.string.trips_none)).assertIsFocused()
     }
 
     @Test

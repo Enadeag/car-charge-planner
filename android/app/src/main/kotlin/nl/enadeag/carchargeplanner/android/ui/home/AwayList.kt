@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
 import nl.enadeag.carchargeplanner.android.home.Dashboard
+import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.HeldButton
 import nl.enadeag.carchargeplanner.android.ui.components.NoneLine
 import nl.enadeag.carchargeplanner.android.ui.components.RowFocus
@@ -52,7 +53,7 @@ internal fun awayWords(shown: Shown): (OneOffAwayPeriod, AwayEntry.Entered?) -> 
 
 /**
  * @property focus moves the focus to the Add of the page in view
- * @property busy true while a change runs, so Add and Remove are off
+ * @property busy true while a change of the away periods runs or waits its turn, so Add is held
  * @property going the period whose Remove was pressed, whose neighbour takes the focus once it is out of the list
  * @property restoring the period an Undo is adding back, whose row takes the focus once it is in the list
  */
@@ -79,7 +80,7 @@ internal fun AwayList(dashboard: Dashboard, day: DashboardDay, words: DashboardW
         }
         val pressed = away.going.row
         if (pressed != null && pressed !in periods) {
-            focus.removing(away.going.rows, pressed)
+            focus.removing(away.going.rows.filter { it == pressed || it in periods }, pressed)
             away.going.row = null
         }
         val back = away.restoring.row
@@ -110,10 +111,11 @@ internal fun AwayList(dashboard: Dashboard, day: DashboardDay, words: DashboardW
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RowLine(text, focus, coming.period(), Modifier.weight(1f))
-                    HeldButton(busy = away.busy, onClick = {
-                        away.going.row = coming.period()
-                        away.going.rows = periods
-                        away.entry.remove(coming.period())
+                    AppTextButton(onClick = {
+                        if (away.entry.remove(coming.period())) {
+                            away.going.row = coming.period()
+                            away.going.rows = periods
+                        }
                     }) {
                         Text(stringResource(R.string.one_off_remove))
                     }

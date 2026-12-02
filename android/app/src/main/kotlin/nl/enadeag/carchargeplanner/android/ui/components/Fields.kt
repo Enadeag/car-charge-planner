@@ -113,13 +113,12 @@ internal fun NumberField(label: String, hint: String, text: String, onEdit: (Str
 
 /**
  * @param onAction what the action key does; null to move on to the next field
- * @param readOnly true while it keeps the focus but takes no typing, as while what it holds is saved
  * @param placeholder what the empty field shows in its place, such as an estimate the app uses; null for nothing
  */
 @Composable
 internal fun EntryField(label: String, hint: String, text: String, onEdit: (String) -> Unit, kind: FieldKind,
     problem: FieldProblem?, focus: FocusRequester, modifier: Modifier = Modifier,
-    imeAction: ImeAction = ImeAction.Next, onAction: (() -> Unit)? = null, readOnly: Boolean = false,
+    imeAction: ImeAction = ImeAction.Next, onAction: (() -> Unit)? = null,
     placeholder: String? = null, suffix: String? = null) {
     val problemSentence = problem?.let { problemText(it) }
     OutlinedTextField(
@@ -129,7 +128,6 @@ internal fun EntryField(label: String, hint: String, text: String, onEdit: (Stri
         placeholder = placeholder?.let { shown -> { Text(shown) } },
         suffix = suffix?.let { unit -> { Text(unit) } },
         singleLine = true,
-        readOnly = readOnly,
         isError = problem != null,
         keyboardOptions = KeyboardOptions(keyboardType = kind.keyboard, imeAction = imeAction),
         keyboardActions = if (onAction == null) KeyboardActions.Default

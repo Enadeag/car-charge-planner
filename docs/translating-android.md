@@ -82,7 +82,7 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | A whole number from 0 to 100, such as 64. | Een heel getal van 0 tot 100, zoals 64. | the hint under the entry's field; a decimal gets "Type a whole number, without decimals.", a number outside the range "Type a level from 0 to 100." |
 | Type a level from 0 to 100. | Typ een niveau van 0 tot 100. | under the entry's field after Save, for a whole number below 0 or above 100 |
 | Battery level saved. | Accuniveau opgeslagen. | after the entry's Save, in a snackbar |
-| Not saved: the battery level could not be written. | Niet opgeslagen: het accuniveau kon niet worden geschreven. | in the entry after its Save failed, above the English details |
+| Not saved: the battery level could not be written. | Niet opgeslagen: het accuniveau kon niet worden geschreven. | in a snackbar after the entry's Save could not be stored, with Edit, and under the field of the entry Edit opened again; above the English details |
 | The battery level you typed is not saved yet. | Het accuniveau dat je typte is nog niet opgeslagen. | under "Discard changes?", asked by Back with a level typed |
 | Car away | Afwezig | the heading of the one-off away periods |
 | None entered for the coming days. | Niets ingevuld voor de komende dagen. | no one-off away period to come |
@@ -98,7 +98,8 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Saved: Tomorrow, all day. | Opgeslagen: Morgen, hele dag. | in a snackbar after the entry's Save or Undo |
 | Removed: Tomorrow, all day. | Verwijderd: Morgen, hele dag. | in a snackbar after Remove, with Undo |
 | Undo | Ongedaan maken | the snackbar's action after Remove, which adds the period back |
-| Not saved: the away time could not be written. | Niet opgeslagen: de afwezige tijd kon niet worden geschreven. | in the entry after its Save failed, and in a snackbar after Undo failed, with the English details; a one-off period is "afwezig", never "afwezigheid" |
+| Edit | Bewerken | the action of the snackbar that says an entry's store failed; opens the entry again on what was entered |
+| Not saved: the away time could not be written. | Niet opgeslagen: de afwezige tijd kon niet worden geschreven. | in a snackbar after the entry's Save could not be stored, with Edit, and after Undo failed; also under the end time, or the choice for all day, in the entry Edit opened again; with the English details; a one-off period is "afwezig", never "afwezigheid" |
 | Not removed: the away time could not be written. | Niet verwijderd: de afwezige tijd kon niet worden geschreven. | in a snackbar after Remove failed, with the English details |
 | The away time you entered is not saved yet. | De afwezige tijd die je invulde is nog niet opgeslagen. | under "Discard changes?", asked by Back in the entry with the choice or a time changed |
 | Trips | Ritten | the heading of each day's Trips card, the desktop's |
@@ -108,7 +109,7 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Remove | Verwijderen | a trip's button |
 | Saved: Away 07:30 – 18:00 · 300 km there and back. | Opgeslagen: Afwezig 07:30 – 18:00 · 300 km heen en terug. | in a snackbar after the trip entry's Save, or Undo of a removed trip |
 | Removed: Away 07:30 – 18:00 · 300 km there and back. | Verwijderd: Afwezig 07:30 – 18:00 · 300 km heen en terug. | in a snackbar after Remove, with Undo |
-| Not saved: the trip could not be written. | Niet opgeslagen: de rit kon niet worden geschreven. | in a snackbar after a choice or an Undo failed, and at the top of the trip entry after its Save failed, with the English details; a trip is a "rit" |
+| Not saved: the trip could not be written. | Niet opgeslagen: de rit kon niet worden geschreven. | in a snackbar after a choice or an Undo failed, or after the trip entry's Save could not be stored, with Edit, and at the top of the trip entry Edit opened again, with the English details; a trip is a "rit" |
 | Not removed: the trip could not be written. | Niet verwijderd: de rit kon niet worden geschreven. | in a snackbar after Remove failed, with the English details |
 | Add | Toevoegen | the button in the Trips card's heading row, which opens the entry of a new trip on the page's day |
 | Change | Wijzigen | a trip's button beside Remove, which opens the entry on that trip |
@@ -150,11 +151,11 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Saved. | Opgeslagen. | after a page's Save, in a snackbar |
 | Not saved. | Niet opgeslagen. | under the top app bar after a page's Save failed; why is at the top of the page |
 | Back | Terug | the name of the top app bar's Up arrow (set-up's own button stays Vorige) |
-| Saving… | Opslaan… | Save while it saves, on a Settings page and in the battery level's and the one-off away period's entries |
+| Saving… | Opslaan… | Save while it saves, on a Settings page |
 | Discard changes? | Wijzigingen weggooien? | asked by Back or Up on a Settings page with edits, and by Back, or a tap beside it, in the battery level's entry with a level typed and in the one-off away period's entry with something changed |
 | Keep editing | Verder bewerken | stays on the page, or in the entry |
 | Discard | Weggooien | throws the page's edits, or the typed level, away |
-| Close | Sluiten | closes a save's outcome shown on the home, the notification card's ×, and the close button of a failure or Undo snackbar |
+| Close | Sluiten | closes a save's outcome shown on the home, the notification card's ×, and the close button of a failure or Undo snackbar, also of the failure snackbar with Edit, which forgets what was entered |
 | Array 2, east roof | Panelengroep 2, oostdak | a panel array's heading, by place and name |
 | Tilt, array 2 | Helling, panelengroep 2 | a panel array's field or button, named with its place; "More settings, array 2" ("Meer instellingen, panelengroep 2") its fold |
 | Number of panels, Direction, Tilt, Year placed, Power per panel | Aantal panelen, Richting, Helling, Jaar van plaatsing, Vermogen per paneel | a panel array's fields, in this order, in set-up and Settings; the direction and the tilt are drop-downs, with the choices in [translating.md](translating.md#the-words) |

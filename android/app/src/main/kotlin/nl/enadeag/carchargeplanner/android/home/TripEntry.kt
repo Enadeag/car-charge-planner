@@ -22,10 +22,9 @@ import nl.enadeag.carchargeplanner.engine.trip.Trip
  * Remove of a trip with Undo, as the one-off away periods' ([AwayEntry]). A choice shows its new state at once while
  * it is saved; one whose save failed springs back and says so once with the engine's words; one saved says nothing, as
  * the choice shows it. Remove acts at once and says so once, with the trip, so Undo can add it back; a Remove or an
- * Undo that failed says so once with the engine's words. Only one change runs at a time: while one does, a choice, a
- * Remove or the entry's Save does nothing, as the screen has the controls off, and an Undo waits for it and then runs,
- * as its snackbar has closed and would otherwise lose the trip; when that change has something to say, the Undo waits
- * until the screen said it, so neither notice is lost.
+ * Undo that failed says so once with the engine's words. The changes run one at a time, in the order they came (see
+ * [ChangeQueue]): a Save, a Remove or an Undo that comes while another runs waits its turn; Add, Change and a choice do
+ * nothing then, as the screen holds them.
  *
  * The entry works as the desktop's, in the home's time zone: a new trip opens on the page's day, from 08:00 to 18:00,
  * with no distance and "I can charge at the destination" off; a change opens on the trip as it is, its times to the
@@ -37,12 +36,13 @@ import nl.enadeag.carchargeplanner.engine.trip.Trip
  * departure, that the distance is a whole number of km more than 0 and at most a trip's longest, read as Settings
  * reads a whole number, and that the return is before a trip's latest moment; it shows the first problem only,
  * which goes at the next change.
- * A distance left as it first showed keeps the trip's own, so a change does not round it. A save that worked closes
- * the entry, says so once and hands the stored trips on; one that failed keeps the entry open with what was entered
- * and why. Back, or Close, asks before it throws a change away and closes at once when nothing differs from how the
- * entry opened; while a save runs, nothing closes it. What is entered, how the entry opened and the question survive
- * turning the phone and the system ending the app in the [SavedStateHandle], and are forgotten when it closes, or when
- * they can no longer be read; the problem shown and what a save came to are not kept.
+ * A distance left as it first showed keeps the trip's own, so a change does not round it. Save that takes the trip
+ * closes the entry at once; a store that worked then says so once and hands the stored trips on, and one that failed
+ * keeps what was entered, with why, until Edit opens the entry on it again (see [EntryFlow]). Back, or Close, asks
+ * before it throws a change away and closes at once when nothing differs from how the entry opened. What is entered,
+ * how the entry opened and the question survive turning the phone and the system ending the app in the
+ * [SavedStateHandle], and are forgotten when it closes, or when they can no longer be read; the problem shown, what a
+ * change came to and a failed store are not kept there.
  * Called from the main thread.
  *
  * @param handle the screen's saved state
@@ -131,20 +131,15 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     private val pendingNow = MutableStateFlow<Pending?>(null)
     private val draftNow = MutableStateFlow(kept.kept())
     private val problemNow = MutableStateFlow<TripDraft.Problem?>(null)
-    private val flow = EntryFlow(handle, TripDraftKept.DISCARD, changes, { draftNow.value != null },
-        { draftNow.value?.edited == true }, ::closed)
+    private val flow = EntryFlow<TripDraft>(handle, TripDraftKept.DISCARD, changes, { draftNow.value != null },
+        { draftNow.value?.edited == true }, ::closed, ::reopen)
+    private val going = mutableSetOf<Trip>()
+    private var stored: List<Trip>? = null
 
     /**
-     * The trip whose Change the focus goes back to once the entry closed: the trip as saved after a change, the trip
-     * as it opened when a change closed without saving; null after a new trip, whose Add takes the focus.
+     * True while a change runs or waits its turn: a choice, a Remove, an Undo or the entry's store; Add, Change and
+     * the choices are held then.
      */
-    var closedOn: Trip? = null
-        private set
-
-    /** The trip a save that worked stored, until the entry closes on it. */
-    private var savedTrip: Trip? = null
-
-    /** True while a change runs: a choice, a Remove, an Undo or the entry's save; the card's controls are off then. */
     val busy: StateFlow<Boolean> = changes.busy
 
     /** The choice being saved; null while none is. */
@@ -165,8 +160,11 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     /** True while Back asks whether to throw what was entered away. */
     val discardAsked: StateFlow<Boolean> = flow.discardAsked
 
-    /** Where the entry's Save is. */
-    val saving: StateFlow<SaveState> = flow.saving
+    /** The last store of the entry that failed, with what was entered, until Edit or Close; null when there is none. */
+    val failed: StateFlow<EntryFlow.Failed<TripDraft>?> = flow.failed
+
+    /** Why the store failed of what the entry holds, after Edit opened it on that; null otherwise. */
+    val reason: StateFlow<String?> = flow.reason
 
     /**
      * Opens the entry of a new trip on a day, with the fields of [TripDraft.Fields.new]. One already open stays as it
@@ -234,33 +232,42 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     fun canCharge(on: Boolean) = edit { it.copy(canCharge = on) }
 
     /**
-     * Saves the trip entered, a new one or the change, or shows why it cannot be saved. While a change of the trips
-     * runs it does nothing.
+     * Saves the trip entered, a new one or the change, or shows why it cannot be saved: a trip Save takes closes the
+     * entry at once and is stored after the changes of the trips before it.
+     *
+     * @return the trip handed to the store, so the screen keeps the row of the trip changed for it; null when Save
+     *     refused what was entered, or the entry is closed
      */
-    fun save() {
-        val draft = draftNow.value ?: return
+    fun save(): Trip? {
+        val draft = draftNow.value ?: return null
         val opened = draft.opened
-        flow.save({ checked(draft) }) { trip ->
-            when (val outcome = if (opened == null) access.addTrip(trip) else access.changeTrip(opened, trip)) {
-                is TripSave.Saved -> {
-                    savedTrip = trip
-                    changes.say(Notice.Saved(trip, Entered(draft.zone, ListedTrip.of(trip, draft.zone,
-                        clock.instant().atZone(draft.zone).toLocalDate()))))
-                    changed(outcome.trips)
-                    null
+        // the trip changed is the row's own change until its store ended, so its Remove waits for nothing
+        opened?.let(going::add)
+        val saved = flow.save(draft, { checked(draft) }) { trip ->
+            try {
+                when (val outcome = if (opened == null) access.addTrip(trip) else access.changeTrip(opened, trip)) {
+                    is TripSave.Saved -> {
+                        changes.say(Notice.Saved(trip, Entered(draft.zone, ListedTrip.of(trip, draft.zone,
+                            clock.instant().atZone(draft.zone).toLocalDate()))))
+                        stored(outcome.trips)
+                        null
+                    }
+                    is TripSave.Failed -> outcome.detail
                 }
-                is TripSave.Failed -> outcome.detail
+            } finally {
+                opened?.let(going::remove)
             }
         }
+        if (saved == null) {
+            opened?.let(going::remove)
+        }
+        return saved
     }
 
-    /**
-     * Back, or the entry's Close: with something changed, asks whether to throw it away; without, closes. While a
-     * save runs it does nothing.
-     */
+    /** Back, or the entry's Close: with something changed, asks whether to throw it away; without, closes. */
     fun back() = flow.back()
 
-    /** Throws what was entered away and closes, as the owner chose Discard; while a save runs it does nothing. */
+    /** Throws what was entered away and closes, as the owner chose Discard. */
     fun discard() = flow.discard()
 
     /** Stays in the entry with what was entered, as the owner chose Keep editing. */
@@ -282,58 +289,90 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     }
 
     /**
-     * Removes a trip at once. While a change runs it does nothing.
+     * Edit on the notice of a failed store: opens the entry on what was entered, with why the store failed. While
+     * the entry is open, or a change of the trips runs, it does nothing and the failed store stays. A failed Change
+     * whose trip is no longer among the stored trips, as a later change of the trips that worked left them, opens as
+     * a new trip (Add), so its Save adds it in plain view instead of a Change that would add it unseen beside the
+     * trip's new version, or bring a removed trip back.
+     *
+     * @return true when the entry opened
+     */
+    fun editFailed(): Boolean = flow.edit()
+
+    /** Close on the notice of a failed store: forgets what was entered. */
+    fun closeFailed() = flow.closeFailed()
+
+    /**
+     * Removes a trip, in its turn. While a change of that trip of its own waits or runs, its Remove pressed before or
+     * the store of its Change, it does nothing: it is the same row's change, not a new one.
      *
      * @param trip the trip as the dashboard lists it
+     * @return true when the Remove was taken; false when a change of the trip's own waits or runs already
      */
-    fun remove(trip: Trip) {
-        if (!changes.busy.value) {
-            run({ access.removeTrip(trip) }, Notice.Removed(trip), Notice::NotRemoved)
+    fun remove(trip: Trip): Boolean {
+        if (!going.add(trip)) {
+            return false
         }
+        run({ access.removeTrip(trip) }, Notice.Removed(trip), Notice::NotRemoved) { going.remove(trip) }
+        return true
     }
 
     /**
-     * Adds a removed trip back, as Undo does. While a change runs it waits for it, and for the screen to say what it
-     * came to, and then runs.
+     * Adds a removed trip back, as Undo does, in its turn.
      *
      * @param trip the trip that was removed
      */
-    fun undo(trip: Trip) {
-        if (changes.busy.value) {
-            changes.later { restore(trip) }
-        } else {
-            restore(trip)
-        }
-    }
+    fun undo(trip: Trip) = run({ access.addTrip(trip) }, Notice.Saved(trip), Notice::NotSaved)
 
-    /**
-     * The screen said what the last change came to, so it is not said again after turning; an Undo that waited for
-     * that change runs now.
-     */
+    /** The screen said what the last change came to, so it is not said again after turning; the next change runs. */
     fun noticeShown() = changes.noticeShown()
 
-    private fun restore(trip: Trip) = run({ access.addTrip(trip) }, Notice.Saved(trip), Notice::NotSaved)
-
-    private fun run(store: suspend () -> TripSave, saved: Notice?, failed: (String) -> Notice) {
+    private fun run(store: suspend () -> TripSave, saved: Notice?, failed: (String) -> Notice,
+        done: () -> Unit = {}) {
         changes.run({
             when (val outcome = store()) {
                 is TripSave.Saved -> {
                     saved?.let { changes.say(it) }
-                    changed(outcome.trips)
+                    stored(outcome.trips)
                 }
                 is TripSave.Failed -> changes.say(failed(outcome.detail))
             }
-        }, done = { pendingNow.value = null })
+        }, done = {
+            pendingNow.value = null
+            done()
+        })
+    }
+
+    /** Notes the stored trips after a change that worked and hands them on. */
+    private fun stored(trips: List<Trip>) {
+        stored = trips
+        changed(trips)
+    }
+
+    /**
+     * Opens the entry on what a failed store kept: a Change whose trip is no longer stored as a new trip. Before any
+     * change of the trips worked the trip is stored still, as only these changes change the trips and a failed one
+     * leaves them as they were.
+     */
+    private fun reopen(draft: TripDraft): Boolean {
+        val gone = draft.opened?.let { opened -> stored?.let { opened !in it } } == true
+        val added = draft.copy(mode = TripDraft.Mode.ADD, first = TripDraft.Fields.new(draft.first.departureDay),
+            opened = null)
+        return open(if (gone) added else draft)
     }
 
     private fun open(mode: TripDraft.Mode, zone: ZoneId, first: TripDraft.Fields, trip: Trip?) {
+        open(TripDraft(mode, zone, clock.instant().atZone(zone).toLocalDate(), first, trip, first))
+    }
+
+    /** Opens the entry on a draft, unless one is open or a change runs; true when it opened. */
+    private fun open(draft: TripDraft): Boolean {
         if (draftNow.value != null || changes.busy.value) {
-            return
+            return false
         }
-        val draft = TripDraft(mode, zone, clock.instant().atZone(zone).toLocalDate(), first, trip, first)
         kept.opened(draft)
-        closedOn = null
         draftNow.value = draft
+        return true
     }
 
     /** The trip entered; null when Save refuses it, its problem then shown. */
@@ -347,23 +386,14 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
 
     private fun edit(change: (TripDraft.Fields) -> TripDraft.Fields) {
         val draft = draftNow.value ?: return
-        if (!flow.takesEdits) {
-            return
-        }
         problemNow.value = null
         val fields = change(draft.fields)
         kept.put(fields)
         draftNow.value = draft.copy(fields = fields)
     }
 
-    /**
-     * Closes the entry; the focus goes back to the Change of the trip it opened on, if any: the trip as saved after a
-     * save, as it opened without one.
-     */
     private fun closed() {
         forget(handle)
-        closedOn = draftNow.value?.opened?.let { savedTrip ?: it }
-        savedTrip = null
         problemNow.value = null
         draftNow.value = null
     }

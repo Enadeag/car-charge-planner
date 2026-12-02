@@ -105,7 +105,6 @@ class TripEntryAddAndChangeTest {
         assertThat(entry.notice.value).isEqualTo(Notice.Saved(expected,
             TripEntry.Entered(amsterdam,
                 ListedTrip.of(expected, amsterdam, clock.now.atZone(amsterdam).toLocalDate()))))
-        assertThat(entry.closedOn).isNull()
         assertThat(handle.keys()).isEmpty()
     }
 
@@ -154,26 +153,8 @@ class TripEntryAddAndChangeTest {
         val expected = Trip(Instant.parse("2026-06-02T05:30:00Z"), stored.returnTime(), 120.6, false, true)
         assertThat(trip).isEqualTo(expected)
         assertThat(access.trips).containsExactly(expected)
-        assertThat(entry.closedOn).isEqualTo(expected)
     }
 
-    @Test
-    fun aChangeDiscardedAfterAnotherChangeWasSavedClosesOnItsOwnTripNotTheSavedOne() = runTest {
-        val first = trip(today.plusDays(1), "07:30", today.plusDays(1), "18:00", 300.0)
-        val second = trip(today.plusDays(2), "08:00", today.plusDays(2), "17:00", 150.0)
-        access.trips = listOf(first, second)
-        val entry = entry()
-        entry.change(first, amsterdam)
-        entry.distance("310")
-        saved(entry)
-        assertThat(entry.closedOn).isNotEqualTo(second)
-
-        entry.change(second, amsterdam)
-        entry.distance("160")
-        entry.discard()
-
-        assertThat(entry.closedOn).isEqualTo(second)
-    }
 
     @Test
     fun aDistanceTypedOverTheShownOneIsTheDistanceTyped() = runTest {
@@ -519,6 +500,7 @@ class TripEntryAddAndChangeTest {
         assertThat(entry.draft.value!!.fields.distance).isEqualTo("13")
 
         assertThat(saved(entry)?.distanceKm()).isEqualTo(12.5)
+        entry.noticeShown()
         entry.change(stored, amsterdam)
         entry.distance("12")
         assertThat(saved(entry)?.distanceKm()).isEqualTo(12.0)
@@ -570,52 +552,56 @@ class TripEntryAddAndChangeTest {
     }
 
     @Test
-    fun whileAnotherChangeOfTheTripsRunsSaveDoesNothing() = runTest {
-        val stored = trip(today.plusDays(1), "07:30", today.plusDays(1), "18:00", 300.0)
-        access.trips = listOf(stored)
-        access.tripGate = CompletableDeferred()
-        val entry = added()
-        entry.remove(stored)
-        runCurrent()
-        entry.fill("120")
-
-        entry.save()
-        runCurrent()
-
-        assertThat(access.tripChanges).containsExactly("remove" to stored)
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
-        assertThat(entry.draft.value).isNotNull()
-    }
-
-    @Test
-    fun aSaveThatFailedKeepsTheEntryWithWhatWasEnteredAndTheEnginesWords() = runTest {
-        access.tripFails = "No space left on device"
+    fun aValidSaveClosesTheEntryAtOnceAndTheTripsChangeOnlyOnceTheStoreIsDone() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        access.tripGate = gate
         val entry = added()
         entry.fill("120")
 
         entry.save()
         runCurrent()
 
-        assertThat(entry.saving.value).isEqualTo(SaveState.Failed("No space left on device"))
-        assertThat(entry.draft.value!!.fields.distance).isEqualTo("120")
+        assertThat(entry.draft.value).isNull()
+        assertThat(handle.keys()).isEmpty()
         assertThat(changes).isEmpty()
         assertThat(entry.notice.value).isNull()
+        gate.complete(Unit)
+        runCurrent()
+        val expected = trip(today, "08:00", today, "18:00", 120.0)
+        assertThat(changes).containsExactly(listOf(expected))
+        assertThat(entry.notice.value).isInstanceOf(Notice.Saved::class.java)
     }
 
     @Test
-    fun anEntryOpenedAfterAFailedSaveWasDiscardedStartsWithoutTheFailure() = runTest {
-        access.tripFails = "No space left on device"
+    fun aSaveRemoveAndUndoWaitTheirTurnEachAfterTheNoticeBeforeAndAllRunInOrder() = runTest {
+        val stored = trip(today.plusDays(1), "07:30", today.plusDays(1), "18:00", 300.0)
+        access.trips = listOf(stored)
+        val gate = CompletableDeferred<Unit>()
+        access.tripGate = gate
         val entry = added()
         entry.fill("120")
-        entry.save()
+        entry.remove(stored)
         runCurrent()
-        entry.back()
-        entry.discard()
 
-        entry.add(today, amsterdam)
+        entry.save()
+        entry.undo(stored)
+        gate.complete(Unit)
+        runCurrent()
+        assertThat(access.tripChanges.map { it.first }).containsExactly("remove")
+        entry.noticeShown()
+        runCurrent()
+        assertThat(access.tripChanges.map { it.first }).containsExactly("remove", "add")
+        entry.noticeShown()
+        runCurrent()
 
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
+        val added = trip(today, "08:00", today, "18:00", 120.0)
+        assertThat(access.tripChanges).containsExactly("remove" to stored, "add" to added, "add" to stored)
+        assertThat(access.trips).containsExactlyInAnyOrder(added, stored)
+        assertThat(entry.notice.value).isEqualTo(Notice.Saved(stored))
+        assertThat(entry.busy.value).isFalse()
     }
+
+
 
     @Test
     fun anEntryOpenedAfterARefusalWasDiscardedStartsWithoutTheProblem() = runTest {
@@ -630,22 +616,6 @@ class TripEntryAddAndChangeTest {
         assertThat(entry.problem.value).isNull()
     }
 
-    @Test
-    fun whileTheTripIsSavedNothingChangesOrClosesTheEntry() = runTest {
-        access.tripGate = CompletableDeferred()
-        val entry = added()
-        entry.fill("120")
-        entry.save()
-        runCurrent()
-
-        entry.distance("99")
-        entry.back()
-        entry.discard()
-
-        assertThat(entry.saving.value).isEqualTo(SaveState.Saving)
-        assertThat(entry.draft.value!!.fields.distance).isEqualTo("120")
-        assertThat(entry.discardAsked.value).isFalse()
-    }
 
     @Test
     fun backWithNothingChangedClosesAndAChangeUndoneDoesNotAsk() = runTest {
@@ -691,14 +661,12 @@ class TripEntryAddAndChangeTest {
 
         entry.back()
         assertThat(entry.draft.value).isNull()
-        assertThat(entry.closedOn).isEqualTo(stored)
 
         entry.change(stored, amsterdam)
         entry.returnDay(today.plusDays(2))
         entry.back()
         assertThat(entry.discardAsked.value).isTrue()
         entry.discard()
-        assertThat(entry.closedOn).isEqualTo(stored)
     }
 
     @Test
@@ -822,5 +790,57 @@ class TripEntryAddAndChangeTest {
         val entry = entry()
 
         assertThat(entry.discardAsked.value).isFalse()
+    }
+
+    @Test
+    fun editOnAFailedChangeWhoseTripIsNoLongerStoredOpensItAsANewTripThatSaveAdds() = runTest {
+        val stored = trip(today, "10:00", today, "12:00", 40.0)
+        access.trips = listOf(stored)
+        val entry = entry()
+        entry.change(stored, amsterdam)
+        entry.distance("50")
+        access.tripFails = "No space left on device"
+        entry.save()
+        runCurrent()
+        access.tripFails = null
+        entry.choose(stored, TripChoice.CAN_CHARGE, true)
+        runCurrent()
+
+        entry.editFailed()
+        assertThat(entry.draft.value!!.mode).isEqualTo(Mode.ADD)
+        entry.save()
+        runCurrent()
+
+        val entered = trip(today, "10:00", today, "12:00", 50.0)
+        assertThat(access.tripChanges.last()).isEqualTo("add" to entered)
+        assertThat(access.trips).containsExactlyInAnyOrder(TripChoice.CAN_CHARGE.put(stored, true), entered)
+    }
+
+    @Test
+    fun removeOfATripWhoseOwnRemoveOrChangeWaitsOrRunsDoesNothing() = runTest {
+        val stored = trip(today, "10:00", today, "12:00", 40.0)
+        val other = trip(today, "13:00", today, "15:00", 20.0)
+        access.trips = listOf(stored, other)
+        val gate = CompletableDeferred<Unit>()
+        access.tripGate = gate
+        val entry = entry()
+        entry.change(stored, amsterdam)
+        entry.distance("50")
+        val changed = entry.save()!!
+        runCurrent()
+
+        entry.remove(stored)
+        entry.remove(other)
+        entry.remove(other)
+        gate.complete(Unit)
+        runCurrent()
+        entry.noticeShown()
+        runCurrent()
+        entry.noticeShown()
+        runCurrent()
+
+        assertThat(access.tripChanges).containsExactly("change" to changed, "remove" to other)
+        assertThat(access.trips).containsExactly(changed)
+        assertThat(entry.busy.value).isFalse()
     }
 }

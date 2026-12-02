@@ -70,7 +70,7 @@ class TripEntryTest {
     }
 
     @Test
-    fun whileAChoiceIsSavedItShowsInItsNewStateAndAnotherChoiceOrARemoveDoesNothing() = runTest {
+    fun whileAChoiceIsSavedItShowsInItsNewStateAndAnotherChoiceDoesNothing() = runTest {
         access.trips = listOf(trip, other)
         val gate = CompletableDeferred<Unit>()
         access.tripGate = gate
@@ -81,7 +81,6 @@ class TripEntryTest {
         assertThat(entry.pending.value).isEqualTo(TripEntry.Pending(trip, TripChoice.CAN_CHARGE, true))
         assertThat(entry.busy.value).isTrue()
         entry.choose(other, TripChoice.CAN_CHARGE, false)
-        entry.remove(other)
         runCurrent()
         assertThat(access.tripChanges).hasSize(1)
 
@@ -211,6 +210,7 @@ class TripEntryTest {
         entry.remove(trip)
         runCurrent()
         assertThat(entry.notice.value).isEqualTo(Notice.NotRemoved("No space left on device"))
+        entry.noticeShown()
 
         entry.undo(trip)
         runCurrent()

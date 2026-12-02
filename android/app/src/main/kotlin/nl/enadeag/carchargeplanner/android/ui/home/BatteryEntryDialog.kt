@@ -17,21 +17,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.BatteryEntry
-import nl.enadeag.carchargeplanner.android.home.SaveState
 import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.DiscardChangesDialog
 import nl.enadeag.carchargeplanner.android.ui.components.EntryField
 import nl.enadeag.carchargeplanner.android.ui.components.FieldKind
 import nl.enadeag.carchargeplanner.android.ui.components.FocusOnWindow
-import nl.enadeag.carchargeplanner.android.ui.components.SaveAction
 import nl.enadeag.carchargeplanner.android.ui.components.SaveFailure
 
 /**
  * The entry of the battery level the car shows, while it is open: Material's dialog with a number field, whose
  * keyboard's Done saves as Save does, and Cancel. The field takes the focus when the entry opens, again when Save
- * finds a problem, which shows under it, and when the question over the entry closes. A save that failed says so
- * in the entry, with the English details; while it runs, Save is held, keeping the focus, and shows its progress,
- * and the field takes no typing. Back, or a tap beside the dialog, asks "Discard changes?" when a level was typed.
+ * finds a problem, which shows under it, and when the question over the entry closes. A level Save takes closes the
+ * entry at once. Opened again by Edit after its store failed, the entry says so, with the English details. Back, or a
+ * tap beside the dialog, asks "Discard changes?" when a level was typed.
  */
 @Composable
 internal fun BatteryEntryDialog(entry: BatteryEntry) {
@@ -41,11 +39,9 @@ internal fun BatteryEntryDialog(entry: BatteryEntry) {
     }
     val text by entry.text.collectAsStateWithLifecycle()
     val problems by entry.problems.collectAsStateWithLifecycle()
-    val saving by entry.saving.collectAsStateWithLifecycle()
+    val reason by entry.reason.collectAsStateWithLifecycle()
     val refusals by entry.refusals.collectAsStateWithLifecycle()
     val asked by entry.discardAsked.collectAsStateWithLifecycle()
-    val held by entry.busy.collectAsStateWithLifecycle()
-    val savingNow = saving == SaveState.Saving
     val field = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = { entry.back() },
@@ -59,14 +55,13 @@ internal fun BatteryEntryDialog(entry: BatteryEntry) {
                 Text(stringResource(R.string.battery_entry_text))
                 EntryField(stringResource(R.string.battery_entry_field), stringResource(R.string.battery_entry_hint),
                     text, { entry.edit(it) }, FieldKind.WHOLE, problems[BatteryEntry.Field.LEVEL],
-                    focus = field, imeAction = ImeAction.Done, onAction = { entry.save() },
-                    readOnly = savingNow)
-                SaveFailure(stringResource(R.string.battery_not_saved), (saving as? SaveState.Failed)?.detail)
+                    focus = field, imeAction = ImeAction.Done, onAction = { entry.save() })
+                SaveFailure(stringResource(R.string.battery_not_saved), reason)
             }
         },
-        confirmButton = { SaveAction(saving = savingNow, held = held) { entry.save() } },
+        confirmButton = { AppTextButton(onClick = { entry.save() }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = {
-            AppTextButton(onClick = { entry.cancel() }, enabled = !savingNow) {
+            AppTextButton(onClick = { entry.cancel() }) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

@@ -32,11 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
-import nl.enadeag.carchargeplanner.android.home.SaveState
 import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.DiscardChangesDialog
 import nl.enadeag.carchargeplanner.android.ui.components.FocusOnWindow
-import nl.enadeag.carchargeplanner.android.ui.components.SaveAction
 import nl.enadeag.carchargeplanner.android.ui.components.SaveFailure
 import nl.enadeag.carchargeplanner.android.ui.components.TimeButton
 import nl.enadeag.carchargeplanner.android.ui.components.TimeDialog
@@ -56,9 +54,8 @@ private enum class Picked {
  * day or part of it, and for part of the day the two times, each a button that opens Material's time picker on the
  * phone's 12- or 24-hour clock, as a dial or typed; then Save and Cancel. The choice takes the focus when the entry
  * opens, a time's button when its picker closes, and what had it before when the question over the entry closes. Why
- * Save refused the period shows under the end time, or under the choice for all day; a save that failed says so in
- * the entry, with the English details. While a change of the away
- * periods runs, Save is held, keeping the focus, and while its own save runs it shows its progress. The content
+ * Save refused the period shows under the end time, or under the choice for all day; a period Save takes closes the
+ * entry at once. Opened again by Edit after its store failed, the entry says so, with the English details. The content
  * scrolls, so it stays reachable at a large font size. Back, or a tap beside the dialog, asks "Discard changes?" when
  * the choice or a time changed.
  */
@@ -68,10 +65,8 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
     val shown by entry.draft.collectAsStateWithLifecycle()
     val draft = shown ?: return
     val problem by entry.problem.collectAsStateWithLifecycle()
-    val saving by entry.saving.collectAsStateWithLifecycle()
+    val reason by entry.reason.collectAsStateWithLifecycle()
     val asked by entry.discardAsked.collectAsStateWithLifecycle()
-    val held by entry.busy.collectAsStateWithLifecycle()
-    val savingNow = saving == SaveState.Saving
     val words = dashboardWords(draft.zone)
     var picking by rememberSaveable { mutableStateOf<Picked?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<Picked?>(null) }
@@ -95,17 +90,17 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
                 }
             }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Kinds(draft.kind, choice, enabled = !savingNow) {
+                Kinds(draft.kind, choice) {
                     // the times' buttons may go with the choice, so the focus comes back to the choice
                     returnTo = null
                     entry.choose(it)
                 }
                 if (draft.kind == AwayEntry.Kind.PART_OF_DAY) {
-                    TimeButton(stringResource(R.string.one_off_from), words.time(draft.start), from, !savingNow) {
+                    TimeButton(stringResource(R.string.one_off_from), words.time(draft.start), from) {
                         returnTo = Picked.START
                         picking = Picked.START
                     }
-                    TimeButton(stringResource(R.string.one_off_until), words.time(draft.end), until, !savingNow) {
+                    TimeButton(stringResource(R.string.one_off_until), words.time(draft.end), until) {
                         returnTo = Picked.END
                         picking = Picked.END
                     }
@@ -114,12 +109,12 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
                 problemText?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-                SaveFailure(stringResource(R.string.one_off_not_saved), (saving as? SaveState.Failed)?.detail)
+                SaveFailure(stringResource(R.string.one_off_not_saved), reason)
             }
         },
-        confirmButton = { SaveAction(saving = savingNow, held = held) { entry.save() } },
+        confirmButton = { AppTextButton(onClick = { entry.save() }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = {
-            AppTextButton(onClick = { entry.cancel() }, enabled = !savingNow) {
+            AppTextButton(onClick = { entry.cancel() }) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -140,7 +135,7 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
 
 /** The choice of all day or part of it, as a group of radio buttons; the chosen takes focus. */
 @Composable
-private fun Kinds(chosen: AwayEntry.Kind, focus: FocusRequester, enabled: Boolean, onChoose: (AwayEntry.Kind) -> Unit) {
+private fun Kinds(chosen: AwayEntry.Kind, focus: FocusRequester, onChoose: (AwayEntry.Kind) -> Unit) {
     Column(Modifier.selectableGroup()) {
         AwayEntry.Kind.entries.forEach { kind ->
             val selected = kind == chosen
@@ -148,9 +143,9 @@ private fun Kinds(chosen: AwayEntry.Kind, focus: FocusRequester, enabled: Boolea
             val focused = if (selected) Modifier.focusProperties { canFocus = true }.focusRequester(focus) else Modifier
             Row(verticalAlignment = Alignment.CenterVertically,
                 modifier = focused.fillMaxWidth().heightIn(min = 48.dp)
-                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton,
+                    .selectable(selected = selected, role = Role.RadioButton,
                         onClick = { onChoose(kind) })) {
-                RadioButton(selected = selected, onClick = null, enabled = enabled)
+                RadioButton(selected = selected, onClick = null)
                 Text(stringResource(if (kind == AwayEntry.Kind.ALL_DAY) R.string.one_off_whole_day
                     else R.string.one_off_part_of_day), modifier = Modifier.padding(start = 8.dp))
             }

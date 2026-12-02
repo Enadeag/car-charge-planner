@@ -46,7 +46,6 @@ class BatteryEntryTest {
         assertThat(entry.open.value).isTrue()
         assertThat(entry.text.value).isEmpty()
         assertThat(entry.problems.value).isEmpty()
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
     }
 
     @ParameterizedTest
@@ -89,7 +88,6 @@ class BatteryEntryTest {
         assertThat(entry.refusals.value).isEqualTo(1)
         assertThat(access.batteryLevels).isEmpty()
         assertThat(entry.open.value).isTrue()
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
         assertThat(plannedAgain).isZero()
     }
 
@@ -183,70 +181,26 @@ class BatteryEntryTest {
     }
 
     @Test
-    fun aSaveThatFailedKeepsTheEntryOpenWithWhatWasTypedAndWhy() = runTest {
+    fun aStoreThatFailedKeepsWhatWasTypedAndEditOpensTheEntryOnItWithWhy() = runTest {
         access.batteryFails = "battery.json is not written: written by a newer version of the app"
         val entry = typed("64")
-
         entry.save()
         runCurrent()
-
-        assertThat(entry.open.value).isTrue()
-        assertThat(entry.text.value).isEqualTo("64")
-        assertThat(entry.saving.value).isEqualTo(SaveState.Failed(
-            "battery.json is not written: written by a newer version of the app"))
+        assertThat(entry.open.value).isFalse()
         assertThat(entry.notice.value).isNull()
         assertThat(plannedAgain).isZero()
-    }
 
-    @Test
-    fun aFailedSaveIsForgottenWhenTheEntryIsCancelledAndOpenedAgain() = runTest {
-        access.batteryFails = "No space left on device"
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
+        val opened = entry.editFailed()
 
-        entry.cancel()
-        entry.open()
-
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
-    }
-
-    @Test
-    fun aSaveAfterAFailureThatWorksClosesTheEntry() = runTest {
-        access.batteryFails = "No space left on device"
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
-
-        access.batteryFails = null
-        entry.save()
-        runCurrent()
-
-        assertThat(entry.open.value).isFalse()
-        assertThat(access.batteryLevels).containsExactly(Percent(64.0))
-    }
-
-    @Test
-    fun whileASaveRunsNothingClosesTheEntryAndASecondSaveIsNotStarted() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
-        assertThat(entry.saving.value).isEqualTo(SaveState.Saving)
-
-        entry.save()
-        entry.cancel()
-        entry.back()
-        runCurrent()
-
+        assertThat(opened).isTrue()
         assertThat(entry.open.value).isTrue()
-        assertThat(entry.discardAsked.value).isFalse()
-        gate.complete(Unit)
-        runCurrent()
-        assertThat(access.batteryLevels).containsExactly(Percent(64.0))
-        assertThat(plannedAgain).isEqualTo(1)
+        assertThat(entry.text.value).isEqualTo("64")
+        assertThat(entry.reason.value).isEqualTo("battery.json is not written: written by a newer version of the app")
+        assertThat(entry.failed.value).isNull()
     }
+
+
+
 
     @Test
     fun cancelClosesAtOnceAndForgetsWhatWasTyped() = runTest {
@@ -370,58 +324,8 @@ class BatteryEntryTest {
         assertThat(handle.keys()).containsExactlyInAnyOrder("batteryish", "car.text.BATTERY")
     }
 
-    @Test
-    fun whileASaveRunsTheEntryIsBusyAndASecondSaveStartsNothing() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
 
-        val busy = entry.busy.value
-        entry.save()
-        gate.complete(Unit)
-        runCurrent()
 
-        assertThat(busy).isTrue()
-        assertThat(entry.busy.value).isFalse()
-        assertThat(access.batteryLevels).containsExactly(Percent(64.0))
-        assertThat(entry.refusals.value).isZero()
-    }
-
-    @Test
-    fun whileASaveRunsTypingIsIgnored() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        access.batteryFails = "No space left on device"
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
-
-        entry.edit("70")
-        gate.complete(Unit)
-        runCurrent()
-
-        assertThat(entry.text.value).isEqualTo("64")
-        assertThat(entry(handle.afterTheSystemEndedTheApp()).text.value).isEqualTo("64")
-    }
-
-    @Test
-    fun whileASaveRunsDiscardDoesNothing() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        access.batteryFails = "No space left on device"
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
-
-        entry.discard()
-        gate.complete(Unit)
-        runCurrent()
-
-        assertThat(entry.open.value).isTrue()
-        assertThat(entry.text.value).isEqualTo("64")
-    }
 
     @Test
     fun aClosedEntryHoldsNoTypedLevelOrProblem() = runTest {
@@ -492,25 +396,8 @@ class BatteryEntryTest {
         entry.save()
         runCurrent()
 
-        assertThat(entry.saving.value).isEqualTo(SaveState.Failed("No space left on device"))
+        assertThat(entry.failed.value?.detail).isEqualTo("No space left on device")
         assertThat(entry.notice.value).isNull()
     }
 
-    /** The field's text is put in the handle directly, as typing is ignored while the save runs. */
-    @Test
-    fun whileASaveRunsSaveCountsNoRefusalAlsoForATextItWouldRefuse() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.batteryGate = gate
-        val entry = typed("64")
-        entry.save()
-        runCurrent()
-        handle["battery.text.LEVEL"] = "no number"
-
-        entry.save()
-        gate.complete(Unit)
-        runCurrent()
-
-        assertThat(entry.refusals.value).isZero()
-        assertThat(entry.problems.value).isEmpty()
-    }
 }

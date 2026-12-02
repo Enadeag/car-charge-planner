@@ -79,17 +79,6 @@ internal fun HeldButton(busy: Boolean, onClick: () -> Unit, modifier: Modifier =
         colors = if (busy) colours.copy(contentColor = colours.disabledContentColor) else colours, content = content)
 }
 
-/**
- * An entry's Save, as a [HeldButton]: held while any of the entry's changes runs, so it keeps the focus, and showing
- * its progress while the entry's own save runs.
- */
-@Composable
-internal fun SaveAction(saving: Boolean, held: Boolean, onSave: () -> Unit) {
-    HeldButton(busy = held, onClick = onSave) {
-        SaveLabel(saving)
-    }
-}
-
 @Composable
 private fun SaveLabel(saving: Boolean) {
     if (saving) {
