@@ -53,7 +53,7 @@
   <string name="phone_location_refused_for_good">De app mag de locatie van de telefoon niet gebruiken, en Android vraagt het niet nog een keer. Sta het toe in de app-instellingen.</string>
   <string name="phone_location_open_settings">App-instellingen openen</string>
   <string name="phone_location_off">Locatie staat uit op de telefoon. Zet die aan en probeer het opnieuw.</string>
-  <string name="phone_location_no_fix">De telefoon vond geen locatie. Probeer het later opnieuw, of zoek of typ de plaats.</string>
+  <string name="phone_location_no_fix">De telefoon vond geen locatie. Probeer het later opnieuw, of vul de coördinaten zelf in.</string>
   <string name="phone_location_why_title">Locatie van de telefoon gebruiken?</string>
   <string name="phone_location_why">De app rondt de locatie af op ongeveer 1 km en vult er alleen de coördinaten mee in. Net als coördinaten die je typt, gaan die alleen naar je voorspellingsdienst en je eventuele reservedienst.</string>
   <string name="phone_location_why_continue">Doorgaan</string>
