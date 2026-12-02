@@ -299,31 +299,31 @@ class SetUpSessionTest {
         val london = Place("London", Coordinates(51.5085, -0.1257), ZoneId.of("Europe/London"), "", "United Kingdom",
             "")
         session.choose(PlaceSearch.Result(london, "London, United Kingdom"))
-        phone.finds(52.165, 5.385)
+        phone.finds(50.845, 4.355)
 
         session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
         runCurrent()
 
         val location = session.flow.location
-        assertThat(location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.17")
-        assertThat(location.text(LocationForm.Field.LONGITUDE)).isEqualTo("5.39")
-        assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Filled("52.17", "5.39"))
+        assertThat(location.text(LocationForm.Field.LATITUDE)).isEqualTo("50.85")
+        assertThat(location.text(LocationForm.Field.LONGITUDE)).isEqualTo("4.36")
+        assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Filled("50.85", "4.36"))
         // as typed coordinates: the chosen place's name goes, and the zone is the phone's again
         assertThat(location.placeName()).isNull()
         assertThat(location.timeZone()).isEqualTo(amsterdam)
         assertThat(session.next()).isTrue()
-        assertThat(session.flow.config().system().location()).isEqualTo(Coordinates(52.17, 5.39))
+        assertThat(session.flow.config().system().location()).isEqualTo(Coordinates(50.85, 4.36))
     }
 
     @Test
     fun anotherEditOfTheCoordinatesTakesTheLineAway() = runTest {
         val session = session()
         session.next()
-        phone.finds(52.165, 5.385)
+        phone.finds(50.845, 4.355)
         session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
         runCurrent()
 
-        session.typeCoordinate(LocationForm.Field.LONGITUDE, "5.4")
+        session.typeCoordinate(LocationForm.Field.LONGITUDE, "4.4")
 
         assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Idle)
     }
@@ -337,7 +337,7 @@ class SetUpSessionTest {
         runCurrent()
 
         assertThat(session.next()).isTrue()
-        phone.finds(52.165, 5.385)
+        phone.finds(50.845, 4.355)
         runCurrent()
 
         assertThat(session.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.0907")

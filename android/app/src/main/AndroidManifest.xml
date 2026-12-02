@@ -7,7 +7,8 @@
   <!-- the notifications, which Android 13 and later ask the owner for; the dashboard's card asks -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- the coarse location, only when the owner presses "Use the phone's location" on the Location step or page; never
-       the fine or the background location (#312). AndroidPhoneLocation is the one class that uses it -->
+       the fine or the background location (#312). AndroidPhoneLocation is the one class that asks
+       Android for the location -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <!-- the location is a choice: a phone without it, or without finding it from the networks, still installs the app -->
   <uses-feature android:name="android.hardware.location" android:required="false" />

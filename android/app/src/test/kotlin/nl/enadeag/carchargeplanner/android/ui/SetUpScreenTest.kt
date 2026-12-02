@@ -44,6 +44,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.DayOfWeek
@@ -1253,14 +1254,35 @@ class SetUpScreenTest {
             session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         }
         foldIsOpen(false)
-        phone.finds(52.165, 5.385)
+        phone.finds(50.845, 4.355)
 
         click(R.string.phone_location_use)
         compose.waitForIdle()
 
-        compose.onNodeWithText(text(R.string.phone_location_filled, "52.17", "5.39")).assertExists()
+        compose.onNodeWithText(text(R.string.phone_location_filled, "50.85", "4.36")).assertExists()
         compose.onNodeWithText(text(R.string.place_not_chosen)).assertExists()
         foldIsOpen(true)
-        field(R.string.latitude).assert(hasText("52.17", substring = true)).assertIsFocused()
+        field(R.string.latitude).assert(hasText("50.85", substring = true)).assertIsFocused()
+    }
+
+    @Test
+    fun theAppGoingToTheBackgroundStopsFindingThePhonesLocation() {
+        shadowOf(compose.activity.application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val session = show()
+        compose.runOnIdle {
+            session.next()
+            session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
+        }
+        click(R.string.phone_location_use)
+        compose.onNodeWithText(text(R.string.phone_location_finding)).assertExists()
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        phone.finds(50.845, 4.355)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.phone_location_use)).assertExists()
+        compose.onNodeWithText(text(R.string.phone_location_filled, "50.85", "4.36")).assertDoesNotExist()
+        assertThat(session.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.0907")
     }
 }

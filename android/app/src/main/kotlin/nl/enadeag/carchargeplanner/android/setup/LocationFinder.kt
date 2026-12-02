@@ -47,7 +47,10 @@ class LocationFinder(private val phone: PhoneLocation, private val scope: Corout
         /** Location is off in the phone's settings. */
         LOCATION_OFF,
 
-        /** Android found no location within [LONGEST_WAIT]. */
+        /**
+         * Android found no location: none within [LONGEST_WAIT], or none at once, as the phone cannot find its
+         * location from the networks at all.
+         */
         NO_FIX,
     }
 
@@ -145,6 +148,16 @@ class LocationFinder(private val phone: PhoneLocation, private val scope: Corout
         finding?.cancel()
         finding = null
         stateNow.value = State.Idle
+    }
+
+    /**
+     * The screen stopped, as the app went to the background: a search still running stops, and the line is as before
+     * the press, so it says nothing untrue on return. A line that says what was filled in or why not stays.
+     */
+    fun stopped() {
+        if (stateNow.value == State.Finding) {
+            cancel()
+        }
     }
 
     private fun find() {

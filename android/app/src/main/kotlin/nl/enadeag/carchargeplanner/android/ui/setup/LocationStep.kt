@@ -45,6 +45,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.FieldProblem
@@ -252,6 +254,12 @@ private fun PhoneLocationButton(phone: LocationFinder) {
     fun rationaleWanted() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, COARSE)
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         phone.answered(granted, rationaleWanted())
+    }
+    // a search does not run on in the background; turning the phone also stops the activity, but not the search
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (activity?.isChangingConfigurations != true) {
+            phone.stopped()
+        }
     }
     val finding = state == LocationFinder.State.Finding
     HeldOutlinedButton(finding, onClick = {
