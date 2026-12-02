@@ -91,8 +91,8 @@ android {
         // A release commit sets the version name without -SNAPSHOT, the next one with it (docs/dev/ci-and-releasing.md,
         // Releasing the Android app). The version code is written out so it can be read from this file; the
         // check stops the build when it is not the code the name gives.
-        versionName = "0.2.2-SNAPSHOT"
-        versionCode = 202
+        versionName = "0.3.0"
+        versionCode = 300
         AppVersion.check(checkNotNull(versionCode), checkNotNull(versionName))
         testInstrumentationRunner = if (instrumentedBuildType == "minified") {
             "nl.enadeag.carchargeplanner.android.minified.MinifiedTestRunner"
