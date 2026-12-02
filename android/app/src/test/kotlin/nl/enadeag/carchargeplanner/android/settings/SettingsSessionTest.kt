@@ -22,6 +22,8 @@ import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.PanelsForm
 import nl.enadeag.carchargeplanner.android.form.PlanningForm
 import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
+import nl.enadeag.carchargeplanner.android.setup.LocationFinder
 import nl.enadeag.carchargeplanner.android.setup.PlaceSearch
 import nl.enadeag.carchargeplanner.android.setup.SetUpCheck
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
@@ -52,12 +54,14 @@ class SettingsSessionTest {
         draft.typical())
     private val access = FakeEngineAccess(StartState.Ready(stored))
     private val handle = SavedStateHandle()
+    private val phone = FakePhoneLocation()
     private var closed = 0
     private val unusable = mutableListOf<StartState.WithoutSettings>()
 
     private fun TestScope.session(on: SavedStateHandle = handle, saves: Saves = Saves(access, backgroundScope)) =
-        SettingsSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, backgroundScope,
-            StandardTestDispatcher(testScheduler), stored, { closed++ }) { unusable += it }.also { runCurrent() }
+        SettingsSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, phone,
+            backgroundScope, StandardTestDispatcher(testScheduler), stored, { closed++ }) { unusable += it }
+            .also { runCurrent() }
 
     private fun storedNow() = (access.settings as StartState.Ready).config
 
@@ -310,7 +314,8 @@ class SettingsSessionTest {
             PlaceName("Utrecht, Netherlands")), stored.typical())
         access.settings = StartState.Ready(named)
         val session = SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
-            Saves(access, backgroundScope), backgroundScope, StandardTestDispatcher(testScheduler), named, { }) { }
+            Saves(access, backgroundScope), phone, backgroundScope,
+            StandardTestDispatcher(testScheduler), named, { }) { }
         session.open(SettingsPage.CAR_AND_HOUSE)
         session.forms.car.edit(CarForm.Field.BATTERY, "75")
 
@@ -336,7 +341,8 @@ class SettingsSessionTest {
         val config = stored.withForecast(forecast)
         access.settings = StartState.Ready(config)
         return SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
-            Saves(access, backgroundScope), backgroundScope, StandardTestDispatcher(testScheduler), config, { }) { }
+            Saves(access, backgroundScope), phone, backgroundScope,
+            StandardTestDispatcher(testScheduler), config, { }) { }
             .also { runCurrent() }
     }
 
@@ -548,7 +554,8 @@ class SettingsSessionTest {
             PlaceName("Utrecht, Netherlands")), stored.typical())
         access.settings = StartState.Ready(named)
         val session = SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
-            Saves(access, backgroundScope), backgroundScope, StandardTestDispatcher(testScheduler), named, { }) { }
+            Saves(access, backgroundScope), phone, backgroundScope,
+            StandardTestDispatcher(testScheduler), named, { }) { }
         session.open(SettingsPage.LOCATION)
 
         session.forms.location.edit(LocationForm.Field.LONGITUDE, "5.1215")
@@ -566,7 +573,8 @@ class SettingsSessionTest {
             stored.typical())
         access.settings = StartState.Ready(stored)
         val session = SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
-            Saves(access, backgroundScope), backgroundScope, StandardTestDispatcher(testScheduler), stored, { }) { }
+            Saves(access, backgroundScope), phone, backgroundScope,
+            StandardTestDispatcher(testScheduler), stored, { }) { }
         session.open(SettingsPage.LOCATION)
 
         session.forms.location.edit(LocationForm.Field.LATITUDE, "38.8")
@@ -764,5 +772,44 @@ class SettingsSessionTest {
 
         assertThat(places.state.value).isEqualTo(PlaceSearch.State.Idle)
         assertThat(check.state.value).isNotInstanceOf(SetUpCheck.State.Works::class.java)
+    }
+
+    @Test
+    fun inSettingsThePhonesLocationDropsTheStoredPlacesNameAndLeavesTheStoredZone() = runTest {
+        val lisbon = ZoneId.of("Europe/Lisbon")
+        val named = stored.withSystem(stored.system().withPlace(Coordinates(38.7223, -9.1393), lisbon,
+            PlaceName("Lisbon, Portugal")), stored.typical())
+        access.settings = StartState.Ready(named)
+        val session = SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
+            Saves(access, backgroundScope), phone, backgroundScope, StandardTestDispatcher(testScheduler), named,
+            { }) { }
+        session.open(SettingsPage.LOCATION)
+        phone.finds(38.725, -9.125)
+
+        session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
+        runCurrent()
+        session.save()
+        runCurrent()
+
+        assertThat(storedNow().system().location()).isEqualTo(Coordinates(38.73, -9.13))
+        assertThat(storedNow().system().timezone()).isEqualTo(lisbon)
+        assertThat(storedNow().system().place()).isEmpty()
+    }
+
+    @Test
+    fun leavingTheLocationPageStopsFindingThePhonesLocation() = runTest {
+        val session = session()
+        session.open(SettingsPage.LOCATION)
+        val finding = session.phoneLocation
+        finding.pressed(permitted = true, rationaleWanted = false)
+        runCurrent()
+
+        session.back()
+        phone.finds(38.715, -9.135)
+        runCurrent()
+        session.open(SettingsPage.LOCATION)
+
+        assertThat(finding.state.value).isEqualTo(LocationFinder.State.Idle)
+        assertThat(session.forms.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.0907")
     }
 }

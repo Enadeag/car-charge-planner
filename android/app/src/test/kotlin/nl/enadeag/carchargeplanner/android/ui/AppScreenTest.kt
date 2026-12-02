@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.NumberText
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.start.AppFlow
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
@@ -49,7 +50,7 @@ class AppScreenTest {
 
     @Test
     fun theHomesSettingsOpensTheListAndUpComesBackToTheHome() {
-        val flow = AppFlow(access, Saves(access, scope), scope, scope, SavedStateHandle(),
+        val flow = AppFlow(access, Saves(access, scope), FakePhoneLocation(), scope, scope, SavedStateHandle(),
             NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, Dispatchers.Main.immediate, Clock.systemUTC())
         val card = allowedCard(scope)
         compose.setContent { AppTheme { AppScreen(flow, card, OffWifiOnly) } }

@@ -22,6 +22,7 @@ import nl.enadeag.carchargeplanner.android.home.Dashboard
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.home.Plans
 import nl.enadeag.carchargeplanner.android.settings.SettingsPage
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.setup.PlaceSearch
 import nl.enadeag.carchargeplanner.android.setup.SetUpAgain
 import nl.enadeag.carchargeplanner.android.setup.SetUpSession
@@ -51,8 +52,9 @@ class AppFlowTest {
 
     private fun TestScope.flow(access: FakeEngineAccess, saves: Saves = Saves(access, backgroundScope),
         handle: SavedStateHandle = SavedStateHandle()) =
-        AppFlow(access, saves, backgroundScope, backgroundScope, handle, NumberText(Locale.ENGLISH),
-            { amsterdam }, { "en" }, StandardTestDispatcher(testScheduler), Clock.systemUTC()).also { runCurrent() }
+        AppFlow(access, saves, FakePhoneLocation(), backgroundScope, backgroundScope, handle,
+            NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, StandardTestDispatcher(testScheduler),
+            Clock.systemUTC()).also { runCurrent() }
 
     /** The home with its plan in, then Settings opened from it. */
     private fun TestScope.settingsFromThePlannedHome(access: FakeEngineAccess, saves: Saves = Saves(access,
@@ -635,8 +637,8 @@ class AppFlowTest {
     fun eachPlanTheHomeAskedForIsPassedOnBeforeItShows() = runTest {
         val access = FakeEngineAccess(StartState.Ready(config))
         val seen = mutableListOf<Outlook>()
-        val flow = AppFlow(access, Saves(access, backgroundScope), backgroundScope, backgroundScope,
-            SavedStateHandle(), NumberText(Locale.ENGLISH), { amsterdam }, { "en" },
+        val flow = AppFlow(access, Saves(access, backgroundScope), FakePhoneLocation(), backgroundScope,
+            backgroundScope, SavedStateHandle(), NumberText(Locale.ENGLISH), { amsterdam }, { "en" },
             StandardTestDispatcher(testScheduler), Clock.systemUTC(), seen = { seen += it })
         runCurrent()
 

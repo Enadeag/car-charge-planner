@@ -94,10 +94,12 @@ Artifact: org.jetbrains.kotlinx:kotlinx-serialization-core-jvm
 Artifact: org.jetbrains:annotations
 Artifact: org.jspecify:jspecify
 
-Copied: Material's Filled icons SolarPower, ElectricCar, EvStation, WbCloudy, EventBusy, Schedule and BatteryFull, in
+Copied: Material's Filled icons SolarPower, ElectricCar, EvStation, WbCloudy, EventBusy, Schedule, BatteryFull and
+MyLocation, in
 android/app/src/main/kotlin/nl/enadeag/carchargeplanner/android/ui/settings/SettingsIcons.kt
-From: androidx.compose.material:material-icons-extended-android 1.7.8 (its sources jar), not a dependency of the app
-Changed: the seven files merged into one object in that package, each icon built on first use; icon names (`Filled.X`)
+From: androidx.compose.material:material-icons-extended-android 1.7.8 (its sources jar; MyLocation's path data read
+from its compiled class), not a dependency of the app
+Changed: the eight files merged into one object in that package, each icon built on first use; icon names (`Filled.X`)
 and path data unchanged, reached as `SettingsIcons.X`
 Source: https://cs.android.com/androidx/platform/frameworks/support
 Licence: Apache-2.0, as the library's pom names it.

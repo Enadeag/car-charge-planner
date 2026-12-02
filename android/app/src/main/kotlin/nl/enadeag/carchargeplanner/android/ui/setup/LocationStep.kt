@@ -1,5 +1,10 @@
 package nl.enadeag.carchargeplanner.android.ui.setup
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,15 +12,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,14 +35,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.FieldProblem
 import nl.enadeag.carchargeplanner.android.form.LocationForm
+import nl.enadeag.carchargeplanner.android.setup.LocationFinder
 import nl.enadeag.carchargeplanner.android.setup.PlaceSearch
 import nl.enadeag.carchargeplanner.android.setup.SetUpSession
 import nl.enadeag.carchargeplanner.android.ui.components.EntryField
@@ -44,6 +61,10 @@ import nl.enadeag.carchargeplanner.android.ui.components.rememberFieldFocus
 import nl.enadeag.carchargeplanner.engine.forecast.PlaceResults
 import nl.enadeag.carchargeplanner.android.ui.components.AppButton
 import nl.enadeag.carchargeplanner.android.ui.components.AppOutlinedButton
+import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
+import nl.enadeag.carchargeplanner.android.ui.components.HeldOutlinedButton
+import nl.enadeag.carchargeplanner.android.ui.notify.openAppSettings
+import nl.enadeag.carchargeplanner.android.ui.settings.SettingsIcons
 
 /**
  * Where the home is, as Settings' Location page shows it too.
@@ -52,17 +73,18 @@ import nl.enadeag.carchargeplanner.android.ui.components.AppOutlinedButton
  */
 @Composable
 internal fun LocationStep(session: SetUpSession, edits: Edits, problems: ProblemFocus) {
-    LocationFields(session.flow.location, session.places, session.providerName(), true, edits, problems,
-        session::choose, session::typeCoordinate)
+    LocationFields(session.flow.location, session.places, session.phoneLocation, session.providerName(), true, edits,
+        problems, session::choose, session::typeCoordinate)
 }
 
 /**
  * The location page, the same in set-up and Settings. A problem in a coordinate opens the fold, which stays open also
- * after the problem is put right, so the field being corrected does not fold away.
+ * after the problem is put right, so the field being corrected does not fold away. The phone's location filled in
+ * opens it too, and takes the focus to the latitude, once per location filled in.
  */
 @Composable
-internal fun LocationFields(location: LocationForm, places: PlaceSearch, provider: String, hasSearch: Boolean,
-    edits: Edits, problems: ProblemFocus, onChoose: (PlaceSearch.Result) -> Unit,
+internal fun LocationFields(location: LocationForm, places: PlaceSearch, phone: LocationFinder, provider: String,
+    hasSearch: Boolean, edits: Edits, problems: ProblemFocus, onChoose: (PlaceSearch.Result) -> Unit,
     onType: (LocationForm.Field, String) -> Unit) {
     val shown by location.problems.collectAsStateWithLifecycle()
     val name = edits.shown { location.placeName() }
@@ -81,6 +103,18 @@ internal fun LocationFields(location: LocationForm, places: PlaceSearch, provide
             line.requestFocus()
         }
     }
+    val filledCount by phone.filledCount.collectAsStateWithLifecycle()
+    // as for a choice: a location filled in before the page was shown neither opens the fold nor takes the focus again
+    val firstFilled = remember(phone) { phone.filledCount.value }
+    var focusedFill by remember(phone) { mutableIntStateOf(firstFilled) }
+    LaunchedEffect(filledCount) {
+        if (filledCount != firstFilled) {
+            // the fields show what the location filled in, which the screen does not watch by itself
+            edits.make { }
+            folded = false
+        }
+    }
+    val latitudeFocus = LatitudeFocus(filledCount != focusedFill) { focusedFill = filledCount }
     LaunchedEffect(coordinateProblem) {
         // open after the problem too, so the field the owner is putting right does not fold away under them
         if (coordinateProblem) {
@@ -90,7 +124,8 @@ internal fun LocationFields(location: LocationForm, places: PlaceSearch, provide
 
     if (!hasSearch) {
         Text(stringResource(R.string.settings_no_place_search, provider))
-        CoordinateFields(location, edits, problems, shown, onType)
+        PhoneLocationButton(phone)
+        CoordinateFields(location, edits, problems, shown, onType, latitudeFocus)
         return
     }
     Text(name?.let { stringResource(R.string.place_chosen, it.text()) } ?: stringResource(R.string.place_not_chosen),
@@ -106,23 +141,44 @@ internal fun LocationFields(location: LocationForm, places: PlaceSearch, provide
         Text(stringResource(R.string.place_search))
     }
     SearchResults(places) { result -> edits.make { onChoose(result) } }
+    PhoneLocationButton(phone)
     Fold(stringResource(R.string.coordinates_fold), !folded || coordinateProblem,
         { open -> if (!coordinateProblem) folded = !open }) {
-        CoordinateFields(location, edits, problems, shown, onType)
+        CoordinateFields(location, edits, problems, shown, onType, latitudeFocus)
     }
 }
 
+/**
+ * Whether the latitude is to take the focus, as the phone's location was just filled in.
+ *
+ * @property wanted true until the latitude took it
+ * @property taken called once it did
+ */
+private class LatitudeFocus(val wanted: Boolean, val taken: () -> Unit)
+
 @Composable
 private fun CoordinateFields(location: LocationForm, edits: Edits, problems: ProblemFocus,
-    shown: Map<LocationForm.Field, FieldProblem>, onType: (LocationForm.Field, String) -> Unit) {
+    shown: Map<LocationForm.Field, FieldProblem>, onType: (LocationForm.Field, String) -> Unit,
+    latitudeFocus: LatitudeFocus) {
     listOf(
         LocationForm.Field.LATITUDE to (R.string.latitude to R.string.latitude_hint),
         LocationForm.Field.LONGITUDE to (R.string.longitude to R.string.longitude_hint),
     ).forEachIndexed { index, (field, texts) ->
+        val focus = rememberFieldFocus(problems, index + 1, field in shown)
         NumberField(stringResource(texts.first), stringResource(texts.second),
             edits.shown { location.text(field) }, { text -> edits.make { onType(field, text) } },
-            FieldKind.SIGNED, shown[field], focus = rememberFieldFocus(problems, index + 1, field in shown),
+            FieldKind.SIGNED, shown[field], focus = focus,
             imeAction = if (field == LocationForm.Field.LONGITUDE) ImeAction.Done else ImeAction.Next)
+        if (field == LocationForm.Field.LATITUDE) {
+            LaunchedEffect(latitudeFocus.wanted) {
+                if (latitudeFocus.wanted) {
+                    // the field is placed by the next frame, also when the fold just opened, which this waits for
+                    withFrameNanos { }
+                    focus.requestFocus()
+                    latitudeFocus.taken()
+                }
+            }
+        }
     }
     TimeZone(edits.shown { location.timeZone()?.id.orEmpty() }) { zone -> edits.make { location.choose(zone) } }
 }
@@ -179,3 +235,83 @@ private fun TimeZone(zone: String, onChoose: (java.time.ZoneId) -> Unit) {
         }, onDismiss = { choosing = false })
     }
 }
+
+/**
+ * "Use the phone's location", with the line under it that says what it filled in or why it filled in nothing. While
+ * the phone looks it is off but keeps the focus, as every control that waits does. The permission is asked on the
+ * press, in context; only when Android wants the app to say why, as the owner refused it before, a dialog says it
+ * first. After a refusal Android no longer asks for, the line has a button to the app's own page of Android's
+ * settings.
+ */
+@Composable
+private fun PhoneLocationButton(phone: LocationFinder) {
+    val state by phone.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    var explaining by rememberSaveable { mutableStateOf(false) }
+    fun rationaleWanted() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, COARSE)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        phone.answered(granted, rationaleWanted())
+    }
+    val finding = state == LocationFinder.State.Finding
+    HeldOutlinedButton(finding, onClick = {
+        val permitted = ContextCompat.checkSelfPermission(context, COARSE) == PackageManager.PERMISSION_GRANTED
+        when (phone.pressed(permitted, rationaleWanted())) {
+            LocationFinder.Press.FINDING -> Unit
+            LocationFinder.Press.EXPLAIN -> explaining = true
+            LocationFinder.Press.ASK -> ask.launch(COARSE)
+        }
+    }) {
+        if (finding) {
+            CircularProgressIndicator(modifier = Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
+        } else {
+            Icon(SettingsIcons.MyLocation, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        }
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(if (finding) R.string.phone_location_finding else R.string.phone_location_use))
+    }
+    Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (val now = state) {
+            LocationFinder.State.Idle, LocationFinder.State.Finding -> Unit
+            is LocationFinder.State.Filled ->
+                Text(stringResource(R.string.phone_location_filled, now.latitude, now.longitude))
+            is LocationFinder.State.Failed -> {
+                Text(stringResource(when (now.cause) {
+                    LocationFinder.Cause.REFUSED -> R.string.phone_location_refused
+                    LocationFinder.Cause.REFUSED_FOR_GOOD -> R.string.phone_location_refused_for_good
+                    LocationFinder.Cause.LOCATION_OFF -> R.string.phone_location_off
+                    LocationFinder.Cause.NO_FIX -> R.string.phone_location_no_fix
+                }))
+                if (now.cause == LocationFinder.Cause.REFUSED_FOR_GOOD) {
+                    AppTextButton(onClick = { openAppSettings(context) }) {
+                        Text(stringResource(R.string.phone_location_open_settings))
+                    }
+                }
+            }
+        }
+    }
+    if (explaining) {
+        AlertDialog(
+            onDismissRequest = { explaining = false },
+            title = { Text(stringResource(R.string.phone_location_why_title)) },
+            text = { Text(stringResource(R.string.phone_location_why)) },
+            confirmButton = {
+                AppTextButton(onClick = {
+                    explaining = false
+                    ask.launch(COARSE)
+                }) {
+                    Text(stringResource(R.string.phone_location_why_continue))
+                }
+            },
+            dismissButton = {
+                AppTextButton(onClick = { explaining = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** The one location permission the app asks for: coarse, never the fine or the background one (#312). */
+private const val COARSE = Manifest.permission.ACCESS_COARSE_LOCATION

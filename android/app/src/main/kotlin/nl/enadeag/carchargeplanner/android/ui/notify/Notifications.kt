@@ -206,6 +206,17 @@ internal fun openBatteryOptimisationSettings(context: Context) {
 }
 
 /**
+ * Opens the app's own page of Android's settings, where the owner allows a permission Android no longer asks for,
+ * such as the location; nothing when the phone cannot open it.
+ *
+ * @param context a context that can start an activity, such as the screen's
+ */
+internal fun openAppSettings(context: Context) {
+    started(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null)))
+}
+
+/**
  * Whether Android leaves the app out of its battery optimisation now.
  *
  * @param context any of the app's contexts
@@ -220,8 +231,7 @@ internal fun exemptFromBatteryOptimisation(context: Context): Boolean =
  */
 private fun openSettings(context: Context, wanted: Intent) {
     if (!started(context, wanted)) {
-        started(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", context.packageName, null)))
+        openAppSettings(context)
     }
 }
 

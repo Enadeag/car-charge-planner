@@ -79,6 +79,21 @@ internal fun HeldButton(busy: Boolean, onClick: () -> Unit, modifier: Modifier =
         colors = if (busy) colours.copy(contentColor = colours.disabledContentColor) else colours, content = content)
 }
 
+/**
+ * Material's outlined button that is off while a change runs yet keeps the focus, as [HeldButton]: its words and
+ * outline look off, and a press does nothing until the change is done.
+ *
+ * @param onClick what a press does while no change runs
+ */
+@Composable
+internal fun HeldOutlinedButton(busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit) {
+    val colours = ButtonDefaults.outlinedButtonColors()
+    OutlinedButton(onClick = { if (!busy) onClick() }, modifier = modifier.heightIn(min = LEAST_HEIGHT),
+        colors = if (busy) colours.copy(contentColor = colours.disabledContentColor) else colours,
+        border = ButtonDefaults.outlinedButtonBorder(enabled = !busy), content = content)
+}
+
 @Composable
 private fun SaveLabel(saving: Boolean) {
     if (saving) {

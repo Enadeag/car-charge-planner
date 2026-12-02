@@ -44,6 +44,7 @@ class LocationForm(private val handle: SavedStateHandle, numbers: NumberText, pr
 
     private companion object {
         const val DECIMALS = 4
+        const val PHONE_DECIMALS = 2
         const val ZONE_CHOSEN = "location.zoneChosen"
         const val PLACE_NAME = "location.placeName"
         const val PLACE_LATITUDE = "location.placeLatitude"
@@ -75,6 +76,18 @@ class LocationForm(private val handle: SavedStateHandle, numbers: NumberText, pr
         state.edit(Field.PLACE, "")
         handle[ZONE_CHOSEN] = false
         keepPlace(PlaceName.fromLabel(label).orElse(null), place.location())
+    }
+
+    /**
+     * Takes the phone's location as if the owner typed it, so the place's name and the time zone follow the rules for
+     * typed coordinates. It is rounded half up to two decimals, about a kilometre: as precise as a coarse location is,
+     * and no more precise than needed where it goes, the forecast provider (#312).
+     *
+     * @param phone where the phone is, as precise as Android gave it
+     */
+    fun fill(phone: Coordinates) {
+        edit(Field.LATITUDE, numbers.write(phone.latitude(), PHONE_DECIMALS))
+        edit(Field.LONGITUDE, numbers.write(phone.longitude(), PHONE_DECIMALS))
     }
 
     /**

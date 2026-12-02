@@ -46,6 +46,17 @@
   <string name="latitude_hint">Graden; positief is noord.</string>
   <string name="longitude">Lengtegraad</string>
   <string name="longitude_hint">Graden; positief is ten oosten van Greenwich.</string>
+  <string name="phone_location_use">Locatie van de telefoon gebruiken</string>
+  <string name="phone_location_finding">Locatie zoeken…</string>
+  <string name="phone_location_filled">Locatie van de telefoon ingevuld: %1$s; %2$s</string>
+  <string name="phone_location_refused">De app mag de locatie van de telefoon niet gebruiken.</string>
+  <string name="phone_location_refused_for_good">De app mag de locatie van de telefoon niet gebruiken, en Android vraagt het niet nog een keer. Sta het toe in de app-instellingen.</string>
+  <string name="phone_location_open_settings">App-instellingen openen</string>
+  <string name="phone_location_off">Locatie staat uit op de telefoon. Zet die aan en probeer het opnieuw.</string>
+  <string name="phone_location_no_fix">De telefoon vond niet op tijd een locatie. Probeer het later opnieuw.</string>
+  <string name="phone_location_why_title">Locatie van de telefoon gebruiken?</string>
+  <string name="phone_location_why">De app rondt de locatie af op ongeveer 1 km en vult er alleen de coördinaten mee in. Net als coördinaten die je typt, gaan die alleen naar je voorspellingsdienst.</string>
+  <string name="phone_location_why_continue">Doorgaan</string>
   <string name="coordinates_fold">Coördinaten en tijdzone</string>
   <string name="choose">Kies…</string>
   <string name="time_zone_now">Tijdzone: %1$s</string>

@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.home.NotificationCard
 import nl.enadeag.carchargeplanner.android.prefs.WifiOnly
+import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.android.start.AppFlow
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
@@ -31,6 +32,7 @@ import nl.enadeag.carchargeplanner.engine.Outlook
  * kept here but set by each activity as it is made, as a change of the app's language makes the activity again while
  * this model stays.
  *
+ * @param phone where the phone is, which set-up's and Settings' Location asks when the owner wants
  * @param appScope the app's scope, where work that must outlive a screen runs
  * @param language that language as the place search takes it, such as "nl"
  * @param clock the app's one clock, which the home tells the age of its plan and today by
@@ -38,12 +40,12 @@ import nl.enadeag.carchargeplanner.engine.Outlook
  * @param seen gets each plan the dashboard asked for, so a Problems notification it no longer shows goes
  * @param card makes the dashboard's notification card in this model's scope
  */
-internal class AppViewModel(access: EngineAccess, saves: Saves, appScope: CoroutineScope, handle: SavedStateHandle,
-    private var locale: Locale, private var language: String, clock: Clock, phoneZone: () -> ZoneId,
-    seen: suspend (Outlook) -> Unit = {},
+internal class AppViewModel(access: EngineAccess, saves: Saves, phone: PhoneLocation, appScope: CoroutineScope,
+    handle: SavedStateHandle, private var locale: Locale, private var language: String, clock: Clock,
+    phoneZone: () -> ZoneId, seen: suspend (Outlook) -> Unit = {},
     card: (CoroutineScope) -> NotificationCard) : ViewModel() {
 
-    val flow = AppFlow(access, saves, appScope, viewModelScope, handle, NumberText { locale }, phoneZone,
+    val flow = AppFlow(access, saves, phone, appScope, viewModelScope, handle, NumberText { locale }, phoneZone,
         { language }, Dispatchers.Main.immediate, clock, seen)
 
     /** The dashboard's card that asks for notifications while they are not allowed. */

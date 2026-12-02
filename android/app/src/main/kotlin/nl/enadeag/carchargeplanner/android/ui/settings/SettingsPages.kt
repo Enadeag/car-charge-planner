@@ -19,7 +19,6 @@ import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.CarForm
 import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.HouseForm
-import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.PanelsForm
 import nl.enadeag.carchargeplanner.android.form.PlanningForm
@@ -163,11 +162,8 @@ internal fun LocationPage(session: SettingsSession, edits: Edits, problems: Prob
     val location = session.forms.location
     val places = session.places
     val primary = config.forecast().primary()
-    LocationFields(location, places, session.providerName(primary), session.hasPlaceSearch(primary), edits,
-        problems, { result ->
-            location.choose(result.place, result.label)
-            places.chosen()
-        }, { field: LocationForm.Field, text -> location.edit(field, text) })
+    LocationFields(location, places, session.phoneLocation, session.providerName(primary),
+        session.hasPlaceSearch(primary), edits, problems, session::choosePlace, session::typeCoordinate)
 }
 
 /**

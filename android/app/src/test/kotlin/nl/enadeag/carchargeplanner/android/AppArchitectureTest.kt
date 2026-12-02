@@ -24,6 +24,7 @@ import nl.enadeag.carchargeplanner.android.background.WorkThatCastsToTheApp
 import nl.enadeag.carchargeplanner.android.background.WorkThatPlansARound
 import nl.enadeag.carchargeplanner.android.backgroundwork.WorkBesideTheBackgroundPackage
 import nl.enadeag.carchargeplanner.android.store.StoreThatCallsTheEngineItself
+import nl.enadeag.carchargeplanner.android.home.LogicThatFindsThePhone
 import nl.enadeag.carchargeplanner.android.home.LogicThatHoldsTheApiKeys
 import nl.enadeag.carchargeplanner.android.home.LogicThatKnowsAScreen
 import nl.enadeag.carchargeplanner.android.home.LogicThatMakesThreads
@@ -54,8 +55,9 @@ import org.junit.jupiter.api.Test
  * ADR 0005's wiring rules, as the desktop's `ArchitectureTest` has them (ADR 0010): only the Application reads the
  * system's clock and the phone's time zone, only the composition root and the HttpGet make threads, and no class keeps
  * static mutable state. As ADR 0001 has it for every client, only the keychain writes a file and what handles a
- * request's address logs nothing. The app's parts, one package each below the root, have no cycles, only the screens
- * know the screens, and only Android knows the Application.
+ * request's address logs nothing. Only [AndroidPhoneLocation] asks Android where the phone is (#312). The app's parts,
+ * one package each below the root, have no cycles, only the screens know the screens, and only Android knows the
+ * Application.
  */
 class AppArchitectureTest {
 
@@ -470,6 +472,18 @@ class AppArchitectureTest {
             .because("the app's parts depend one way, so each can be read and tested alone, as the desktop's (ADR "
                 + "0005); the root package, which wires them, is not one of them")
 
+        val PHONE_LOCATION: String = AndroidPhoneLocation::class.java.name
+
+        val ONLY_THE_PHONE_LOCATION_ASKS_WHERE_THE_PHONE_IS =
+            noClasses().that(DescribedPredicate.describe("are not AndroidPhoneLocation") { type ->
+                !partOf(type, setOf(PHONE_LOCATION))
+            })
+                .should().dependOnClassesThat().resideInAnyPackage("android.location..", "androidx.core.location..",
+                    "com.google.android.gms.location..")
+                .because("the phone's location is coarse, asked for only when the owner presses for it, and kept "
+                    + "nowhere but the coordinate fields (#312); one small class asks Android, through its network "
+                    + "provider and without Play services (ADR 0010), so any other use stands out")
+
         val ONLY_ANDROID_KNOWS_THE_APPLICATION = noClasses().that().resideOutsideOfPackage(APP)
             .should().dependOnClassesThat().haveFullyQualifiedName(ROOT)
             .because("the parts get what they need through their constructors; what Android makes itself, the worker "
@@ -599,6 +613,21 @@ class AppArchitectureTest {
 
         assertThatThrownBy { ONLY_ANDROID_KNOWS_THE_APPLICATION.check(work) }
             .isInstanceOf(AssertionError::class.java).hasMessageContaining("CarChargePlannerApp")
+    }
+
+    @Test
+    fun onlyThePhoneLocationAsksWhereThePhoneIs() {
+        ONLY_THE_PHONE_LOCATION_ASKS_WHERE_THE_PHONE_IS.check(APP_CLASSES)
+    }
+
+    @Test
+    fun logicThatAsksWhereThePhoneIsItselfBreaksTheRule() {
+        val logic = ClassFileImporter().importClasses(LogicThatFindsThePhone::class.java)
+
+        assertThatThrownBy { ONLY_THE_PHONE_LOCATION_ASKS_WHERE_THE_PHONE_IS.check(logic) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("LocationManager.getLastKnownLocation(")
+            .hasMessageContaining("LocationManagerCompat.isLocationEnabled(")
     }
 
     @Test

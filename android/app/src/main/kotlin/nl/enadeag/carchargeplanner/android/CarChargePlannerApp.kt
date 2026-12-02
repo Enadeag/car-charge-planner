@@ -2,6 +2,7 @@ package nl.enadeag.carchargeplanner.android
 
 import android.app.Application
 import android.os.StrictMode
+import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -26,6 +27,7 @@ import nl.enadeag.carchargeplanner.android.prefs.PhoneSettings
 import nl.enadeag.carchargeplanner.android.prefs.PhoneState
 import nl.enadeag.carchargeplanner.android.prefs.PhoneStoreFiles
 import nl.enadeag.carchargeplanner.android.prefs.phoneStore
+import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.EngineOnDispatcher
 import nl.enadeag.carchargeplanner.android.store.Saves
@@ -73,6 +75,10 @@ open class CarChargePlannerApp : Application(), BackgroundHost {
     lateinit var problems: ProblemEpisode
         private set
 
+    /** Where the phone is, which set-up's and Settings' Location ask only when the owner presses for it. */
+    lateinit var phoneLocation: PhoneLocation
+        @VisibleForTesting internal set
+
     /** The alarm for the next notice; a device test sets it itself. */
     lateinit var alarm: NoticeAlarm
         private set
@@ -94,6 +100,7 @@ open class CarChargePlannerApp : Application(), BackgroundHost {
         phoneState = PhoneState(store(PhoneStoreFiles.STATE))
         problems = ProblemEpisode(phoneState, notifications)
         alarm = AndroidNoticeAlarm(this)
+        phoneLocation = AndroidPhoneLocation(this) { SystemClock.elapsedRealtimeNanos() }
         val work = WorkManagerRounds(this)
         val notify = { allowed(this) }
         val oneRoundAtATime = Mutex()

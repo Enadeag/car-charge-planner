@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.enadeag.carchargeplanner.android.form.LocationForm
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.start.AppFlow
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
@@ -40,8 +41,8 @@ class AppViewModelTest {
 
     private fun TestScope.model(phoneZone: () -> ZoneId = ZoneId::systemDefault): AppViewModel {
         val access = FakeEngineAccess()
-        return AppViewModel(access, Saves(access, backgroundScope), backgroundScope, SavedStateHandle(),
-            Locale.ENGLISH, "en", Clock.systemUTC(), phoneZone, card = ::allowedCard)
+        return AppViewModel(access, Saves(access, backgroundScope), FakePhoneLocation(), backgroundScope,
+            SavedStateHandle(), Locale.ENGLISH, "en", Clock.systemUTC(), phoneZone, card = ::allowedCard)
     }
 
     @Test
