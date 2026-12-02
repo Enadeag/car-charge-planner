@@ -8,10 +8,11 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 - Settings has seven pages, in the desktop's order: Solar panels, Location, Car and house, Charger, Forecast, Away (weekly away periods) and Planning. There is no About page, no App page and no "Set up again", which is offered for an unusable settings file only (#315).
 - After the pages come **Notifications** (bell icon, "Opens Android's settings for this app"), which opens `ACTION_APP_NOTIFICATION_SETTINGS`, or the app's details where a phone lacks it (#361).
+- Then **Battery optimisation** (`BatteryFull` icon), always shown, also when the app is exempt: its line says whether `PowerManager.isIgnoringBatteryOptimizations` is true, read when the list shows and on every resume, and a tap opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`, or the app's details where a phone lacks it, or does nothing when that fails too. The app never asks for the permission or the exemption itself (#358).
 - Last comes **Open source licences** (`Info` icon), a read-only screen, not an eighth page, so Save and Discard do not apply to it (#331).
 - Each page's row starts with Material's Filled icon, 24 dp, in `ListItem`'s leading colour, without a circle: Solar SolarPower, Location LocationOn, Car and house ElectricCar, Charger EvStation, Forecast WbCloudy, Away EventBusy, Planning Schedule. The icons are decoration; each row is one button that reads its name and values, which wrap without a line limit, with thin `HorizontalDivider`s between rows. There is no chevron and no group header, and the place results keep no icon (#344).
 - That each row has its icon is tested by what is drawn, with no test tags in production code (#344).
-- The six icons not in `material-icons-core` are copied unchanged from `material-icons-extended-android` into `SettingsIcons.kt` (Apache-2.0 as a whole), each built `by lazy`, because the extended library is too large for six icons; a further icon is copied the same way (#344).
+- The seven icons not in `material-icons-core` are copied unchanged from `material-icons-extended-android` into `SettingsIcons.kt` (Apache-2.0 as a whole), each built `by lazy`, because the extended library is too large for seven icons; a further icon is copied the same way (#344).
 
 ### Saving a page
 

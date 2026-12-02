@@ -173,7 +173,8 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Show, Hide | Tonen, Verbergen | an API key's mask |
 | API key and server, API key | API-sleutel en server, API-sleutel | on the Forecast page, the fold under a provider with its optional server address and API key, or with its optional API key alone (the same text as the field); "More settings" for other optional settings. |
 | None | Geen | no fallback provider; no weekly away period |
-| Notifications | Meldingen | Settings' row before the licences', "Opens Android's settings for this app" ("Opent de instellingen van Android voor deze app"); a notification is a "melding" everywhere, as the announcement is |
+| Notifications | Meldingen | Settings' row after the pages, "Opens Android's settings for this app" ("Opent de instellingen van Android voor deze app"); a notification is a "melding" everywhere, as the announcement is |
+| Battery optimisation | Batterijoptimalisatie | Settings' row after Notifications; "batterij" is the phone's battery, "accu" stays the car's. Under it "Android may stop the app's notices. Tap to exempt the app." ("Android kan de meldingen van de app stoppen. Tik om de app uit te zonderen.") or, when exempt, "The app is exempt: Android does not stop its notices." ("De app is uitgezonderd: Android stopt de meldingen niet.") |
 | Wi-Fi only | Alleen wifi | the Forecast page's switch for the hourly update while the app is closed; Dutch writes "wifi" in lower case, as the Groene Boekje does, and the hint says "or another network without a data limit" ("of een ander netwerk zonder datalimiet") |
 | Open source licences | Opensourcelicenties | Settings' last row, and the title of the read-only screen it opens; the licence texts and their titles stay English |
 | Source code: … | Broncode: … | the repository's address on that screen, as plain text |

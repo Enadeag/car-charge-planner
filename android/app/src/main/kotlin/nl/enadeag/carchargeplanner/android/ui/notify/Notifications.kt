@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.core.app.NotificationChannelCompat
@@ -185,17 +186,55 @@ internal fun allowed(context: Context, sdk: Int = Build.VERSION.SDK_INT): Boolea
 
 /**
  * Opens Android's settings of the app's notifications, where the owner allows them and chooses per channel; the app's
- * own page of Android's settings where a phone has none.
+ * own page of Android's settings where a phone has none; nothing when that fails too.
  *
  * @param context a context that can start an activity, such as the screen's
  */
 internal fun openNotificationSettings(context: Context) {
-    val notifications = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    try {
-        context.startActivity(notifications)
-    } catch (missing: ActivityNotFoundException) {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+    openSettings(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+}
+
+/**
+ * Opens Android's list of the apps that battery optimisation may stop, where the owner exempts this one; the app's
+ * own page of Android's settings where a phone has no such list. The app never asks Android to exempt it itself.
+ *
+ * @param context a context that can start an activity, such as the screen's
+ */
+internal fun openBatteryOptimisationSettings(context: Context) {
+    openSettings(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+}
+
+/**
+ * Whether Android leaves the app out of its battery optimisation now.
+ *
+ * @param context any of the app's contexts
+ * @return true when the owner exempted the app
+ */
+internal fun exemptFromBatteryOptimisation(context: Context): Boolean =
+    context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+/**
+ * Starts [wanted], or the app's own page of Android's settings when the phone cannot start it; nothing when that fails
+ * too.
+ */
+private fun openSettings(context: Context, wanted: Intent) {
+    if (!started(context, wanted)) {
+        started(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", context.packageName, null)))
     }
 }
+
+/**
+ * Whether [intent] started: false when no activity handles it, or when a phone maker's settings activity refuses to be
+ * started by an app with a [SecurityException].
+ */
+private fun started(context: Context, intent: Intent): Boolean =
+    try {
+        context.startActivity(intent)
+        true
+    } catch (missing: ActivityNotFoundException) {
+        false
+    } catch (refused: SecurityException) {
+        false
+    }

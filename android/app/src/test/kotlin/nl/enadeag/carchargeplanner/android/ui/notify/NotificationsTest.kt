@@ -5,8 +5,10 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
@@ -331,5 +333,51 @@ class NotificationsTest {
         val intent = shadowOf(app).nextStartedActivity
         assertThat(intent.action).isEqualTo(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         assertThat(intent.getStringExtra(Settings.EXTRA_APP_PACKAGE)).isEqualTo(app.packageName)
+    }
+
+    /** A context whose activities are all missing but those [handled] says it has. */
+    private fun withoutActivities(handled: (Intent) -> Boolean) = object : ContextWrapper(app) {
+        override fun startActivity(intent: Intent) {
+            if (!handled(intent)) {
+                throw ActivityNotFoundException()
+            }
+            app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    @Test
+    fun theBatteryOptimisationListOpensAndAPhoneWithoutItGetsTheAppsOwnPage() {
+        openBatteryOptimisationSettings(withoutActivities { true })
+        assertThat(shadowOf(app).nextStartedActivity.action)
+            .isEqualTo(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+
+        openBatteryOptimisationSettings(withoutActivities {
+            it.action != Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
+        })
+
+        val page = shadowOf(app).nextStartedActivity
+        assertThat(page.action).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        assertThat(page.data).isEqualTo(Uri.fromParts("package", app.packageName, null))
+    }
+
+    @Test
+    fun aPhoneWhoseListRefusesTheAppGetsTheAppsOwnPage() {
+        openBatteryOptimisationSettings(object : ContextWrapper(app) {
+            override fun startActivity(intent: Intent) {
+                if (intent.action == Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) {
+                    throw SecurityException("not exported")
+                }
+                app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        })
+
+        assertThat(shadowOf(app).nextStartedActivity.action).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+    }
+
+    @Test
+    fun aPhoneWithNeitherPageDoesNothing() {
+        openBatteryOptimisationSettings(withoutActivities { false })
+
+        assertThat(shadowOf(app).nextStartedActivity).isNull()
     }
 }
