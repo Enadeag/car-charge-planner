@@ -41,7 +41,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.android.home.SaveState
 import nl.enadeag.carchargeplanner.android.home.TripDraft
 import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.ui.components.BarPage
@@ -49,7 +48,7 @@ import nl.enadeag.carchargeplanner.android.ui.components.DateDialog
 import nl.enadeag.carchargeplanner.android.ui.components.DiscardChangesDialog
 import nl.enadeag.carchargeplanner.android.ui.components.DISTANCE_UNIT
 import nl.enadeag.carchargeplanner.android.ui.components.FocusOnWindow
-import nl.enadeag.carchargeplanner.android.ui.components.SaveAction
+import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.SaveFailure
 import nl.enadeag.carchargeplanner.android.ui.components.TimeButton
 import nl.enadeag.carchargeplanner.android.ui.components.TimeDialog
@@ -99,25 +98,23 @@ private enum class Picking(val spot: Spot) {
  * Material's date or time picker, two to a row that wraps to one per line at a large font; the distance there and back,
  * in km, whose keyboard's Done saves; and "I can charge at the destination". A day is named as the Trips card names it,
  * from the home's today when the entry opened; a time as the phone's 12- or 24-hour clock writes it. Why Save refused
- * the trip shows under the return's buttons or under the distance, and the focus goes there; a save that failed says so
- * at the top, with the English details, to which the page scrolls. The focus starts on the departure day, and comes
- * back to the control that had it when a picker or "Discard changes?" closes. While a change of the trips runs, Save is
- * held, and while its own save runs it shows its progress and nothing can be changed or closed. Back and Close ask
- * "Discard changes?" when something changed; a tap beside the dialog does nothing, as there is no beside.
+ * the trip shows under the return's buttons or under the distance, and the focus goes there; a trip Save takes closes
+ * the entry at once. Opened again by Edit after its store failed, the entry says so at the top, with the English
+ * details, to which the page scrolls. The focus starts on the departure day, and comes back to the control that had it
+ * when a picker or "Discard changes?" closes. Back and Close ask "Discard changes?" when something changed; a tap
+ * beside the dialog does nothing, as there is no beside.
  *
  * @param phoneZone the phone's time zone, against which the home's is named
+ * @param saving gets the trip a Save handed to the store, so the row of the trip changed keeps its key
  */
 @Composable
-internal fun TripEntryDialog(entry: TripEntry, phoneZone: ZoneId) {
+internal fun TripEntryDialog(entry: TripEntry, phoneZone: ZoneId, saving: (Trip) -> Unit) {
     val shown by entry.draft.collectAsStateWithLifecycle()
     val draft = shown ?: return
     val problem by entry.problem.collectAsStateWithLifecycle()
     val refusals by entry.refusals.collectAsStateWithLifecycle()
-    val saving by entry.saving.collectAsStateWithLifecycle()
+    val reason by entry.reason.collectAsStateWithLifecycle()
     val asked by entry.discardAsked.collectAsStateWithLifecycle()
-    val held by entry.busy.collectAsStateWithLifecycle()
-    val savingNow = saving == SaveState.Saving
-    val failed = saving as? SaveState.Failed
     val words = dashboardWords(draft.zone)
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     var spot by rememberSaveable { mutableStateOf(Spot.DEPARTURE_DAY) }
@@ -126,6 +123,7 @@ internal fun TripEntryDialog(entry: TripEntry, phoneZone: ZoneId) {
     val returnProblem = problemText.takeIf { problem?.field == TripEntry.Field.RETURN }
     val distanceProblem = problemText.takeIf { problem?.field == TripEntry.Field.DISTANCE }
     val fields = draft.fields
+    val save = { entry.save()?.let(saving) }
     Dialog(onDismissRequest = { entry.back() }, properties = DialogProperties(usePlatformDefaultWidth = false,
         dismissOnClickOutside = false, decorFitsSystemWindows = false)) {
         // in the dialog's own window, also when a picker or the question over it closes
@@ -138,13 +136,13 @@ internal fun TripEntryDialog(entry: TripEntry, phoneZone: ZoneId) {
         val noted = { at: Spot -> Modifier.onFocusChanged { if (it.isFocused) spot = at } }
         BarPage(stringResource(if (draft.mode == TripDraft.Mode.ADD) R.string.trip_add_title
             else R.string.trip_change_title), onUp = null,
-            actions = { SaveAction(saving = savingNow, held = held) { entry.save() } },
+            actions = { AppTextButton(onClick = { save() }) { Text(stringResource(R.string.action_save)) } },
             lead = {
-                Column(Modifier.padding(bottom = if (failed != null) 16.dp else 0.dp)) {
-                    SaveFailure(stringResource(R.string.trip_not_saved), failed?.detail)
+                Column(Modifier.padding(bottom = if (reason != null) 16.dp else 0.dp)) {
+                    SaveFailure(stringResource(R.string.trip_not_saved), reason)
                 }
             },
-            scrollToTop = failed, onClose = { entry.back() }, closeEnabled = !savingNow) {
+            scrollToTop = reason, onClose = { entry.back() }) {
             if (draft.zone != phoneZone) {
                 Text(stringResource(R.string.home_zone, draft.zone.id))
             }
@@ -153,22 +151,22 @@ internal fun TripEntryDialog(entry: TripEntry, phoneZone: ZoneId) {
                 Named(stringResource(R.string.trip_departure_time), words.time(fields.departureTime),
                     focus.getValue(Spot.DEPARTURE_TIME), noted(Spot.DEPARTURE_TIME)) {
                     picking = Picking.DEPARTURE_TIME
-                }, !savingNow)
+                })
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Moment(Named(stringResource(R.string.trip_return_day), dayName(words, draft.today, fields.returnDay),
                     focus.getValue(Spot.RETURN_DAY), noted(Spot.RETURN_DAY)) { picking = Picking.RETURN_DAY },
                     Named(stringResource(R.string.trip_return_time), words.time(fields.returnTime),
                         focus.getValue(Spot.RETURN_TIME), noted(Spot.RETURN_TIME)) {
                         picking = Picking.RETURN_TIME
-                    }, !savingNow)
+                    })
                 // under the return's buttons
                 returnProblem?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            DistanceField(fields.distance, distanceProblem, savingNow, focus.getValue(Spot.DISTANCE),
-                noted(Spot.DISTANCE), entry::distance) { entry.save() }
-            CanCharge(fields.canCharge, !savingNow, focus.getValue(Spot.CAN_CHARGE).let {
+            DistanceField(fields.distance, distanceProblem, focus.getValue(Spot.DISTANCE),
+                noted(Spot.DISTANCE), entry::distance) { save() }
+            CanCharge(fields.canCharge, focus.getValue(Spot.CAN_CHARGE).let {
                 noted(Spot.CAN_CHARGE).focusRequester(it)
             }, entry::canCharge)
         }
@@ -212,21 +210,20 @@ private class Named(val name: String, val value: String, val focus: FocusRequest
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Moment(day: Named, time: Named, enabled: Boolean) {
+private fun Moment(day: Named, time: Named) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(day, time).forEach { button ->
-            TimeButton(button.name, button.value, button.focus, enabled,
-                Modifier.weight(1f).then(button.noted), button.onClick)
+            TimeButton(button.name, button.value, button.focus, Modifier.weight(1f).then(button.noted), button.onClick)
         }
     }
 }
 
 /**
  * The distance there and back: Material's field with its label, "km" after it and a number keyboard, whose Done
- * saves. Why Save refused it shows under it. While the trip is saved, it keeps the focus but takes no typing.
+ * saves. Why Save refused it shows under it.
  */
 @Composable
-private fun DistanceField(text: String, problem: String?, saving: Boolean, focus: FocusRequester, noted: Modifier,
+private fun DistanceField(text: String, problem: String?, focus: FocusRequester, noted: Modifier,
     onEdit: (String) -> Unit, onDone: () -> Unit) {
     OutlinedTextField(
         value = text,
@@ -234,7 +231,6 @@ private fun DistanceField(text: String, problem: String?, saving: Boolean, focus
         label = { Text(stringResource(R.string.trip_distance_field)) },
         suffix = { Text(DISTANCE_UNIT) },
         singleLine = true,
-        readOnly = saving,
         isError = problem != null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
@@ -248,11 +244,11 @@ private fun DistanceField(text: String, problem: String?, saving: Boolean, focus
  * its words wrapping.
  */
 @Composable
-private fun CanCharge(checked: Boolean, enabled: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+private fun CanCharge(checked: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).focusProperties { canFocus = true }
-        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Checkbox(checked = checked, onCheckedChange = null)
         Text(stringResource(R.string.trip_can_charge), modifier = Modifier.padding(start = 16.dp))
     }
 }

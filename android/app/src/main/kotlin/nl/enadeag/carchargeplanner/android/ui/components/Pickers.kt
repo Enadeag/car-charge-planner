@@ -60,9 +60,9 @@ import nl.enadeag.carchargeplanner.android.form.FieldProblem
  * @param modifier its place in the layout; it fills the width it gets
  */
 @Composable
-internal fun TimeButton(name: String, time: String, focus: FocusRequester, enabled: Boolean,
-    modifier: Modifier = Modifier, onClick: () -> Unit) {
-    AppOutlinedButton(onClick = onClick, enabled = enabled,
+internal fun TimeButton(name: String, time: String, focus: FocusRequester, modifier: Modifier = Modifier,
+    onClick: () -> Unit) {
+    AppOutlinedButton(onClick = onClick,
         modifier = modifier.fillMaxWidth().focusProperties { canFocus = true }.focusRequester(focus)) {
         Column(Modifier.fillMaxWidth()) {
             Text(name, style = MaterialTheme.typography.labelMedium)
@@ -97,7 +97,7 @@ internal fun TimeChoice(label: String, time: LocalTime, problem: FieldProblem?, 
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TimeButton(label, rememberClock().format(time), focus, enabled = true) {
+        TimeButton(label, rememberClock().format(time), focus) {
             returning = true
             picking = true
         }

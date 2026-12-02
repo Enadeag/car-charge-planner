@@ -11,6 +11,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +21,28 @@ import androidx.compose.ui.unit.dp
 import nl.enadeag.carchargeplanner.android.R
 
 /**
- * A snackbar that says what failed in the app's language and then the engine's English details. It has a button to
- * close it and no action, and stays until the next notice or Close, as the details may take long to read.
+ * A snackbar that says what failed in the app's language and then the engine's English details, with a button to close
+ * it. It stays until Close, or until the next notice when it has no action, as the details may take long to read.
+ *
+ * @param actionLabel the words of its one action, such as Edit on a store that failed, which no later notice takes
+ *     away; null for none
  */
-internal class FailureVisuals(override val message: String, val details: String) : SnackbarVisuals {
-    override val actionLabel: String? = null
+internal class FailureVisuals(override val message: String, val details: String,
+    override val actionLabel: String? = null) : SnackbarVisuals {
     override val withDismissAction: Boolean = true
     override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+}
+
+/**
+ * Takes the snackbar shown away for a newer notice, unless it is the notice of a store that failed, with Edit: that one
+ * stays until the owner chose Edit or Close, and the newer notice waits behind it.
+ */
+internal fun SnackbarHostState.makeRoom() {
+    val shown = currentSnackbarData ?: return
+    val visuals = shown.visuals
+    if (visuals !is FailureVisuals || visuals.actionLabel == null) {
+        shown.dismiss()
+    }
 }
 
 /**

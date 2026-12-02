@@ -64,6 +64,7 @@ import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarIconButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarScaffold
 import nl.enadeag.carchargeplanner.android.ui.components.EnglishDetails
+import nl.enadeag.carchargeplanner.android.ui.components.makeRoom
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
@@ -87,7 +88,9 @@ import nl.enadeag.carchargeplanner.engine.trip.Trip
  * Trips card lists the trips the car is away for on that day, each with its two choices, which save at once, and its
  * Remove, which acts at once with Undo in a snackbar, as the away list's; its Add opens the entry of a new trip on
  * that day, and each trip's Change the entry on that trip, a full-screen dialog after which the focus goes back to the
- * Change of the trip, or to Add, and a trip saved there says so in a snackbar. A provider that refused its API key
+ * Change of the trip, or to Add, and a trip saved there says so in a snackbar. Save closes an entry at once; a store
+ * that failed says so in a snackbar with Edit, which opens the entry again on what was entered, and which stays until
+ * Edit or Close, the other notices waiting behind it. A provider that refused its API key
  * gets a warning in the stale warning's place, also without a plan. Below the day card, the advice of each trip that
  * leaves that day, and on today's tab of each that asks the owner to act, as the desktop's, with Adjust, which moves to
  * today's tab at once and opens the entry of the battery level; the day card tells a day the car is away on a trip,
@@ -109,6 +112,8 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     val snackbars = remember { SnackbarHostState() }
     // the button is on today's page, which may be out of view; the focus then stays where the window gives it
     BatteryOutcome(battery, snackbars) { update.requestFocus() }
+    FailedStore(battery.failed, stringResource(R.string.battery_not_saved), snackbars, battery::editFailed,
+        battery::closeFailed)
     val add = remember { FocusRequester() }
     val shown = remember { Shown() }
     val planned = (state as? HomeOutlook.State.Planned)?.dashboard
@@ -132,6 +137,8 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     }, away::undo)
     val awayDraft by away.draft.collectAsStateWithLifecycle()
     AfterClose(awayDraft != null) { add.requestFocus() }
+    FailedStore(away.failed, stringResource(R.string.one_off_not_saved), snackbars, away::editFailed,
+        away::closeFailed)
     val busy by away.busy.collectAsStateWithLifecycle()
     val tripGoing = remember { Going<Trip>() }
     val tripRestoring = remember { Restoring<Trip>() }
@@ -153,13 +160,17 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     val tripAdd = remember { FocusRequester() }
     val tripOpeners = remember { TripOpeners() }
     val tripDraft by trips.draft.collectAsStateWithLifecycle()
+    SideEffect { tripDraft?.let { open -> tripOpeners.entryOn = open.opened?.let(tripKeys::keyOf) } }
     AfterClose(tripDraft != null) {
-        // the Change of the trip the entry changed, when its page is in view; otherwise that page's Add
-        val back = trips.closedOn?.let(tripOpeners::focus) == true
+        // the Change that opened the entry, when its row is on the page in view; otherwise that page's Add
+        val back = tripOpeners.entryOn?.let(tripOpeners::focus) == true
         if (!back) {
             tripAdd.requestFocus()
         }
     }
+    // a store that failed leaves the trip as it was, so no later change of the list moves the focus for it
+    FailedStore(trips.failed, stringResource(R.string.trip_not_saved), snackbars, trips::editFailed,
+        trips::closeFailed) { tripOpeners.storing = null }
     BarScaffold(stringResource(R.string.app_name), onUp = null, snackbars = snackbars, actions = {
         BarIconButton(Icons.Filled.Refresh, stringResource(R.string.home_refresh),
             enabled = state != HomeOutlook.State.Asking && !refreshing) { outlook.refresh() }
@@ -183,7 +194,12 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     }
     BatteryEntryDialog(battery)
     AwayEntryDialog(away)
-    TripEntryDialog(trips, phoneZone())
+    TripEntryDialog(trips, phoneZone()) { saved ->
+        tripOpeners.entryOn?.let { row ->
+            tripKeys.saving(row, saved)
+            tripOpeners.storing = TripOpeners.Storing(row, saved)
+        }
+    }
 }
 
 /**
@@ -206,7 +222,7 @@ private fun BatteryOutcome(battery: BatteryEntry, snackbars: SnackbarHostState, 
         battery.notice.collect { now ->
             if (now != null) {
                 battery.noticeShown()
-                snackbars.currentSnackbarData?.dismiss()
+                snackbars.makeRoom()
                 launch { snackbars.showSnackbar(saved) }
             }
         }

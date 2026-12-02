@@ -356,41 +356,7 @@ class AwayEntryScreenTest {
         assertThat(access.awayChanges).isEmpty()
     }
 
-    @Test
-    fun whileThePeriodIsSavedSaveAndCancelAreOffAndSaveShowsItsProgress() {
-        val gate = CompletableDeferred<Unit>()
-        access.awayGate = gate
-        show()
-        openTheEntry()
 
-        save.performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(text(R.string.saving)).assertExists()
-        compose.onNodeWithText(text(R.string.action_cancel)).assertIsNotEnabled()
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and
-            hasAnyAncestor(isDialog()), useUnmergedTree = true).assertExists()
-        gate.complete(Unit)
-        compose.waitForIdle()
-        compose.onNode(isDialog()).assertDoesNotExist()
-    }
-
-    @Test
-    fun aSaveThatFailedSaysSoInTheEntryAtOnceWithTheEnglishDetailsAndKeepsWhatWasEntered() {
-        access.awayFails = "No space left on device"
-        show()
-        openTheEntry()
-        partOfTheDay()
-
-        save.performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(text(R.string.one_off_not_saved)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.details_in_english, "No space left on device")).performScrollTo()
-            .assertIsDisplayed()
-        timeButton(R.string.one_off_from).assertExists()
-        assertThat(access.outlooks).hasSize(1)
-    }
 
     @Test
     fun backWithAChangeAsksAndDiscardThrowsItAwayAndPutsTheFocusOnAdd() {
@@ -523,7 +489,7 @@ class AwayEntryScreenTest {
     }
 
     @Test
-    fun aRemoveOrAddPressedWhileARemoveRunsDoesNothingAndTheFocusFollowsTheFirst() {
+    fun aRemovePressedWhileARemoveRunsWaitsItsTurnAddDoesNothingAndTheFocusFollowsTheLast() {
         val gate = CompletableDeferred<Unit>()
         access.awayGate = gate
         access.away = listOf(tomorrow, wednesday)
@@ -538,9 +504,9 @@ class AwayEntryScreenTest {
         gate.complete(Unit)
         compose.waitForIdle()
 
-        assertThat(access.awayChanges).containsExactly("remove" to tomorrow)
+        assertThat(access.awayChanges).containsExactly("remove" to tomorrow, "remove" to wednesday)
         assertThat(ShadowDialog.getLatestDialog()).isNull()
-        line(second).assertIsFocused()
+        compose.onNodeWithText(text(R.string.one_off_none)).assertIsFocused()
     }
 
     @Test
@@ -583,6 +549,8 @@ class AwayEntryScreenTest {
         openTheEntry()
         partOfTheDay()
         save.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.action_edit)).performClick()
         compose.waitForIdle()
 
         compose.assertEveryControlIsNamedAndLargeEnough()
@@ -761,24 +729,6 @@ class AwayEntryScreenTest {
         compose.onNodeWithText("PM").assertDoesNotExist()
     }
 
-    @Test
-    fun whilePartOfTheDayIsSavedTheChoicesAndBothTimesAreOff() {
-        val gate = CompletableDeferred<Unit>()
-        access.awayGate = gate
-        show()
-        openTheEntry()
-        partOfTheDay()
-
-        save.performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(text(R.string.one_off_whole_day)).assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.one_off_part_of_day)).assertIsNotEnabled()
-        timeButton(R.string.one_off_from).assertIsNotEnabled()
-        timeButton(R.string.one_off_until).assertIsNotEnabled()
-        gate.complete(Unit)
-        compose.waitForIdle()
-    }
 
     @Test
     @Config(qualifiers = "w320dp-h480dp", fontScale = 2.0f)

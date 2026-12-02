@@ -17,13 +17,13 @@ import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting
 /**
  * The entry of the battery level the car shows, which today's battery card opens (#337). It opens empty and takes a
  * whole number in % from 0 to 100, as the car shows it (maintainer, #337): a number with decimals, a text that is no
- * number, or one outside that range is refused with its problem, never rounded or clamped, and nothing is saved. A
- * save that worked closes the entry, says so once and has the plan made again; one that failed keeps the entry open
- * with what was typed and why. Back, or a tap beside the entry, asks before it throws a typed level away; Cancel
- * throws it away at once, as its name says. While a save runs, nothing closes the entry, the field takes no typing
- * and another Save does nothing. Whether it is open, the typed text and the question survive turning the phone and
- * the system ending the app in the [SavedStateHandle], and are forgotten when it closes; what a save came to and the
- * problem shown are not kept, as Save shows them again. Called from the main thread.
+ * number, or one outside that range is refused with its problem, never rounded or clamped, and nothing is saved. Save
+ * that takes the level closes the entry at once and stores it after the levels saved before it; a store that worked
+ * then says so once and has the plan made again, and one that failed keeps what was typed, with why, until Edit opens
+ * the entry on it again (see [EntryFlow]). Back, or a tap beside the entry, asks before it throws a typed level away;
+ * Cancel throws it away at once, as its name says. Whether it is open, the typed text and the question survive turning
+ * the phone and the system ending the app in the [SavedStateHandle], and are forgotten when it closes; what a save came
+ * to, the problem shown and a failed store are not kept there. Called from the main thread.
  *
  * @param handle the screen's saved state
  * @param numbers reads the whole number typed
@@ -65,7 +65,8 @@ class BatteryEntry(private val handle: SavedStateHandle, private val numbers: Nu
     private val openNow = MutableStateFlow(keptOpen())
     private val textNow = MutableStateFlow(form.text(Field.LEVEL))
     private val changes = ChangeQueue<Notice>(scope)
-    private val flow = EntryFlow(handle, DISCARD, changes, { openNow.value }, { textNow.value.isNotEmpty() }, ::closed)
+    private val flow = EntryFlow<String>(handle, DISCARD, changes, { openNow.value }, { textNow.value.isNotEmpty() },
+        ::closed, ::reopen)
 
     /** True while the entry is open. */
     val open: StateFlow<Boolean> = openNow.asStateFlow()
@@ -79,11 +80,11 @@ class BatteryEntry(private val handle: SavedStateHandle, private val numbers: Nu
     /** True while Back asks whether to throw the typed level away. */
     val discardAsked: StateFlow<Boolean> = flow.discardAsked
 
-    /** Where the entry's Save is. */
-    val saving: StateFlow<SaveState> = flow.saving
+    /** The last store of the entry that failed, with what was typed, until Edit or Close; null when there is none. */
+    val failed: StateFlow<EntryFlow.Failed<String>?> = flow.failed
 
-    /** True while a save runs; Save is held then. */
-    val busy: StateFlow<Boolean> = changes.busy
+    /** Why the store failed of what the entry holds, after Edit opened it on that; null otherwise. */
+    val reason: StateFlow<String?> = flow.reason
 
     /** What the last save came to, until the screen said so, as [noticeShown] tells; null when nothing is to say. */
     val notice: StateFlow<Notice?> = changes.notice
@@ -102,19 +103,35 @@ class BatteryEntry(private val handle: SavedStateHandle, private val numbers: Nu
     }
 
     /**
-     * Puts what the owner typed; the field's problem goes. While a save runs it does nothing.
+     * Puts what the owner typed; the field's problem goes.
      *
      * @param text what the field holds now
      */
     fun edit(text: String) {
-        if (flow.takesEdits) {
-            form.edit(Field.LEVEL, text)
-            textNow.value = text
-        }
+        form.edit(Field.LEVEL, text)
+        textNow.value = text
     }
 
-    /** Saves the typed level, or shows why it cannot be saved. While a save runs it does nothing. */
-    fun save() = flow.save(::level) { level ->
+    /**
+     * Saves the typed level, or shows why it cannot be saved: a level Save takes closes the entry at once and is
+     * stored after the levels saved before it.
+     */
+    fun save() {
+        flow.save(textNow.value, ::level) { level -> store(level) }
+    }
+
+    /**
+     * Edit on the notice of a failed store: opens the entry on what was typed, with why the store failed. While the
+     * entry is open it does nothing and the failed store stays.
+     *
+     * @return true when the entry opened
+     */
+    fun editFailed(): Boolean = flow.edit()
+
+    /** Close on the notice of a failed store: forgets what was typed. */
+    fun closeFailed() = flow.closeFailed()
+
+    private suspend fun store(level: Percent): String? =
         when (val outcome = access.saveBatteryLevel(level)) {
             BatteryLevelSave.Saved -> {
                 changes.say(Notice.Saved)
@@ -123,24 +140,23 @@ class BatteryEntry(private val handle: SavedStateHandle, private val numbers: Nu
             }
             is BatteryLevelSave.Failed -> outcome.detail
         }
-    }
 
-    /** Cancel: closes the entry and throws away what was typed; while a save runs it does nothing. */
+    /** Cancel: closes the entry and throws away what was typed. */
     fun cancel() = flow.discard()
 
-    /**
-     * Back, or a tap beside the entry: with a level typed, asks whether to throw it away; without, closes. While a save
-     * runs it does nothing.
-     */
+    /** Back, or a tap beside the entry: with a level typed, asks whether to throw it away; without, closes. */
     fun back() = flow.back()
 
-    /** Throws the typed level away and closes, as the owner chose Discard; while a save runs it does nothing. */
+    /** Throws the typed level away and closes, as the owner chose Discard. */
     fun discard() = flow.discard()
 
     /** Stays in the entry with what was typed, as the owner chose Keep editing. */
     fun keepEditing() = flow.keepEditing()
 
-    /** The screen said the level was saved, a message that goes by itself, so it is not said again after turning. */
+    /**
+     * The screen said the level was saved, a message that goes by itself, so it is not said again after turning; the
+     * next save runs.
+     */
     fun noticeShown() = changes.noticeShown()
 
     /** The typed level; null when it is refused, its problem then shown. */
@@ -171,6 +187,15 @@ class BatteryEntry(private val handle: SavedStateHandle, private val numbers: Nu
         forget(handle)
         clear()
         openNow.value = false
+    }
+
+    private fun reopen(typed: String): Boolean {
+        if (openNow.value) {
+            return false
+        }
+        open()
+        edit(typed)
+        return true
     }
 
     private fun clear() {

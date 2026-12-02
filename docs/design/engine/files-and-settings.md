@@ -1,8 +1,9 @@
 # Engine: files and settings
 
-Decisions about the files the engine keeps and the settings both apps edit: files of a newer version and damaged ones, what each setting may be, and how both apps offer the settings that are more than a typed number. Each says what holds now and ends with the issue that settled it.
+Decisions about the files the engine keeps and the settings both apps edit: files of a newer version and damaged ones, a store that fails, what each setting may be, and how both apps offer the settings that are more than a typed number. Each says what holds now and ends with the issue that settled it.
 
 - [Files of a newer version, and damaged files](#files-of-a-newer-version-and-damaged-files)
+- [A store that fails](#a-store-that-fails)
 - [Setting the settings file aside](#setting-the-settings-file-aside)
 - [Panel arrays: count, power per panel and year](#panel-arrays-count-power-per-panel-and-year)
 - [The place name](#the-place-name)
@@ -24,6 +25,10 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 - `announced.json` and the forecast caches `forecast-<id>.json` have no version, so an older app may write over `announced.json` and an announcement may come twice after a restart, which is accepted; `trip-notices.json` has one, so a trip start notice is not repeated that way (#313).
 - A file this version cannot use for any other reason is moved aside to `<name>.damaged-<time>` before a new one is written (#313).
 - The away and trip files are the exception: a change to one that cannot be used fails and leaves the file as it is. Only a file that turns out unusable while the change is written is moved aside (#285).
+
+### A store that fails
+
+- The apps keep their files; a store that fails is rare and gets one plain handling, "Not saved: <reason>", with no screen or flow of its own per kind of failure and no keeping of what was entered across the system ending the app. A database was weighed and not chosen: it would not remove the failures (a full disk, data of a newer version, a damaged store) and would cost a storage layer in both apps and a move of the owners' files (#415).
 
 ### Setting the settings file aside
 

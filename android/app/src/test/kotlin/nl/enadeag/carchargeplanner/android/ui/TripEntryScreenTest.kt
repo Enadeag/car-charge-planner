@@ -286,7 +286,7 @@ class TripEntryScreenTest {
     }
 
     @Test
-    fun changeOpensOnTheTripAndItsSaveKeepsTheExactDistanceAndPutsTheFocusOnItsChange() {
+    fun changeOpensOnTheTripAndItsSaveClosesAtOnceWithTheFocusOnItsChangeWhichKeepsItOnceTheTripIsStored() {
         access.trips = listOf(tomorrow)
         show()
         compose.dayTab("Tomorrow").performClick()
@@ -299,8 +299,14 @@ class TripEntryScreenTest {
         button(R.string.trip_departure_time).assert(hasText(twentyFour(LocalTime.of(7, 30))))
         distance.assert(hasText("121"))
         compose.runOnIdle { trips.returnTime(LocalTime.of(19, 0)) }
+        val gate = CompletableDeferred<Unit>()
+        access.tripGate = gate
         click(save)
 
+        compose.onNode(isDialog()).assertDoesNotExist()
+        change(line("121")).assertIsFocused()
+        gate.complete(Unit)
+        compose.waitForIdle()
         val changed = trip(today.plusDays(1), "07:30", today.plusDays(1), "19:00", 120.6)
         assertThat(access.trips).containsExactly(changed)
         change(line("121", end = "19:00")).assertIsFocused()
@@ -621,58 +627,34 @@ class TripEntryScreenTest {
     }
 
     @Test
-    fun aSaveThatFailedSaysSoAtTheTopAtOnceWithTheEnglishDetails() {
+    fun aStoreThatFailedSaysSoWithEditWhichALaterNoticeLeavesAndWhichOpensTheEntryOnWhatWasEntered() {
+        access.trips = listOf(tomorrow)
         access.tripFails = "No space left on device"
         show()
         openAdd()
         typeDistance("120")
 
         click(save)
-
-        compose.onNodeWithText(text(R.string.trip_not_saved)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.details_in_english, "No space left on device")).assertIsDisplayed()
-        distance.assert(hasText("120"))
-    }
-
-    @Test
-    fun whileTheTripIsSavedSaveShowsItsProgressIsHeldAndCloseIsOff() {
-        val gate = CompletableDeferred<Unit>()
-        access.tripGate = gate
-        show()
-        openAdd()
-        typeDistance("120")
-
-        click(save)
-
-        compose.onNode(hasText(text(R.string.saving)) and hasAnyAncestor(isDialog()))
-            .assertExists()
-        close.assertIsNotEnabled()
-        button(R.string.trip_departure_day).assertIsNotEnabled()
-        gate.complete(Unit)
-        compose.waitForIdle()
         compose.onNode(isDialog()).assertDoesNotExist()
+        val failure = compose.onNodeWithText(text(R.string.trip_not_saved), substring = true)
+        failure.assertIsDisplayed()
+            .assert(hasText(text(R.string.details_in_english, "No space left on device"), substring = true))
+        access.tripFails = null
+        compose.runOnIdle { trips.remove(tomorrow) }
+        compose.waitForIdle()
+        assertThat(access.trips).isEmpty()
+        failure.assertIsDisplayed()
+
+        click(compose.onNodeWithText(text(R.string.action_edit)))
+        opened()
+
+        distance.assert(hasText("120"))
+        compose.onNode(hasText(text(R.string.trip_not_saved)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText(text(R.string.details_in_english, "No space left on device"))
+            and hasAnyAncestor(isDialog())).assertIsDisplayed()
     }
 
-    @Test
-    fun whileAnotherChangeOfTheTripsRunsSaveIsHeldKeepsTheFocusAndAPressDoesNothing() {
-        access.trips = listOf(tomorrow)
-        val gate = CompletableDeferred<Unit>()
-        show()
-        openAdd()
-        typeDistance("120")
-        access.tripGate = gate
-        compose.runOnIdle { trips.choose(tomorrow, TripChoice.CAN_CHARGE, true) }
-        compose.waitForIdle()
 
-        save.assertExists()
-        click(save)
-        assertThat(access.tripChanges).hasSize(1)
-
-        gate.complete(Unit)
-        compose.waitForIdle()
-        click(save)
-        assertThat(access.tripChanges.map { it.first }).containsExactly("change", "add")
-    }
 
     @Test
     fun backWithNothingChangedClosesAtOnceAndPutsTheFocusOnAdd() {
@@ -772,6 +754,7 @@ class TripEntryScreenTest {
         assertThat(time.top).isGreaterThanOrEqualTo(day.bottom)
         typeDistance("120")
         click(save)
+        click(compose.onNodeWithText(text(R.string.action_edit)))
         compose.assertEveryControlIsNamedAndLargeEnough()
         compose.onNodeWithText(text(R.string.trip_not_saved)).performScrollTo().assertIsDisplayed()
         save.assertIsDisplayed()

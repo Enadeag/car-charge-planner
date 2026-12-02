@@ -17,6 +17,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Android
 
+- Save in the trip, away and battery entries closes the entry at once and stores in the background; the list and the plan change once it is stored. When storing fails, a notice says "Not saved" with **Edit**, which opens the entry again on what you entered. Saves, removes and Undo made in quick succession all run, in order, where a tap while another change ran used to be ignored (#415).
 - Settings has a **Battery optimisation** row after Notifications. It says whether Android leaves the app out of its battery optimisation, which can stop the app's notices, and opens Android's list of apps, where you can turn optimisation off for the app; the app does not ask for it itself (#358).
 - The API key on the Forecast page shows the last character you type for a moment when your phone is set to show passwords, and can no longer be copied or cut, also while shown; pasting a key works as before (#582).
 - The result of Check connection on the Forecast page goes when you change a value of that provider or choose another provider for it, and a check still under way no longer shows its answer for the old values (#513).

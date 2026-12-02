@@ -19,7 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,6 +40,7 @@ import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.Dashboard
 import nl.enadeag.carchargeplanner.android.home.TripChoice
 import nl.enadeag.carchargeplanner.android.home.TripEntry
+import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.HeldButton
 import nl.enadeag.carchargeplanner.android.ui.components.NoneLine
 import nl.enadeag.carchargeplanner.android.ui.components.RowFocus
@@ -66,6 +70,7 @@ internal fun tripWords(shown: Shown): (Trip, TripEntry.Entered?) -> String {
 }
 
 /**
+ * @property busy true while a change of the trips runs or waits its turn, so Add, Change and the choices are held
  * @property pending the choice being saved, shown at once in its new state; null while none is
  * @property going the trip whose Remove was pressed, whose neighbour takes the focus once it is out of the list
  * @property restoring the trip an Undo is adding back, whose row takes the focus once it is in the list
@@ -76,27 +81,43 @@ internal class TripAction(val entry: TripEntry, val busy: Boolean, val pending: 
     val openers: TripOpeners)
 
 /**
- * The Change of each trip on the page in view, which drawing never reads, so the focus goes back to it when the entry
- * closes.
+ * The Change of each row on the page in view, by the row's key, so the focus goes back to the Change that opened the
+ * entry when it closes; and the trip a Save of that entry handed to the store, while the focus waits on that Change for
+ * the store to come out. Drawing reads only [storing].
  */
 internal class TripOpeners {
     private val changes = mutableMapOf<Trip, FocusRequester>()
 
-    fun shown(trip: Trip, focus: FocusRequester) {
-        changes[trip] = focus
+    /** The key of the row whose trip the open entry, or the last one, opened on; null for a new trip. */
+    var entryOn: Trip? = null
+
+    /**
+     * A trip handed to the store by an entry that opened on a row, until the row shows it, or its trip is no longer on
+     * the page, or the store failed; null when none is. The Trips card reads it to look again as it is set.
+     */
+    var storing by mutableStateOf<Storing?>(null)
+
+    /**
+     * @param row the key of the row the entry opened on
+     * @param trip the trip handed to the store
+     */
+    data class Storing(val row: Trip, val trip: Trip)
+
+    fun shown(row: Trip, focus: FocusRequester) {
+        changes[row] = focus
     }
 
     /**
-     * @param focus the focus it was noted with, so a later row of the same trip stays
+     * @param focus the focus it was noted with, so a later row with the same key stays
      */
-    fun gone(trip: Trip, focus: FocusRequester) {
-        changes.remove(trip, focus)
+    fun gone(row: Trip, focus: FocusRequester) {
+        changes.remove(row, focus)
     }
 
     /**
-     * @return false when its Change is not on the page in view, so nothing moved
+     * @return false when the row's Change is not on the page in view, so nothing moved
      */
-    fun focus(trip: Trip): Boolean = changes[trip]?.requestFocus() == true
+    fun focus(row: Trip): Boolean = changes[row]?.requestFocus() == true
 }
 
 /**
@@ -125,13 +146,23 @@ internal class TripKeys {
         before.keys.retainAll(listed.toSet())
         before[changed] = key
     }
+
+    /** The key of a listed trip's row. */
+    fun keyOf(trip: Trip): Trip = before[trip] ?: trip
+
+    /** The entry saves a change of the trip in a row, so the changed trip takes that row, as a choice's does. */
+    fun saving(row: Trip, changed: Trip) {
+        before[changed] = row
+    }
 }
 
 /**
  * The trips the car is away for on this page's day, under the heading "Trips", as the desktop's card: each with its
  * times and distance, its two choices as checkbox rows that save at once, and its Change and Remove; "No trip entered
  * for this day." when there is none. After a Remove the focus goes, once the trip is
- * gone, to the trip before it, or the one after, or the line that says there is none, as in the away list.
+ * gone, to the trip before it, or the one after, or the line that says there is none, as in the away list. After a
+ * Save of the entry that a Change opened, the focus stays on that Change while its trip is on the page, and goes to Add
+ * once it no longer is.
  *
  * @param inView true on the page in view, where a change was made and the focus follows it
  */
@@ -141,14 +172,24 @@ internal fun TripsCard(dashboard: Dashboard, day: DashboardDay, words: Dashboard
     val focus = remember { RowFocus<Trip>() }
     val listed = dashboard.tripsOn(day)
     val rows = listed.map { it.trip() }
-    LaunchedEffect(rows) {
+    val storing = trips.openers.storing
+    LaunchedEffect(rows, storing) {
         // only the page in view: the change was made on it, and a page beside it has its own rows
         if (!inView) {
             return@LaunchedEffect
         }
+        if (storing != null) {
+            when {
+                storing.trip in rows -> trips.openers.storing = null
+                storing.row !in trips.keys.of(rows) -> {
+                    trips.openers.storing = null
+                    trips.add.requestFocus()
+                }
+            }
+        }
         val pressed = trips.going.row
         if (pressed != null && pressed !in rows) {
-            focus.removing(trips.going.rows, pressed)
+            focus.removing(trips.going.rows.filter { it == pressed || it in rows }, pressed)
             trips.going.row = null
         }
         val back = trips.restoring.row
@@ -208,9 +249,9 @@ private fun TripRow(listed: ListedTrip, key: Trip, words: DashboardWords, trips:
             // entry closes
             val opener = remember { FocusRequester() }
             if (inView) {
-                DisposableEffect(trip, opener) {
-                    trips.openers.shown(trip, opener)
-                    onDispose { trips.openers.gone(trip, opener) }
+                DisposableEffect(key, opener) {
+                    trips.openers.shown(key, opener)
+                    onDispose { trips.openers.gone(key, opener) }
                 }
             }
             val reachable = if (inView) Modifier.focusProperties { canFocus = true }.focusRequester(opener)
@@ -218,7 +259,7 @@ private fun TripRow(listed: ListedTrip, key: Trip, words: DashboardWords, trips:
             HeldButton(busy = trips.busy, onClick = { trips.entry.change(trip, zone) }, modifier = reachable) {
                 Text(stringResource(R.string.trip_change))
             }
-            HeldButton(busy = trips.busy, onClick = {
+            AppTextButton(onClick = {
                 trips.going.row = trip
                 trips.going.rows = rows
                 trips.entry.remove(trip)

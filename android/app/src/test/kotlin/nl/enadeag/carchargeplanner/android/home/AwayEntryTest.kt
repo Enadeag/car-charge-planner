@@ -79,7 +79,6 @@ class AwayEntryTest {
         assertThat(entry.draft.value).isEqualTo(AwayEntry.Draft(today.plusDays(1), amsterdam, Kind.ALL_DAY,
             LocalTime.of(9, 0), LocalTime.of(17, 0)))
         assertThat(entry.problem.value).isNull()
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
     }
 
     @Test
@@ -260,54 +259,7 @@ class AwayEntryTest {
             .isEqualTo(ComingAway.AllDay(DayName.Today(tomorrow), OneOffAwayPeriod.allDay(tomorrow, amsterdam)))
     }
 
-    @Test
-    fun aSaveThatFailedKeepsTheEntryOpenWithWhatWasEnteredAndWhyAndChangesNothing() = runTest {
-        access.awayFails = "away.json is not written: written by a newer version of the app"
-        val entry = partOfDay("10:00", "12:00")
 
-        entry.save()
-        runCurrent()
-
-        assertThat(entry.draft.value).isEqualTo(AwayEntry.Draft(today, amsterdam, Kind.PART_OF_DAY,
-            LocalTime.of(10, 0), LocalTime.of(12, 0)))
-        assertThat(entry.saving.value)
-            .isEqualTo(SaveState.Failed("away.json is not written: written by a newer version of the app"))
-        assertThat(entry.notice.value).isNull()
-        assertThat(entry.busy.value).isFalse()
-        assertThat(changes).isEmpty()
-    }
-
-    @Test
-    fun whileASaveRunsTheEntryCannotBeChangedClosedOrSavedAgainAndNothingElseChanges() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.awayGate = gate
-        val other = OneOffAwayPeriod.allDay(today.plusDays(2), amsterdam)
-        access.away = listOf(other)
-        val entry = partOfDay("10:00", "12:00")
-        entry.save()
-        runCurrent()
-        assertThat(entry.saving.value).isEqualTo(SaveState.Saving)
-        assertThat(entry.busy.value).isTrue()
-
-        entry.choose(Kind.ALL_DAY)
-        entry.start(LocalTime.of(11, 0))
-        entry.end(LocalTime.of(13, 0))
-        entry.cancel()
-        entry.back()
-        entry.save()
-        entry.remove(other)
-        runCurrent()
-
-        assertThat(entry.draft.value?.kind).isEqualTo(Kind.PART_OF_DAY)
-        assertThat(entry.draft.value?.start).isEqualTo(LocalTime.of(10, 0))
-        assertThat(entry.draft.value?.end).isEqualTo(LocalTime.of(12, 0))
-        assertThat(entry.discardAsked.value).isFalse()
-        assertThat(access.awayChanges).hasSize(1)
-        gate.complete(Unit)
-        runCurrent()
-        assertThat(entry.draft.value).isNull()
-        assertThat(access.away).hasSize(2)
-    }
 
     @ParameterizedTest
     @ValueSource(strings = ["kind", "start", "end"])
@@ -336,19 +288,6 @@ class AwayEntryTest {
         assertThat(entry.problem.value).isNull()
     }
 
-    @Test
-    fun aFailedSaveIsForgottenWhenTheEntryIsCancelledAndOpenedAgain() = runTest {
-        access.awayFails = "No space left on device"
-        val entry = partOfDay("10:00", "12:00")
-        entry.save()
-        runCurrent()
-        assertThat((entry.saving.value as SaveState.Failed).detail).isEqualTo("No space left on device")
-
-        entry.cancel()
-        entry.open(today, amsterdam)
-
-        assertThat(entry.saving.value).isEqualTo(SaveState.Idle)
-    }
 
     @Test
     fun cancelClosesAtOnceAndForgetsWhatWasEntered() = runTest {
@@ -530,6 +469,7 @@ class AwayEntryTest {
         val entry = entry()
         entry.remove(going)
         runCurrent()
+        entry.noticeShown()
 
         entry.undo(going)
         runCurrent()
@@ -554,7 +494,7 @@ class AwayEntryTest {
     }
 
     @Test
-    fun whileARemoveRunsAnotherRemoveDoesNothingAndTheEntryDoesNotOpen() = runTest {
+    fun whileARemoveRunsTheEntryDoesNotOpenAndAnotherRemoveWaitsItsTurn() = runTest {
         val gate = CompletableDeferred<Unit>()
         access.awayGate = gate
         val going = OneOffAwayPeriod.allDay(today.plusDays(1), amsterdam)
@@ -573,8 +513,10 @@ class AwayEntryTest {
         assertThat(access.awayChanges).containsExactly("remove" to going)
         gate.complete(Unit)
         runCurrent()
+        entry.noticeShown()
+        runCurrent()
         assertThat(entry.busy.value).isFalse()
-        assertThat(access.away).containsExactly(other)
+        assertThat(access.away).isEmpty()
     }
 
     @Test
@@ -663,37 +605,7 @@ class AwayEntryTest {
         assertThat(access.away).containsExactly(going, other)
     }
 
-    @Test
-    fun whileTheEntryIsOpenRemoveAndUndoDoNothing() = runTest {
-        val going = OneOffAwayPeriod.allDay(today.plusDays(1), amsterdam)
-        access.away = listOf(going)
-        val entry = opened()
 
-        entry.remove(going)
-        entry.undo(OneOffAwayPeriod.allDay(today.plusDays(2), amsterdam))
-        runCurrent()
-
-        assertThat(access.awayChanges).isEmpty()
-        assertThat(entry.notice.value).isNull()
-    }
-
-    @Test
-    fun whileASaveRunsDiscardAndCancelDoNothing() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        access.awayGate = gate
-        access.awayFails = "No space left on device"
-        val entry = partOfDay("10:00", "12:00")
-        entry.save()
-        runCurrent()
-
-        entry.discard()
-        entry.cancel()
-        gate.complete(Unit)
-        runCurrent()
-
-        assertThat(entry.draft.value?.start).isEqualTo(LocalTime.of(10, 0))
-        assertThat(keys()).isNotEmpty()
-    }
 
     @Test
     fun aKeptQuestionWithoutAKeptEntryDoesNotShow() = runTest {
