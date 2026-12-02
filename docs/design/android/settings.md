@@ -34,6 +34,7 @@ These hold for set-up's forms too.
 - Settings treats a stored time zone as chosen by hand, so typed coordinates leave it alone; set-up keeps its own rule (#315).
 - The place search uses the stored primary provider, and says so when that provider has none (#315).
 - The page is set-up's Location step, with the stored place name at the top (#449). A save of another page, or of this one with the coordinates left as they show, keeps the name.
+- "Use the phone's location" works as in set-up, see [setup.md](setup.md#place-search); here the stored zone stays (#312).
 - The list's line under Location is the place name; without one the coordinates with four decimals; the time zone is not on it (#449). In Dutch a semicolon stands between the coordinates ("52,0907; 5,1214"), as a Dutch number has a decimal comma.
 
 ### Car and house

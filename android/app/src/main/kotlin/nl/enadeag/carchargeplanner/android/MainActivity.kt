@@ -56,8 +56,8 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val app = application as CarChargePlannerApp
                 val context = app.applicationContext
-                AppViewModel(app.engine, app.saves, app.scope, createSavedStateHandle(), locale(), searchLanguage(),
-                    app.clock, app::zone, app.problems::dashboardSaw) { scope ->
+                AppViewModel(app.engine, app.saves, app.phoneLocation, app.scope, createSavedStateHandle(), locale(),
+                    searchLanguage(), app.clock, app::zone, app.problems::dashboardSaw) { scope ->
                     // Android's question only pauses this activity, so no start sets the work up after a grant
                     NotificationCard(app.phoneState, { allowed(context) },
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU, scope) {

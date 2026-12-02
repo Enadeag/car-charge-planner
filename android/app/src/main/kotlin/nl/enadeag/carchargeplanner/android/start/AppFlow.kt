@@ -20,6 +20,7 @@ import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.settings.SettingsPage
 import nl.enadeag.carchargeplanner.android.settings.SettingsSession
+import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.android.setup.SetUpAgain
 import nl.enadeag.carchargeplanner.android.setup.SetUpSession
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
@@ -38,6 +39,7 @@ import nl.enadeag.carchargeplanner.engine.config.EngineConfig
  *
  * @param access the engine's reads and writes
  * @param saves the app's saves, which outlive the screens
+ * @param phone where the phone is, which set-up's and Settings' Location asks when the owner wants
  * @param appScope the app's scope, where a move of the settings file runs so that it is never cut off
  * @param scope the scope of the screens, which ends with them
  * @param handle the saved state that set-up, Settings and the home's entries keep their place and texts in,
@@ -50,8 +52,9 @@ import nl.enadeag.carchargeplanner.engine.config.EngineConfig
  *     an away period or a trip entered there has passed
  * @param seen gets each plan the home asked for, so a Problems notification it no longer shows goes
  */
-class AppFlow(private val access: EngineAccess, private val saves: Saves, private val appScope: CoroutineScope,
-    private val scope: CoroutineScope, private val handle: SavedStateHandle, private val numbers: NumberText,
+class AppFlow(private val access: EngineAccess, private val saves: Saves, private val phone: PhoneLocation,
+    private val appScope: CoroutineScope, private val scope: CoroutineScope, private val handle: SavedStateHandle,
+    private val numbers: NumberText,
     val phoneZone: () -> ZoneId, private val language: () -> String, private val mainThread: CoroutineDispatcher,
     private val clock: Clock, private val seen: suspend (Outlook) -> Unit = {}) {
 
@@ -205,8 +208,8 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
     }
 
     private fun settings(own: CoroutineScope, config: EngineConfig): Screen.Settings {
-        val session = SettingsSession(handle, numbers, phoneZone, language, access, saves, own, mainThread, config,
-            ::closeSettings, ::show)
+        val session = SettingsSession(handle, numbers, phoneZone, language, access, saves, phone, own, mainThread,
+            config, ::closeSettings, ::show)
         own.launch { session.page.collect { screenNow.value = Screen.Settings(session, it) } }
         return Screen.Settings(session, session.page.value)
     }
@@ -221,7 +224,7 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
     }
 
     private fun setUp(own: CoroutineScope) = Screen.SetUp(SetUpSession(handle, numbers, phoneZone, language, access,
-        saves, own) { outcome -> ended(outcome) })
+        saves, phone, own) { outcome -> ended(outcome) })
 
     private fun ended(outcome: SaveOutcome) {
         when (outcome) {

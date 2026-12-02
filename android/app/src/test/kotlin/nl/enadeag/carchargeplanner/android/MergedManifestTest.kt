@@ -28,14 +28,15 @@ class MergedManifestTest {
     private fun Element.android(attribute: String): String = getAttributeNS(ANDROID, attribute)
 
     @Test
-    fun theAppAsksForTheNetworkTheNotificationsThePhonesStartAndWhatWorkManagerNeeds() {
+    fun theAppAsksForTheNetworkTheNotificationsThePhonesStartTheCoarseLocationAndWhatWorkManagerNeeds() {
         val ownReceivers = manifest.getAttribute("package") + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
         // never REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: a Google Play policy risk; Settings opens Android's list instead (#358)
+        // never ACCESS_FINE_LOCATION or ACCESS_BACKGROUND_LOCATION, also not from a library: the location is coarse (#312)
         assertThat(elements("uses-permission").map { it.android("name") }).containsExactlyInAnyOrder(
             "android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.WAKE_LOCK",
-            "android.permission.ACCESS_NETWORK_STATE", ownReceivers)
+            "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_COARSE_LOCATION", ownReceivers)
         // the same request in the forms that only Android 6 and later grant, which the list above does not see
         assertThat(elements("uses-permission-sdk-23") + elements("uses-permission-sdk-m")).isEmpty()
         // androidx.core's, which only the app's own signature holds

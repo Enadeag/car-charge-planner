@@ -46,6 +46,9 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Search to choose another place | Zoek om een andere plaats te kiezen | under the place search while a place is chosen, above "Searching sends it to Open-Meteo, …" |
 | Coordinates and time zone | Coördinaten en tijdzone | the fold with the latitude, the longitude and "Time zone: Europe/Amsterdam" ("Tijdzone: Europe/Amsterdam") |
 | 52.0907, 5.1214 | 52,0907; 5,1214 | the line under Location in Settings while no place is chosen; a language that writes numbers with a decimal comma puts a semicolon between the latitude and the longitude |
+| Use the phone's location | Locatie van de telefoon gebruiken | the Location page's outlined button under the place search, which fills the coordinates; "Finding location…" ("Locatie zoeken…") while it looks, and the dialog's title, with a question mark, when Android wants the app to say why it asks, with "Continue" ("Doorgaan") and "Cancel" |
+| Phone's location filled in: 52.09, 5.12 | Locatie van de telefoon ingevuld: 52,09; 5,12 | the line under that button after a fix, with the semicolon as in the line above; otherwise why nothing was filled in, such as "Location is off on the phone. Turn it on and try again." ("Locatie staat uit op de telefoon. Zet die aan en probeer het opnieuw.") |
+| Open app settings | App-instellingen openen | that line's button after a refusal Android no longer asks about, which opens the app's own page of Android's settings; "app-instellingen" are Android's settings for the app here |
 | Check again | Opnieuw controleren | asks the forecast provider once more |
 | Try again | Opnieuw proberen | repeats what failed |
 | Set up again | Opnieuw instellen | for an unusable config |

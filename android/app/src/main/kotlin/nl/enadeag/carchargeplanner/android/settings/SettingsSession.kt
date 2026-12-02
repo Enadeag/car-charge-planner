@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.forget
+import nl.enadeag.carchargeplanner.android.setup.LocationFinder
+import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.android.setup.PlaceSearch
 import nl.enadeag.carchargeplanner.android.setup.SetUpCheck
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
@@ -36,6 +39,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo
  * @param language the app's language now, as the place search takes it, such as "nl"
  * @param access the engine's reads, the place search and the connection check
  * @param saves the app's saves, which outlive the screen
+ * @param phone where the phone is, which the Location page's "Use the phone's location" asks
  * @param scope where the reads, the search and the checks run, the screen's
  * @param screen the screen's own thread, where a save reads the forms: `Dispatchers.Main.immediate`, never a scope
  * @param stored the settings as read when Settings opened
@@ -44,8 +48,8 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo
  */
 class SettingsSession(private val handle: SavedStateHandle, private val numbers: NumberText,
     private val phoneZone: () -> ZoneId, private val language: () -> String, private val access: EngineAccess,
-    private val saves: Saves, private val scope: CoroutineScope, private val screen: CoroutineDispatcher,
-    stored: EngineConfig, private val closed: () -> Unit,
+    private val saves: Saves, private val phone: PhoneLocation, private val scope: CoroutineScope,
+    private val screen: CoroutineDispatcher, stored: EngineConfig, private val closed: () -> Unit,
     private val unusable: (StartState.WithoutSettings) -> Unit) {
 
     /** Where the page's Save is. */
@@ -138,6 +142,10 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
 
     /** The Location page's place search, with the stored primary provider's search. */
     var places = newPlaces()
+        private set
+
+    /** The Location page's "Use the phone's location", which fills the page's coordinates. */
+    var phoneLocation = newPhoneLocation()
         private set
 
     /** The Forecast page's check of the primary provider, with the values as typed. */
@@ -277,6 +285,29 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
             .forEach { checkOf(it).cancel() }
     }
 
+    /**
+     * Takes a place the owner chose from the Location page's search: its name, coordinates and time zone.
+     *
+     * @param result the place, as the search showed it
+     */
+    fun choosePlace(result: PlaceSearch.Result) {
+        forms.location.choose(result.place, result.label)
+        places.chosen()
+        phoneLocation.cleared()
+    }
+
+    /**
+     * Puts a coordinate the owner typed on the Location page; the place's name goes once the coordinates differ from
+     * its own, and the stored time zone stays.
+     *
+     * @param field the latitude or the longitude
+     * @param text what the field holds now
+     */
+    fun typeCoordinate(field: LocationForm.Field, text: String) {
+        forms.location.edit(field, text)
+        phoneLocation.cleared()
+    }
+
     private fun checkOf(role: Role) = if (role == Role.PRIMARY) primaryCheck else fallbackCheck
 
     /**
@@ -310,11 +341,12 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
         pageNow.value = null
     }
 
-    /** Readies new forms, search and checks, dropping what the page before had. */
+    /** Readies new forms, search, finding of the phone's location and checks, dropping what the page before had. */
     private fun prepare() {
         primaryCheck.cancel()
         fallbackCheck.cancel()
         places.cancel()
+        phoneLocation.cancel()
         keysRead?.cancel()
         keysNow.value = null
         savingNow.value = SaveState.Idle
@@ -322,6 +354,7 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
         handle.remove<String>("$PLACE.text")
         forms = newForms()
         places = newPlaces()
+        phoneLocation = newPhoneLocation()
         primaryCheck = SetUpCheck(access, scope)
         fallbackCheck = SetUpCheck(access, scope)
     }
@@ -374,4 +407,6 @@ class SettingsSession(private val handle: SavedStateHandle, private val numbers:
         { access.thisYear(phoneZone()) })
 
     private fun newPlaces() = PlaceSearch(handle, access, scope, configNow.value.forecast().primary(), PLACE, language)
+
+    private fun newPhoneLocation() = LocationFinder(phone, scope) { forms.location }
 }

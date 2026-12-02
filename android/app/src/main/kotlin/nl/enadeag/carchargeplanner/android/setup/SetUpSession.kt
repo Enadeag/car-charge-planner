@@ -27,11 +27,12 @@ import nl.enadeag.carchargeplanner.android.store.Saves
  * @param language the app's language now, as the place search takes it, such as "nl"
  * @param access the engine's providers, of which set-up asks the first, their place search and the connection check
  * @param saves the app's saves, which outlive the screen; the session shows each outcome they give
+ * @param phone where the phone is, which the location step's "Use the phone's location" asks
  * @param scope where the search and the check run, the screen's
  * @param ended gets a save's outcome that ends set-up: [SaveOutcome.Saved], or a settings file that cannot be used
  */
 class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () -> ZoneId, language: () -> String,
-    private val access: EngineAccess, private val saves: Saves, scope: CoroutineScope,
+    private val access: EngineAccess, private val saves: Saves, phone: PhoneLocation, scope: CoroutineScope,
     private val ended: (SaveOutcome) -> Unit) {
 
     companion object {
@@ -75,6 +76,9 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
     /** The place search of the location step, with the primary provider's search. */
     val places = PlaceSearch(handle, access, scope, draft.forecast().primary(), language = language)
 
+    /** The location step's "Use the phone's location", which fills the step's coordinates. */
+    val phoneLocation = LocationFinder(phone, scope) { flow.location }
+
     private val finishingNow = MutableStateFlow<Finishing>(Finishing.Idle)
     private val refusedNow = MutableStateFlow(false)
     private val problemsShownNow = MutableStateFlow(0)
@@ -108,7 +112,8 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
     }
 
     /**
-     * Checks the step's values and goes on when none is refused; on to the last step, the check starts.
+     * Checks the step's values and goes on when none is refused, which stops finding the phone's location; on to the
+     * last step, the check starts.
      *
      * @return true when it went on; false when a value is refused, whose problems show
      */
@@ -118,6 +123,7 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
             problemsShownNow.value++
             return false
         }
+        phoneLocation.cancel()
         if (flow.step.value == SetUpStep.CHECK) {
             check.check(flow.config())
         }
@@ -125,7 +131,8 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
     }
 
     /**
-     * Goes to the step before, keeping what was entered; a check that runs stops. While Finish saves, it waits.
+     * Goes to the step before, keeping what was entered; a check that runs stops, and so does finding the phone's
+     * location. While Finish saves, it waits.
      *
      * @return false on the first step, where Back leaves set-up
      */
@@ -138,6 +145,7 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
             finishingNow.value = Finishing.Idle
         }
         refusedNow.value = false
+        phoneLocation.cancel()
         return flow.back()
     }
 
@@ -169,6 +177,7 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
     fun choose(result: PlaceSearch.Result) {
         flow.location.choose(result.place, result.label)
         places.chosen()
+        phoneLocation.cleared()
     }
 
     /**
@@ -179,6 +188,7 @@ class SetUpSession(handle: SavedStateHandle, numbers: NumberText, phoneZone: () 
      */
     fun typeCoordinate(field: LocationForm.Field, text: String) {
         flow.location.edit(field, text)
+        phoneLocation.cleared()
     }
 
     private fun show(outcome: SaveOutcome) {

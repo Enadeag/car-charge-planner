@@ -64,6 +64,27 @@
   <string name="latitude_hint">Degrees; positive is north.</string>
   <string name="longitude">Longitude</string>
   <string name="longitude_hint">Degrees; positive is east of Greenwich.</string>
+  <!-- the Location step's and page's button under the place search, which fills the coordinates from the phone -->
+  <string name="phone_location_use">Use the phone\'s location</string>
+  <!-- the same button while the phone looks for its location -->
+  <string name="phone_location_finding">Finding location…</string>
+  <!-- under the button once the coordinates are filled in: %1$s the latitude and %2$s the longitude, written already;
+       a language whose numbers have a decimal comma puts a semicolon between them -->
+  <string name="phone_location_filled">Phone\'s location filled in: %1$s, %2$s</string>
+  <!-- under the button: the owner refused Android's question; Android asks again on the next press -->
+  <string name="phone_location_refused">The app may not use the phone\'s location.</string>
+  <!-- under the button, above phone_location_open_settings: refused, and Android no longer asks -->
+  <string name="phone_location_refused_for_good">The app may not use the phone\'s location, and Android does not ask again. Allow it in the app settings.</string>
+  <!-- opens the app's own page of Android's settings -->
+  <string name="phone_location_open_settings">Open app settings</string>
+  <string name="phone_location_off">Location is off on the phone. Turn it on and try again.</string>
+  <!-- the phone found no location: none within half a minute, or none at all as it cannot find one from the networks -->
+  <string name="phone_location_no_fix">The phone found no location. Try again later, or enter the coordinates yourself.</string>
+  <!-- the dialog before Android's question, shown only once the owner refused it before -->
+  <string name="phone_location_why_title">Use the phone\'s location?</string>
+  <string name="phone_location_why">The app rounds the location to about 1 km and only fills in the coordinates with it. Like coordinates you type, they go only to your forecast provider and any fallback provider.</string>
+  <!-- the dialog's button that goes on to Android's question -->
+  <string name="phone_location_why_continue">Continue</string>
   <!-- the fold that holds the latitude, the longitude and the time zone -->
   <string name="coordinates_fold">Coordinates and time zone</string>
   <!-- %1$s the time zone's id, such as Europe/Amsterdam -->

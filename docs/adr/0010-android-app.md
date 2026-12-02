@@ -86,3 +86,7 @@ The apps share the dashboard's model too, not only the planner: the rules of the
 ## Note, 2026-11-27 (#280, #539)
 
 F-Droid is dropped. The build no longer enforces the rule against Google libraries (the `checkNoGoogleLibraries` check is gone), and the recipe and the listing for F-Droid are removed. Google Play comes beside GitHub Releases (#527). The bullets above stay as they were decided.
+
+## Note, 2026-12-02 (#312)
+
+Beside the notification permission, the app asks the owner for one more runtime permission: `ACCESS_COARSE_LOCATION`, and only when the owner presses "Use the phone's location" on the Location step or page. It takes one fix from the platform's `LocationManager` on the network provider, through `LocationManagerCompat`, never GPS or Play services' fused provider, and never the fine or the background location; the manifest marks the location features as not required. One class, `AndroidPhoneLocation`, uses `android.location`, which `AppArchitectureTest` guards. The rules are in `docs/design/android/setup.md`.

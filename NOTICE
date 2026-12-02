@@ -18,9 +18,9 @@ Every source file in this repository is covered by this notice; there is no per-
 except in the copied file named below.
 
 Exceptions: Material's icons for Compose (androidx.compose.material:material-icons-core, by The Android Open Source
-Project), which the Android app's package holds and draws as they are, and the seven of Material's Filled icons whose path
+Project), which the Android app's package holds and draws as they are, and the eight of Material's Filled icons whose path
 data is copied from androidx.compose.material:material-icons-extended-android 1.7.8 into
-android/app/src/main/kotlin/nl/enadeag/carchargeplanner/android/ui/settings/SettingsIcons.kt (the seven files merged into
+android/app/src/main/kotlin/nl/enadeag/carchargeplanner/android/ui/settings/SettingsIcons.kt (the eight files merged into
 one object there, each icon built on first use, icon names (`Filled.X`) and path data unchanged, reached as
 `SettingsIcons.X`, under the originals' header), stay under the Apache License 2.0; its
 text is in android/legal/apache-2.0.txt.

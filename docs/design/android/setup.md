@@ -1,6 +1,6 @@
 # Android: set-up
 
-Decisions about the first-run set-up: its steps, the check, Finish, the time zone and the place search, which Settings' Location page shares.
+Decisions about the first-run set-up: its steps, the check, Finish, the time zone and the place search with "Use the phone's location", which Settings' Location page shares.
 
 What holds on every screen (top app bar, buttons, snackbars, dialogs, names, saved state) is in [screens.md](screens.md); read it too.
 
@@ -50,6 +50,10 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 - The fold is closed with a place and open without one; a new choice closes it; a problem in a coordinate opens it and keeps it open, also after the problem is put right, and a press on its row does nothing meanwhile. Its state survives turning the phone (`rememberSaveable`) (#449).
 - Without a place search the page shows the line that the provider has none and only the coordinates and the time zone, unfolded, without the top line (#449).
 - After a choice the focus moves to the top line, as the result it was on is gone, once per choice, so turning the phone or coming back to the step does not move it again (#343, #449).
+- "Use the phone's location", an outlined button with Material's MyLocation icon under the search (above the coordinates without one), fills the latitude and longitude once, as typing would: one coarse fix from Android's network provider, rounded half up to two decimals (about 1 km), nothing saved, no place name, the typed-coordinates zone rule. A fix Android kept counts only when at most 2 minutes old (#312).
+- The permission, `ACCESS_COARSE_LOCATION` only, is asked on the press. A Material 3 dialog first says why only when Android wants a rationale; a refusal after which it wants none is "for good", known in memory only and checked again on each press (#312).
+- While it looks, at most 30 s, the button is off, keeping the focus, and says "Finding location…" with the search's progress indicator. One polite live line under it gives the filled coordinates, or the cause: refused; refused for good, with **Open app settings** (the app's details page); location off; no fix (none within the wait, or no network location on the phone), which points to typing the coordinates. The fields stay on a failure; another coordinate edit or a chosen place clears the line (#312).
+- A fix opens the fold and moves the focus to the latitude, once per fix. Leaving the step or page cancels it, and a late fix is dropped; its state lives with the place search, not in the saved state (#312).
 
 ### Language and words
 

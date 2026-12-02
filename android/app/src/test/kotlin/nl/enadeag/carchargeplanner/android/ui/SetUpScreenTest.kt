@@ -1,6 +1,13 @@
 package nl.enadeag.carchargeplanner.android.ui
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
@@ -37,6 +44,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.DayOfWeek
@@ -56,6 +64,7 @@ import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
 import nl.enadeag.carchargeplanner.android.form.fillIn
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.setup.PlaceSearch
 import nl.enadeag.carchargeplanner.android.setup.SetUpSession
 import nl.enadeag.carchargeplanner.android.setup.SetUpStep
@@ -80,6 +89,7 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Set-up's screen on Robolectric, on its logic with an engine in memory. */
@@ -94,6 +104,7 @@ class SetUpScreenTest {
     private val saves = Saves(access, scope)
     private val ended = mutableListOf<SaveOutcome>()
     private val handle = SavedStateHandle()
+    private val phone = FakePhoneLocation()
     private val amsterdam = ZoneId.of("Europe/Amsterdam")
     private val utrecht = Place("Utrecht", Coordinates(52.0907, 5.1214), amsterdam, "Utrecht", "Netherlands", "")
     private val amersfoort = Place("Amersfoort", Coordinates(52.1561, 5.3878), amsterdam, "Utrecht", "Netherlands", "")
@@ -102,7 +113,9 @@ class SetUpScreenTest {
     private var colours = lightColorScheme()
 
     private fun session(on: SavedStateHandle = handle) =
-        SetUpSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, scope) { ended += it }
+        SetUpSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, phone, scope) {
+            ended += it
+        }
 
     @After
     fun stop() {
@@ -148,7 +161,8 @@ class SetUpScreenTest {
             and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList)).performScrollTo()
             .performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(text(option)).performClick()
+        // the menu is as tall as the room beside its field, so the option may have to be scrolled to in it
+        compose.onNodeWithText(text(option)).performScrollTo().performClick()
         compose.waitForIdle()
     }
 
@@ -1181,5 +1195,94 @@ class SetUpScreenTest {
     private fun assertEnglish(details: String) {
         compose.onNodeWithText(text(R.string.details_in_english, details), useUnmergedTree = true).performScrollTo()
             .assertIsDisplayed()
+    }
+
+    /** Android's answer to the question the activity asked last, as the activity hands it to the Activity Result API. */
+    private fun androidAnswers(granted: Boolean): Array<String> {
+        val asked = shadowOf(compose.activity).lastRequestedPermission
+        compose.runOnUiThread {
+            compose.activity.activityResultRegistry.dispatchResult(asked.requestCode, Activity.RESULT_OK, Intent()
+                .putExtra(RequestMultiplePermissions.EXTRA_PERMISSIONS, asked.requestedPermissions)
+                .putExtra(RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS,
+                    intArrayOf(if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED)))
+        }
+        compose.waitForIdle()
+        return asked.requestedPermissions
+    }
+
+    @Test
+    fun aRefusalAndroidNoLongerAsksAboutLeadsToTheAppsOwnPageOfAndroidsSettings() {
+        val session = show()
+        compose.runOnIdle { session.next() }
+
+        click(R.string.phone_location_use)
+        compose.waitForIdle()
+        assertThat(androidAnswers(granted = false)).containsExactly(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+        compose.onNodeWithText(text(R.string.phone_location_refused_for_good)).assertExists()
+        click(R.string.phone_location_open_settings)
+        val started = shadowOf(compose.activity).nextStartedActivity
+        assertThat(started.action).isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        assertThat(started.data).isEqualTo(Uri.fromParts("package", compose.activity.packageName, null))
+    }
+
+    @Test
+    fun afterAnEarlierRefusalADialogSaysWhyBeforeAndroidAsksAgain() {
+        shadowOf(compose.activity.packageManager)
+            .setShouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION, true)
+        val session = show()
+        compose.runOnIdle { session.next() }
+
+        click(R.string.phone_location_use)
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText(text(R.string.phone_location_why)).assertIsDisplayed()
+        assertThat(shadowOf(compose.activity).lastRequestedPermission).`as`("asked before the dialog").isNull()
+        compose.onNodeWithText(text(R.string.phone_location_why_continue)).performClick()
+        compose.waitForIdle()
+
+        androidAnswers(granted = false)
+        compose.onNodeWithText(text(R.string.phone_location_refused)).assertExists()
+        compose.onNodeWithText(text(R.string.phone_location_open_settings)).assertDoesNotExist()
+    }
+
+    @Test
+    fun thePhonesLocationFilledInSaysSoOpensTheCoordinatesAndTakesTheFocusToTheLatitude() {
+        shadowOf(compose.activity.application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val session = show()
+        compose.runOnIdle {
+            session.next()
+            session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
+        }
+        foldIsOpen(false)
+        phone.finds(50.845, 4.355)
+
+        click(R.string.phone_location_use)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.phone_location_filled, "50.85", "4.36")).assertExists()
+        compose.onNodeWithText(text(R.string.place_not_chosen)).assertExists()
+        foldIsOpen(true)
+        field(R.string.latitude).assert(hasText("50.85", substring = true)).assertIsFocused()
+    }
+
+    @Test
+    fun theAppGoingToTheBackgroundStopsFindingThePhonesLocation() {
+        shadowOf(compose.activity.application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val session = show()
+        compose.runOnIdle {
+            session.next()
+            session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
+        }
+        click(R.string.phone_location_use)
+        compose.onNodeWithText(text(R.string.phone_location_finding)).assertExists()
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        phone.finds(50.845, 4.355)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.phone_location_use)).assertExists()
+        compose.onNodeWithText(text(R.string.phone_location_filled, "50.85", "4.36")).assertDoesNotExist()
+        assertThat(session.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.0907")
     }
 }

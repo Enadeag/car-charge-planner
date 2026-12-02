@@ -97,6 +97,7 @@ import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
 import nl.enadeag.carchargeplanner.android.prefs.WifiOnly
 import nl.enadeag.carchargeplanner.android.settings.SettingsPage
 import nl.enadeag.carchargeplanner.android.settings.SettingsSession
+import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
@@ -151,6 +152,7 @@ class SettingsScreenTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val saves = Saves(access, scope)
     private val handle = SavedStateHandle()
+    private val phone = FakePhoneLocation()
     private var closed = 0
 
     @After
@@ -164,7 +166,7 @@ class SettingsScreenTest {
 
     private fun session(on: SavedStateHandle = handle, config: EngineConfig = stored) = SettingsSession(on,
         NumberText(compose.activity.resources.configuration.locales[0]), { amsterdam }, { "en" }, access, saves,
-        scope, Dispatchers.Main.immediate, config, { closed++ }) { }
+        phone, scope, Dispatchers.Main.immediate, config, { closed++ }) { }
 
     /** The "Wi-Fi only" switch in memory, with every switch the screen asked for. */
     private class Switch : WifiOnly {
@@ -2028,7 +2030,7 @@ class SettingsScreenTest {
     @Test
     fun theCopiedIconsDrawMaterialsShapesUnchanged() {
         val copied = listOf(SettingsIcons.SolarPower, SettingsIcons.ElectricCar, SettingsIcons.EvStation,
-            SettingsIcons.WbCloudy, SettingsIcons.EventBusy, SettingsIcons.Schedule)
+            SettingsIcons.WbCloudy, SettingsIcons.EventBusy, SettingsIcons.Schedule, SettingsIcons.MyLocation)
 
         // measured on Icons.Filled's own icons of material-icons-extended-android 1.7.8 with shape(): the number of
         // paths, of their nodes, and the hash of the nodes' text, and how each path is filled, which is materialPath's
@@ -2040,6 +2042,7 @@ class SettingsScreenTest {
             "Filled.WbCloudy" to expected(1, 9, 1954581329),
             "Filled.EventBusy" to expected(1, 38, -955125091),
             "Filled.Schedule" to expected(2, 19, -750104808),
+            "Filled.MyLocation" to expected(1, 30, -484363244),
         ))
         assertThat(copied).allSatisfy {
             assertThat(listOf(it.viewportWidth, it.viewportHeight)).containsExactly(24f, 24f)

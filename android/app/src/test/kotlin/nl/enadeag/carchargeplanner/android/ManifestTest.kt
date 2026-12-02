@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test
 import org.w3c.dom.Element
 
 /**
- * What the app asks of Android and opens to other apps, from its own manifest: the network, the notifications and the
- * start of the phone; the one activity the launcher starts, single-top so a notification's tap reaches the activity
+ * What the app asks of Android and opens to other apps, from its own manifest: the network, the notifications, the
+ * start of the phone and the coarse location, which no phone needs to have; the one activity the launcher starts, single-top so a notification's tap reaches the activity
  * shown, and its alias for those taps, which no other app reaches; the alarm's receiver, which no other app reaches
  * either, and the boot receiver, for the system's broadcasts only.
  */
@@ -37,10 +37,18 @@ class ManifestTest {
     private val parts = listOf("activity", "activity-alias", "service", "receiver", "provider").flatMap(::elements)
 
     @Test
-    fun theAppAsksForTheNetworkTheNotificationsAndThePhonesStartOnly() {
+    fun theAppAsksForTheNetworkTheNotificationsThePhonesStartAndTheCoarseLocationOnly() {
+        // never ACCESS_FINE_LOCATION or ACCESS_BACKGROUND_LOCATION: the phone's location is coarse and only on a press
         assertThat(elements("uses-permission").map { it.name() }).containsExactlyInAnyOrder(
             "android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS",
-            "android.permission.RECEIVE_BOOT_COMPLETED")
+            "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_COARSE_LOCATION")
+    }
+
+    @Test
+    fun aPhoneWithoutLocationStillInstallsTheApp() {
+        assertThat(elements("uses-feature").map { it.name() to it.getAttributeNS(ANDROID, "required") })
+            .containsExactlyInAnyOrder("android.hardware.location" to "false",
+                "android.hardware.location.network" to "false")
     }
 
     @Test

@@ -32,13 +32,15 @@ import org.junit.jupiter.api.Test
 class SetUpSessionTest {
 
     private val handle = SavedStateHandle()
+    private val phone = FakePhoneLocation()
     private val access = FakeEngineAccess(StartState.NotSetUp)
     private val amsterdam = ZoneId.of("Europe/Amsterdam")
     private val utrecht = Place("Utrecht", Coordinates(52.0907, 5.1214), amsterdam, "", "Netherlands", "")
     private val ended = mutableListOf<SaveOutcome>()
 
     private fun TestScope.session(on: SavedStateHandle = handle, saves: Saves = Saves(access, backgroundScope)) =
-        SetUpSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, backgroundScope) {
+        SetUpSession(on, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access, saves, phone,
+            backgroundScope) {
             ended += it
         }
 
@@ -169,7 +171,7 @@ class SetUpSessionTest {
     fun aFailureThatComesAtOnceStaysShown() = runTest {
         val immediate = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val session = SetUpSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
-            Saves(access, immediate), immediate) { ended += it }
+            Saves(access, immediate), phone, immediate) { ended += it }
         toTheCheck(session)
         access.writeFails = true
 
@@ -288,5 +290,57 @@ class SetUpSessionTest {
         assertThat(session.flow.location.placeName()).isNull()
         assertThat(session.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.1")
         assertThat(session.flow.config().system().place()).isEmpty()
+    }
+
+    @Test
+    fun thePhonesLocationFillsTheCoordinatesRoundedHalfUpToTwoDecimalsAsTypedCoordinates() = runTest {
+        val session = session()
+        session.next()
+        val london = Place("London", Coordinates(51.5085, -0.1257), ZoneId.of("Europe/London"), "", "United Kingdom",
+            "")
+        session.choose(PlaceSearch.Result(london, "London, United Kingdom"))
+        phone.finds(50.845, 4.355)
+
+        session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
+        runCurrent()
+
+        val location = session.flow.location
+        assertThat(location.text(LocationForm.Field.LATITUDE)).isEqualTo("50.85")
+        assertThat(location.text(LocationForm.Field.LONGITUDE)).isEqualTo("4.36")
+        assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Filled("50.85", "4.36"))
+        // as typed coordinates: the chosen place's name goes, and the zone is the phone's again
+        assertThat(location.placeName()).isNull()
+        assertThat(location.timeZone()).isEqualTo(amsterdam)
+        assertThat(session.next()).isTrue()
+        assertThat(session.flow.config().system().location()).isEqualTo(Coordinates(50.85, 4.36))
+    }
+
+    @Test
+    fun anotherEditOfTheCoordinatesTakesTheLineAway() = runTest {
+        val session = session()
+        session.next()
+        phone.finds(50.845, 4.355)
+        session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
+        runCurrent()
+
+        session.typeCoordinate(LocationForm.Field.LONGITUDE, "4.4")
+
+        assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Idle)
+    }
+
+    @Test
+    fun leavingTheLocationStepStopsFindingThePhonesLocation() = runTest {
+        val session = session()
+        session.next()
+        session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
+        session.phoneLocation.pressed(permitted = true, rationaleWanted = false)
+        runCurrent()
+
+        assertThat(session.next()).isTrue()
+        phone.finds(50.845, 4.355)
+        runCurrent()
+
+        assertThat(session.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo("52.0907")
+        assertThat(session.phoneLocation.state.value).isEqualTo(LocationFinder.State.Idle)
     }
 }
