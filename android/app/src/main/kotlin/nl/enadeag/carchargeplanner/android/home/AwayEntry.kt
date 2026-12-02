@@ -148,6 +148,7 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     private val changes = ChangeQueue<Notice>(scope)
     private val flow = EntryFlow<Draft>(handle, DISCARD, changes, { draftNow.value != null },
         { draftNow.value?.edited == true }, ::closed, ::open)
+    private val going = mutableSetOf<OneOffAwayPeriod>()
 
     /** What the open entry holds; null while it is closed. */
     val draft: StateFlow<Draft?> = draftNow.asStateFlow()
@@ -222,12 +223,19 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     }
 
     /**
-     * Removes a coming period, in its turn.
+     * Removes a coming period, in its turn. While the period's own Remove waits or runs, it does nothing: it is the
+     * same row's change, not a new one.
      *
      * @param period the period as the dashboard lists it
+     * @return true when the Remove was taken; false when the period's own Remove waits or runs already
      */
-    fun remove(period: OneOffAwayPeriod) =
-        run(period, access::removeAwayPeriod, { Notice.Removed(period) }, Notice::NotRemoved)
+    fun remove(period: OneOffAwayPeriod): Boolean {
+        if (!going.add(period)) {
+            return false
+        }
+        run(period, access::removeAwayPeriod, { Notice.Removed(period) }, Notice::NotRemoved) { going.remove(period) }
+        return true
+    }
 
     /**
      * Adds a removed period back, as Undo does, in its turn.
@@ -263,7 +271,7 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
     fun noticeShown() = changes.noticeShown()
 
     private fun run(period: OneOffAwayPeriod, store: suspend (OneOffAwayPeriod) -> AwaySave, saved: () -> Notice,
-        failed: (String) -> Notice) {
+        failed: (String) -> Notice, done: () -> Unit = {}) {
         changes.run({
             when (val outcome = store(period)) {
                 is AwaySave.Saved -> {
@@ -272,7 +280,7 @@ class AwayEntry(private val handle: SavedStateHandle, private val access: Engine
                 }
                 is AwaySave.Failed -> changes.say(failed(outcome.detail))
             }
-        })
+        }, done)
     }
 
     /** The period entered; null when Save refuses it, its problem then shown. */

@@ -64,8 +64,9 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
     val failed: StateFlow<Failed<D>?> = failedNow.asStateFlow()
 
     /**
-     * Why the store of what the open entry holds failed, which the entry shows at its top after Edit opened it on what
-     * that store kept; null otherwise, and once the entry closes.
+     * Why the store of what the open entry holds failed, which the entry shows after Edit opened it on what that store
+     * kept, the trip entry at its top, the battery and away entries under their field; null otherwise, and once the
+     * entry closes.
      */
     val reason: StateFlow<String?> = reasonNow.asStateFlow()
 
@@ -98,8 +99,8 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
     }
 
     /**
-     * Edit on the notice of a failed store: opens the entry on what it kept, with why it failed at its top. While the
-     * entry is open, or does not open, it does nothing and the failed store stays.
+     * Edit on the notice of a failed store: opens the entry on what it kept, with why it failed (see [reason]). While
+     * the entry is open, or does not open, it does nothing and the failed store stays.
      *
      * @return true when the entry opened
      */

@@ -791,4 +791,56 @@ class TripEntryAddAndChangeTest {
 
         assertThat(entry.discardAsked.value).isFalse()
     }
+
+    @Test
+    fun editOnAFailedChangeWhoseTripIsNoLongerStoredOpensItAsANewTripThatSaveAdds() = runTest {
+        val stored = trip(today, "10:00", today, "12:00", 40.0)
+        access.trips = listOf(stored)
+        val entry = entry()
+        entry.change(stored, amsterdam)
+        entry.distance("50")
+        access.tripFails = "No space left on device"
+        entry.save()
+        runCurrent()
+        access.tripFails = null
+        entry.choose(stored, TripChoice.CAN_CHARGE, true)
+        runCurrent()
+
+        entry.editFailed()
+        assertThat(entry.draft.value!!.mode).isEqualTo(Mode.ADD)
+        entry.save()
+        runCurrent()
+
+        val entered = trip(today, "10:00", today, "12:00", 50.0)
+        assertThat(access.tripChanges.last()).isEqualTo("add" to entered)
+        assertThat(access.trips).containsExactlyInAnyOrder(TripChoice.CAN_CHARGE.put(stored, true), entered)
+    }
+
+    @Test
+    fun removeOfATripWhoseOwnRemoveOrChangeWaitsOrRunsDoesNothing() = runTest {
+        val stored = trip(today, "10:00", today, "12:00", 40.0)
+        val other = trip(today, "13:00", today, "15:00", 20.0)
+        access.trips = listOf(stored, other)
+        val gate = CompletableDeferred<Unit>()
+        access.tripGate = gate
+        val entry = entry()
+        entry.change(stored, amsterdam)
+        entry.distance("50")
+        val changed = entry.save()!!
+        runCurrent()
+
+        entry.remove(stored)
+        entry.remove(other)
+        entry.remove(other)
+        gate.complete(Unit)
+        runCurrent()
+        entry.noticeShown()
+        runCurrent()
+        entry.noticeShown()
+        runCurrent()
+
+        assertThat(access.tripChanges).containsExactly("change" to changed, "remove" to other)
+        assertThat(access.trips).containsExactly(changed)
+        assertThat(entry.busy.value).isFalse()
+    }
 }

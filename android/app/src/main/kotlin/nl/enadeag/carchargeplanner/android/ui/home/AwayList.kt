@@ -112,9 +112,10 @@ internal fun AwayList(dashboard: Dashboard, day: DashboardDay, words: DashboardW
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RowLine(text, focus, coming.period(), Modifier.weight(1f))
                     AppTextButton(onClick = {
-                        away.going.row = coming.period()
-                        away.going.rows = periods
-                        away.entry.remove(coming.period())
+                        if (away.entry.remove(coming.period())) {
+                            away.going.row = coming.period()
+                            away.going.rows = periods
+                        }
                     }) {
                         Text(stringResource(R.string.one_off_remove))
                     }

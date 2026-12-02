@@ -132,7 +132,9 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     private val draftNow = MutableStateFlow(kept.kept())
     private val problemNow = MutableStateFlow<TripDraft.Problem?>(null)
     private val flow = EntryFlow<TripDraft>(handle, TripDraftKept.DISCARD, changes, { draftNow.value != null },
-        { draftNow.value?.edited == true }, ::closed, ::open)
+        { draftNow.value?.edited == true }, ::closed, ::reopen)
+    private val going = mutableSetOf<Trip>()
+    private var stored: List<Trip>? = null
 
     /**
      * True while a change runs or waits its turn: a choice, a Remove, an Undo or the entry's store; Add, Change and
@@ -239,17 +241,27 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     fun save(): Trip? {
         val draft = draftNow.value ?: return null
         val opened = draft.opened
-        return flow.save(draft, { checked(draft) }) { trip ->
-            when (val outcome = if (opened == null) access.addTrip(trip) else access.changeTrip(opened, trip)) {
-                is TripSave.Saved -> {
-                    changes.say(Notice.Saved(trip, Entered(draft.zone, ListedTrip.of(trip, draft.zone,
-                        clock.instant().atZone(draft.zone).toLocalDate()))))
-                    changed(outcome.trips)
-                    null
+        // the trip changed is the row's own change until its store ended, so its Remove waits for nothing
+        opened?.let(going::add)
+        val saved = flow.save(draft, { checked(draft) }) { trip ->
+            try {
+                when (val outcome = if (opened == null) access.addTrip(trip) else access.changeTrip(opened, trip)) {
+                    is TripSave.Saved -> {
+                        changes.say(Notice.Saved(trip, Entered(draft.zone, ListedTrip.of(trip, draft.zone,
+                            clock.instant().atZone(draft.zone).toLocalDate()))))
+                        stored(outcome.trips)
+                        null
+                    }
+                    is TripSave.Failed -> outcome.detail
                 }
-                is TripSave.Failed -> outcome.detail
+            } finally {
+                opened?.let(going::remove)
             }
         }
+        if (saved == null) {
+            opened?.let(going::remove)
+        }
+        return saved
     }
 
     /** Back, or the entry's Close: with something changed, asks whether to throw it away; without, closes. */
@@ -278,7 +290,10 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
 
     /**
      * Edit on the notice of a failed store: opens the entry on what was entered, with why the store failed. While
-     * the entry is open, or a change of the trips runs, it does nothing and the failed store stays.
+     * the entry is open, or a change of the trips runs, it does nothing and the failed store stays. A failed Change
+     * whose trip is no longer among the stored trips, as a later change of the trips that worked left them, opens as
+     * a new trip (Add), so its Save adds it in plain view instead of a Change that would add it unseen beside the
+     * trip's new version, or bring a removed trip back.
      *
      * @return true when the entry opened
      */
@@ -288,11 +303,19 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     fun closeFailed() = flow.closeFailed()
 
     /**
-     * Removes a trip, in its turn.
+     * Removes a trip, in its turn. While a change of that trip of its own waits or runs, its Remove pressed before or
+     * the store of its Change, it does nothing: it is the same row's change, not a new one.
      *
      * @param trip the trip as the dashboard lists it
+     * @return true when the Remove was taken; false when a change of the trip's own waits or runs already
      */
-    fun remove(trip: Trip) = run({ access.removeTrip(trip) }, Notice.Removed(trip), Notice::NotRemoved)
+    fun remove(trip: Trip): Boolean {
+        if (!going.add(trip)) {
+            return false
+        }
+        run({ access.removeTrip(trip) }, Notice.Removed(trip), Notice::NotRemoved) { going.remove(trip) }
+        return true
+    }
 
     /**
      * Adds a removed trip back, as Undo does, in its turn.
@@ -304,16 +327,38 @@ class TripEntry(private val handle: SavedStateHandle, private val numbers: Numbe
     /** The screen said what the last change came to, so it is not said again after turning; the next change runs. */
     fun noticeShown() = changes.noticeShown()
 
-    private fun run(store: suspend () -> TripSave, saved: Notice?, failed: (String) -> Notice) {
+    private fun run(store: suspend () -> TripSave, saved: Notice?, failed: (String) -> Notice,
+        done: () -> Unit = {}) {
         changes.run({
             when (val outcome = store()) {
                 is TripSave.Saved -> {
                     saved?.let { changes.say(it) }
-                    changed(outcome.trips)
+                    stored(outcome.trips)
                 }
                 is TripSave.Failed -> changes.say(failed(outcome.detail))
             }
-        }, done = { pendingNow.value = null })
+        }, done = {
+            pendingNow.value = null
+            done()
+        })
+    }
+
+    /** Notes the stored trips after a change that worked and hands them on. */
+    private fun stored(trips: List<Trip>) {
+        stored = trips
+        changed(trips)
+    }
+
+    /**
+     * Opens the entry on what a failed store kept: a Change whose trip is no longer stored as a new trip. Before any
+     * change of the trips worked the trip is stored still, as only these changes change the trips and a failed one
+     * leaves them as they were.
+     */
+    private fun reopen(draft: TripDraft): Boolean {
+        val gone = draft.opened?.let { opened -> stored?.let { opened !in it } } == true
+        val added = draft.copy(mode = TripDraft.Mode.ADD, first = TripDraft.Fields.new(draft.first.departureDay),
+            opened = null)
+        return open(if (gone) added else draft)
     }
 
     private fun open(mode: TripDraft.Mode, zone: ZoneId, first: TripDraft.Fields, trip: Trip?) {

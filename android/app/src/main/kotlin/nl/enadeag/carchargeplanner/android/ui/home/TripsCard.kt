@@ -260,9 +260,10 @@ private fun TripRow(listed: ListedTrip, key: Trip, words: DashboardWords, trips:
                 Text(stringResource(R.string.trip_change))
             }
             AppTextButton(onClick = {
-                trips.going.row = trip
-                trips.going.rows = rows
-                trips.entry.remove(trip)
+                if (trips.entry.remove(trip)) {
+                    trips.going.row = trip
+                    trips.going.rows = rows
+                }
             }) {
                 Text(stringResource(R.string.trip_remove))
             }

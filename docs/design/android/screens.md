@@ -26,7 +26,7 @@ Decisions that hold on every screen of the app: the top app bar, buttons, snackb
 
 ### Dialogs
 
-- An entry dialog has its title at the top; a valid Save closes it at once, and a failed store shows at the top of the entry that Edit reopened, with the English details. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
+- An entry dialog has its title at the top; a valid Save closes it at once, and a failed store shows, with the English details, in the entry that Edit reopened: at the top of the trip entry, under the battery level, under the away entry's end time or all-day choice. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
 - The trip entry never closes on a tap beside it; Back is its Close (#376).
 
 ### Saved state
