@@ -15,6 +15,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The grid advice also covers a later, worse day: one advice, for the day furthest below your minimum up to the first day that runs the battery empty, with its window on or before the first day below the minimum whenever one fits there, with as much as that window can take. 400 km a day from 46% on a Friday evening used to say "charge 0.89 kWh" for Friday alone and nothing about Saturday, which runs empty; it now gives Friday 20:00 to midnight, 29.4 kWh, for Saturday, and says what that still leaves short. A charge counts only as far as the battery keeps it, never above a full battery nor before a day's own sun beyond the room that sun leaves, so days after one whose sun reaches your target charge level or that has a trip's grid charge are advised once the earlier days are behind (#558).
 - The grid advice card no longer says "that day's driving is more than a full battery holds" when it is not: with a 15 kWh battery and 50 km a day, an advice whose charge cannot take what the day needs, because of the room or the free time before it, now reads "Even with it, the battery runs empty on Sunday." The reason stays when the day's driving really is more than a full battery (#565).
 
+### Android
+
 ## [Android 0.3.0] - 2026-12-02
 
 - Set-up's Location step and the Location page in Settings have **Use the phone's location**, which fills in the latitude and longitude from the phone's approximate location, rounded to about 1 km, as if you typed them; nothing is saved until you save. The app asks Android for the approximate location only when you press it, and never for the precise or background location (#312).
