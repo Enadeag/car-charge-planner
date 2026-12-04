@@ -92,9 +92,10 @@ public final class Planner {
      * leaves the later trip short.
      *
      * <p>An announced window that is running now is kept as it was announced, with the same power and end, so the
-     * advice does not change while the owner charges at the power they set. Only its remaining energy counts. One that
-     * started before today, a grid charge through the night, is no window of today: all of its remaining energy is
-     * counted in the level today starts from, and the plan carries it so the grid advice stays clear of it.
+     * advice does not change while the owner charges at the power they set. All of its remaining energy counts, from
+     * the sun and the grid, before the day's other charging and driving, so the grid advice does not advise the same
+     * dip again while it runs. One that started before today, a grid charge through the night, is no window of today:
+     * it is counted in the level today starts from, and the plan carries it so the grid advice stays clear of it.
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
@@ -460,19 +461,20 @@ public final class Planner {
     }
 
     /**
-     * Charges on solar power in one part of a day, up to {@code capPct}; the windows go to {@code windows} in time
-     * order, the level after comes back.
+     * Charges on solar power in one part of a day, up to {@code capPct}, after the running windows that start in it,
+     * which count with all their energy; the windows go to {@code windows} in time order, the level after comes back.
      */
     private double chargePart(Instant from, Instant to, double levelPct, double capPct, List<SurplusRun> dayRuns,
             List<Window> running, List<Window> windows) {
         var kept = running.stream().filter(window -> within(window.start(), from, to)).toList();
         var runs = dayRuns.stream().filter(run -> within(run.start(), from, to)).toList();
-        double neededKwh = Math.max(0, energyToReachKwh(capPct, levelPct) - solarKwh(kept));
-        var chosen = new ArrayList<>(kept);
-        chosen.addAll(finder.windows(runs, neededKwh));
-        windows.addAll(chosen);
-        double gainedPct = solarKwh(chosen) * system.charger().efficiency() / system.car().usableBatteryKwh() * 100;
-        return Math.min(Math.max(levelPct + gainedPct, levelPct), Math.max(levelPct, capPct));
+        double keptPct = Math.min(100, levelPct + kept.stream().mapToDouble(Window::energyKwh).sum()
+                * system.charger().efficiency() / system.car().usableBatteryKwh() * 100);
+        var found = finder.windows(runs, energyToReachKwh(capPct, keptPct));
+        windows.addAll(kept);
+        windows.addAll(found);
+        double gainedPct = solarKwh(found) * system.charger().efficiency() / system.car().usableBatteryKwh() * 100;
+        return Math.min(keptPct + gainedPct, Math.max(keptPct, capPct));
     }
 
     private static boolean within(Instant moment, Instant from, Instant to) {

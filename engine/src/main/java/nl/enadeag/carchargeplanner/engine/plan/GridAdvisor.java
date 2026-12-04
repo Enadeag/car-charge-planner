@@ -289,7 +289,8 @@ public final class GridAdvisor {
      *
      * @param days the days up to and including the dip
      * @param lastDay the last day a window may lie on
-     * @param planned the solar windows of every day and the trips' grid charges, where no window may go
+     * @param planned where no window may go: the windows of every day, a running announced one among them, the
+     *     trips' grid charges and the running windows carried over from before today
      */
     private Optional<Charge> placement(List<DayPlan> days, LocalDate lastDay, List<TripAdvice> trips,
             double deficitPct, boolean runsOut, List<ForecastStep> forecast, Instant notBefore,

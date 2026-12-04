@@ -420,16 +420,18 @@ class PlannerTest {
         assertThat(day.windows().get(0).solarKwh()).isCloseTo(announced.solarKwh() * share, within(1e-9));
         assertThat(spans(day)).containsExactly(new Span(announced.start(), announced.end(), announced.amps()));
         assertThat(day.levelAfterChargingPct().value())
-                .isCloseTo(40 + announced.solarKwh() * share * 0.9 / 70 * 100, within(1e-9));
+                .isCloseTo(40 + announced.energyKwh() * share * 0.9 / 70 * 100, within(1e-9));
     }
 
     @Test
-    void aBatteryAboveTheTargetKeepsItsLevelWhileAnAnnouncedWindowRuns() {
-        // the window still gives sun, but the level after charging is never below the start nor raised past it
+    void aBatteryAboveTheTargetStillCountsAllOfARunningAnnouncedWindow() {
+        // the owner charges as announced, so the window's energy counts whatever the target, and no other window comes
         var announced = announced();
         var day = fridayWithAnnounced(12, 85, List.of(announced));
+        double share = Hours.between(at(SUMMER_FRI, 12), announced.end()) / Hours.between(announced.start(), announced.end());
         assertThat(spans(day)).containsExactly(new Span(announced.start(), announced.end(), announced.amps()));
-        assertThat(day.levelAfterChargingPct().value()).isEqualTo(85);
+        assertThat(day.levelAfterChargingPct().value())
+                .isCloseTo(85 + announced.energyKwh() * share * 0.9 / 70 * 100, within(1e-9));
     }
 
     @Test
