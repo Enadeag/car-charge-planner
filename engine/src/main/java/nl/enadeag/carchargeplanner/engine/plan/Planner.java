@@ -91,13 +91,10 @@ public final class Planner {
      * battery; working back over the trips, so a chain of them charges as early as it must. Only what cannot fit at all
      * leaves the later trip short.
      *
-     * <p>An announced window that is running now is kept as it was announced, with the same power and end, so the
-     * advice does not change while the owner charges at the power they set. Its remaining energy counts before the
-     * day's other charging and driving: the part from the grid in full, up to a full battery, so the grid advice does
-     * not advise the same dip again while it runs; the part from the sun only up to the target level, or the level it
-     * starts from when that is higher, as the owner sets the car's limit to the target for a solar window. One that
-     * started before today, a grid charge through the night, is no window of today: it is counted the same way in the
-     * level today starts from, and the plan carries it so the grid advice stays clear of it.
+     * <p>An announced window that is running now is kept as it was announced, so the advice does not change while the
+     * owner charges. Its remaining grid charge counts in full, so the same dip is not advised again; its sun only up
+     * to the target or a higher level, as the target is the car's limit for a solar window. One that started before
+     * today counts in today's start level and is carried, so the grid advice stays clear of it.
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
