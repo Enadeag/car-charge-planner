@@ -44,7 +44,7 @@ public record UnsavedChange(Kind kind, RuntimeException failure) {
      * could not be written, and otherwise the failure's kind, never its message.
      *
      * @param messages the texts, for a failure that is not about a file
-     * @return such as "/home/owner/.local/share/car-charge-planner/battery.json: Permission denied"
+     * @return such as "No space left on device", or the bare path of an access-denied file
      */
     public String reason(Messages messages) {
         if (failure instanceof UncheckedIOException io) {

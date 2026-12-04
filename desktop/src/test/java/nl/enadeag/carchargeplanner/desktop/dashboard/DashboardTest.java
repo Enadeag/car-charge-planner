@@ -214,6 +214,24 @@ class DashboardTest {
     }
 
     @Test
+    void aLaterChangeThatWasNotSavedReplacesTheEarlierOne() throws Exception {
+        var window = detachedWith(planWithTwoDays());
+
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.TRIP,
+                new UncheckedIOException(new IOException("trips.json: first failure"))));
+        Fx.settle();
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.BATTERY_LEVEL,
+                new UncheckedIOException(new IOException("battery.json: second failure"))));
+        Fx.settle();
+
+        var cards = Fx.call(() -> window.getScene().getRoot().lookupAll(".unsaved-change"));
+        assertThat(cards).hasSize(1);
+        var texts = Fx.call(() -> Scenes.visibleTexts(window.getScene().lookup(".unsaved-change")));
+        assertThat(texts).anySatisfy(text -> assertThat(text).contains("battery.json: second failure"));
+        assertThat(texts).noneSatisfy(text -> assertThat(text).contains("first failure"));
+    }
+
+    @Test
     void theWindowGrowsToShowTheAwayEntryWhenItOpens() throws Exception {
         var window = detachedWith(planWithTwoDays());
         double before = Fx.call(window::getHeight);
