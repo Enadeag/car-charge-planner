@@ -33,7 +33,7 @@ public final class Planner {
     /** A shortfall smaller than this, in percentage points, is forecast noise: no grid charge and no km short for it. */
     private static final double MIN_SHORTFALL_PCT = 1.0;
     /** A trip's grid charge is done this long before the departure, so an early departure still finds it done. */
-    private static final Duration GRID_DONE_BEFORE_DEPARTURE = Duration.ofHours(1);
+    static final Duration GRID_DONE_BEFORE_DEPARTURE = Duration.ofHours(1);
     private static final double EPS = 1e-9;
 
     private final HomeSystem system;
@@ -92,7 +92,9 @@ public final class Planner {
      * leaves the later trip short.
      *
      * <p>An announced window that is running now is kept as it was announced, with the same power and end, so the
-     * advice does not change while the owner charges at the power they set. Only its remaining energy counts.
+     * advice does not change while the owner charges at the power they set. Only its remaining energy counts. One that
+     * started before today, a grid charge through the night, is no window of today: all of its remaining energy is
+     * counted in the level today starts from, and the plan carries it so the grid advice stays clear of it.
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
@@ -116,7 +118,12 @@ public final class Planner {
                 .filter(window -> window.isRunningAt(now))
                 .map(window -> window.remainingAfter(now))
                 .toList();
-        var input = new Input(steps, levelPct.value(), now, running,
+        var todayStart = today(now).atStartOfDay(zone).toInstant();
+        var carried = running.stream().filter(window -> window.start().isBefore(todayStart)).toList();
+        // not a solar window of today: its whole remaining charge is in the battery before today's charging
+        double carriedPct = carried.stream().mapToDouble(Window::energyKwh).sum() * system.charger().efficiency()
+                / system.car().usableBatteryKwh() * 100;
+        var input = new Input(steps, Math.min(100, levelPct.value() + carriedPct), now, running,
                 WindowFinder.byDay(runsBeside(steps, now, running), zone), stepsByDay(steps),
                 end.minusNanos(1).atZone(zone).toLocalDate());
         var trips = tripsAhead(end, now);
@@ -135,7 +142,7 @@ public final class Planner {
                 projection = project(input, charges);
             }
         }
-        return new Plan(projection.days(), advice(projection, charges, now));
+        return new Plan(projection.days(), advice(projection, charges, now), carried);
     }
 
     /**

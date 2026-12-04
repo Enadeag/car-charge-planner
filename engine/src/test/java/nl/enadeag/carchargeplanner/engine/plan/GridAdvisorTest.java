@@ -26,6 +26,7 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -337,12 +338,11 @@ class GridAdvisorTest {
     }
 
     @Test
-    void knownFault40AGridChargeCannotCrossMidnight() {
-        // At 22:00 Friday ends 26.8 % short: 20.9 kWh, 2.8 hours at the full 32 A. Only two hours of Friday are left,
-        // and a window does not cross midnight, so it takes what those two hours hold.
+    void aChargeTheRestOfTheDayCannotHoldIsTheMostThatFitsWhereTheForecastEnds() {
+        // At 22:00 Friday ends 26.8 points short: 20.9 kWh, 2.8 hours at the full 32 A. Only two hours of Friday are
+        // left, and the forecast ends at midnight, so the window takes what those two hours hold
         var advice = advise(dull(1), 5, fridayAt(22)).advice();
         assertThat(advice.day()).isEqualTo(FRI);
-        assertThat(advice.deficitPct()).isCloseTo(30 - (5 - DAILY_DRIVING_PCT * 2 / 24), CLOSE);
         assertThat(advice.energyKwh()).isCloseTo(Charging.powerKw(32, Forecasts.example().charger()) * 2, CLOSE);
         assertThat(advice.leavesShort()).isTrue();
         var window = advice.window().orElseThrow();
@@ -622,9 +622,9 @@ class GridAdvisorTest {
     }
 
     @Test
-    void anEveningChargeThatDoesNotFitBeforeMidnightIsTheMostThatFits() {
+    void anEveningChargeThatDoesNotFitBeforeMidnightIsTheMostThatFitsWhereTheForecastEnds() {
         // 500 km a day ends Friday at 8.9 %, 21.1 points short: 16.4 kWh; the car is home from 22:00, and the two hours
-        // to midnight at 32 A deliver 14.72 kWh
+        // to midnight at 32 A deliver 14.72 kWh, as the forecast ends there
         var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.on(FRI, LocalTime.of(7, 0),
                 LocalTime.of(22, 0), TZ)), List.of());
         var advised = adviseDriving(500, dull(1), 100, fridayAt(7), away);
@@ -641,23 +641,111 @@ class GridAdvisorTest {
     }
 
     @Test
-    void aSmallDipFollowedByARunOutIsChargedOnTheSmallDipsDayWithAllItHolds() {
+    void aSmallDipFollowedByARunOutIsChargedThroughTheNightBeforeTheRunOut() {
         // 400 km a day from 46 % at 20:00: Friday ends 1.1 points under the minimum and Saturday runs out 74 points
-        // short. Friday's four hours to midnight at 32 A hold 29.44 kWh of the 104 points Saturday needs
+        // short. After Friday's driving the battery has room for 71.1 of the 104 points Saturday needs: 55.33 kWh,
+        // 7 h 31 min at 32 A from 22:00, so through the night
         var advised = adviseDriving(400, dull(3), 46, fridayAt(20), AwayTimes.NONE);
         double friday = 46 - pctOf(400) * 4 / 24;
         double shortPct = pctOf(400) - friday;
-        double chargePct = 29.44 * 0.9 / 70 * 100;
         assertThat(advised.days().get(0).endLevelPct().value()).isCloseTo(friday, CLOSE);
         var advice = advised.advice();
         assertThat(advice.day()).isEqualTo(SAT);
         assertThat(advice.deficitPct()).isCloseTo(30 + shortPct, CLOSE);
-        assertThat(advice.energyKwh()).isCloseTo(29.44, CLOSE);
-        assertThat(advice.chargedEndLevelPct()).isCloseTo(-shortPct + chargePct, CLOSE);
+        assertThat(advice.energyKwh()).isCloseTo((100 - friday) / 100 * 70 / 0.9, CLOSE);
+        assertThat(advice.chargedEndLevelPct()).isCloseTo(-shortPct + 100 - friday, CLOSE);
         assertThat(advice.leavesShort()).isTrue();
         var window = advised.window();
-        assertThat(List.of(window.start(), window.end())).containsExactly(fridayAt(20), at(SAT, 0));
-        assertThat(advice.chargeLimitPct()).contains(new Percent(Math.ceil(46 + chargePct)));
+        assertThat(List.of(window.start(), window.end())).containsExactly(fridayAt(22), at(SAT, 5, 35));
+        assertThat(window.amps()).isEqualTo(32);
+        assertThat(advice.chargeLimitPct()).contains(new Percent(100));
+    }
+
+    @Test
+    void aWindowThroughTheNightStopsWhereTheCarIsAwayTheNextDay() {
+        // as above with the car away on Saturday from 03:00: the most is seven hours at 32 A from 20:00
+        var away = new AwayTimes(List.of(), List.of(OneOffAwayPeriod.on(SAT, LocalTime.of(3, 0),
+                LocalTime.of(22, 0), TZ)), List.of());
+        var advised = adviseDriving(400, dull(3), 46, fridayAt(20), away);
+        var advice = advised.advice();
+        assertThat(advice.energyKwh()).isCloseTo(Charging.powerKw(32, Forecasts.example().charger()) * 7, CLOSE);
+        var window = advised.window();
+        assertThat(List.of(window.start(), window.end())).containsExactly(fridayAt(20), at(SAT, 3));
+        // counted after Friday's driving: from its 28.9 % end, 66.2 points
+        assertThat(advice.chargeLimitPct()).contains(new Percent(96));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2026-03-28, 8, 20", "2026-10-24, 6, 20"})
+    void aWindowThroughTheNightOfAClockChangeLastsTheRealHoursNeeded(LocalDate saturday, int endHour,
+            int endMinute) {
+        // as above, on the Saturday before a 23- and a 25-hour Sunday, with charging hours from 20:00 to 06:00: the
+        // latest start is 23:45, and 7 h 31 min later is 07:16 on the clock of the evening
+        var sunday = saturday.plusDays(1);
+        var forecast = new ArrayList<>(hourly(saturday, Map.of()));
+        forecast.addAll(hourly(sunday, Map.of()));
+        var advised = adviseAtNight(Forecasts.withCar(new Car(70, 18, 400), Phases.ONE), forecast, 46,
+                at(saturday, 20), AwayTimes.NONE);
+        var advice = advised.advice();
+        assertThat(advice.day()).isEqualTo(sunday);
+        var window = advised.window();
+        assertThat(List.of(window.start(), window.end())).containsExactly(at(saturday, 23, 45),
+                at(sunday, endHour, endMinute));
+        assertThat(window.powerKw() * Hours.between(window.start(), window.end()))
+                .isCloseTo(advice.energyKwh(), within(window.powerKw() * 5 / 60));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"19, 2026-07-03T19:45, 2026-07-04T00:00", "22, 2026-07-03T22:00, 2026-07-04T02:15",
+            "24, 2026-07-04T22:00, 2026-07-05T00:00"})
+    void aRunOutsChargeRunsPastMidnightOnlyWhenItMustAndNotFromTheRunOutDay(int fridayHome, LocalDateTime start,
+            LocalDateTime end) {
+        // 250 km a day from a full battery at 07:00: Saturday runs out and needs 30.97 kWh, 4 h 13 min at 32 A, which
+        // Friday's evening holds after its driving. The car is away on Saturday from 06:00 to 22:00 and on Friday from
+        // 07:00 until it is home. Home at 19:00 it fits by midnight; home at 22:00 it runs on into Saturday; never
+        // home on Friday, only Saturday's last two hours are left, as the run-out day's charge must come before its
+        // driving
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(fridayAt(7), at(FRI, 0).plusSeconds(
+                fridayHome * 3600L)), OneOffAwayPeriod.on(SAT, LocalTime.of(6, 0), LocalTime.of(22, 0), TZ)),
+                List.of());
+        var advised = adviseDriving(250, dull(3), 100, fridayAt(7), away);
+        assertThat(advised.advice().day()).isEqualTo(SAT);
+        var window = advised.window();
+        assertThat(List.of(window.start(), window.end())).containsExactly(start.atZone(TZ).toInstant(),
+                end.atZone(TZ).toInstant());
+        assertThat(window.amps()).isEqualTo(32);
+    }
+
+    /** A grid charge from Friday 23:45 to Saturday 01:45 at 32 A, all from the grid, announced and running. */
+    private static final Window THROUGH_THE_NIGHT = new Window(at(FRI, 23, 45), at(SAT, 1, 45), 32, 7.36, 0, 14.72);
+
+    /** Saturday without sun at 00:15, at 50 km a day, with {@link #THROUGH_THE_NIGHT} running. */
+    private static Advised adviseWhileTheNightsChargeRuns(double soc) {
+        var system = Forecasts.withCar(new Car(70, 18, 50), Phases.ONE);
+        var forecast = hourly(SAT, Map.of());
+        var now = at(SAT, 0, 15);
+        var plan = new Planner(system, NIGHT_CHARGING, AwayTimes.NONE).planWithTrips(forecast, new Percent(soc), now,
+                List.of(THROUGH_THE_NIGHT));
+        var advice = new GridAdvisor(system, NIGHT_CHARGING, AwayTimes.NONE).advise(plan, forecast, now).orElse(null);
+        return new Advised(plan.days(), advice);
+    }
+
+    @Test
+    void aChargeRunningPastMidnightCountsForTheNewDayAndIsNoSolarWindow() {
+        // 30 % at 00:15 and the 11.04 kWh still to come, 14.2 points: Saturday's 50 km take it to 31.5 %, no dip
+        var advised = adviseWhileTheNightsChargeRuns(30);
+        var saturday = advised.days().get(0);
+        assertThat(saturday.windows()).isEmpty();
+        assertThat(saturday.endLevelPct().value()).isCloseTo(30 + 11.04 * 0.9 / 70 * 100 - pctOf(50) * 23.75 / 24,
+                CLOSE);
+        assertThat(advised.advice()).isNull();
+    }
+
+    @Test
+    void aNewWindowWaitsForTheChargeRunningPastMidnight() {
+        // from 20 % Saturday still dips with that charge; the advice's window comes after it
+        var advised = adviseWhileTheNightsChargeRuns(20);
+        assertThat(advised.window().start()).isEqualTo(at(SAT, 1, 45));
     }
 
     @Test
