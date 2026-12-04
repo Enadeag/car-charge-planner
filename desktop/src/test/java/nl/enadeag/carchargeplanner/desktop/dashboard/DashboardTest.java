@@ -214,6 +214,27 @@ class DashboardTest {
     }
 
     @Test
+    void theCardOfAChangeThatWasNotSavedSurvivesAnotherLanguageUntilItIsClosed() throws Exception {
+        var window = detachedWith(planWithTwoDays());
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.TRIP,
+                new UncheckedIOException(new IOException("trips.json: No space left on device"))));
+        Fx.settle();
+
+        language.choose(Language.DUTCH);
+        Fx.settle();
+
+        var texts = Fx.call(() -> Scenes.visibleTexts(window.getScene().lookup(".unsaved-change")));
+        assertThat(texts).contains("Niet opgeslagen: de rit kon niet worden geschreven.");
+        var close = Fx.call(() -> Scenes.all(window.getScene().lookup(".unsaved-change")).stream()
+                .filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow());
+        Fx.run(close::fire);
+        Fx.settle();
+        language.choose(Language.ENGLISH);
+        Fx.settle();
+        assertThat(Fx.call(() -> window.getScene().lookup(".unsaved-change"))).isNull();
+    }
+
+    @Test
     void aLaterChangeThatWasNotSavedReplacesTheEarlierOne() throws Exception {
         var window = detachedWith(planWithTwoDays());
 

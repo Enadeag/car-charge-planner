@@ -2,6 +2,7 @@ package nl.enadeag.carchargeplanner.desktop.dashboard;
 
 import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
+import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import java.io.UncheckedIOException;
 
 /**
@@ -15,15 +16,30 @@ public record UnsavedChange(Kind kind, RuntimeException failure) {
     /** What the owner changed. */
     public enum Kind {
         /** The battery level. */
-        BATTERY_LEVEL,
+        BATTERY_LEVEL(TextKey.NOT_SAVED_BATTERY_LEVEL),
         /** A one-off away period, added. */
-        AWAY_PERIOD,
+        AWAY_PERIOD(TextKey.NOT_SAVED_AWAY_PERIOD),
         /** A one-off away period, removed. */
-        AWAY_PERIOD_REMOVAL,
+        AWAY_PERIOD_REMOVAL(TextKey.NOT_REMOVED_AWAY_PERIOD),
         /** A trip, added or changed. */
-        TRIP,
+        TRIP(TextKey.NOT_SAVED_TRIP),
         /** A trip, removed. */
-        TRIP_REMOVAL
+        TRIP_REMOVAL(TextKey.NOT_REMOVED_TRIP);
+
+        private final TextKey sentence;
+
+        Kind(TextKey sentence) {
+            this.sentence = sentence;
+        }
+
+        /**
+         * The sentence the owner is shown first.
+         *
+         * @return the sentence that says this change was not saved, or not removed
+         */
+        public TextKey sentence() {
+            return sentence;
+        }
     }
 
     /**

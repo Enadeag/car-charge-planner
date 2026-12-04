@@ -25,6 +25,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import javafx.beans.value.ObservableValue;
+import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -57,7 +58,7 @@ final class DashboardView extends VBox {
     /** True once {@link #onSetUp(Runnable)} was called: only then does a card without a plan offer set-up. */
     private boolean canOpenSetUp;
     /** The warning that a change could not be stored, above the day; null when none shows. */
-    private Region unsaved;
+    private UnsavedChangeCard unsaved;
 
     /**
      * @param contentChanged called when another day or a new plan shows, so the popup or window can fit it
@@ -220,19 +221,20 @@ final class DashboardView extends VBox {
      */
     void showUnsaved(UnsavedChange change, Runnable closed) {
         getChildren().remove(unsaved);
-        var shown = new VBox();
-        shown.getChildren().add(new UnsavedChangeCard(change, messages, () -> {
-            getChildren().remove(shown);
+        var card = new UnsavedChangeCard(change, messages, () -> {
+            getChildren().remove(unsaved);
             unsaved = null;
-            // the Close button that had the focus is gone: the focus goes to the next stop above it
+            // the Close button that had the focus is gone: the focus goes to the day tabs
             tabs.requestFocus();
             contentChanged.run();
             closed.run();
-        }));
-        shown.getStyleClass().add("unsaved-change");
-        shown.setMinHeight(USE_PREF_SIZE);
-        unsaved = shown;
-        getChildren().add(getChildren().indexOf(body), shown);
+        });
+        card.getStyleClass().add("unsaved-change");
+        card.setMinHeight(USE_PREF_SIZE);
+        // the day's side margins
+        setMargin(card, new Insets(12, 16, 0, 16));
+        unsaved = card;
+        getChildren().add(getChildren().indexOf(body), card);
         contentChanged.run();
     }
 

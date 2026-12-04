@@ -153,11 +153,6 @@
     -fx-spacing: 0.6em;
 }
 
-/* the warning that a change was not stored sits between the tabs and the day, with the day's side margins */
-.unsaved-change {
-    -fx-padding: 0.85em 1.15em 0 1.15em;
-}
-
 .warning-lines {
     -fx-spacing: 0.3em;
 }
