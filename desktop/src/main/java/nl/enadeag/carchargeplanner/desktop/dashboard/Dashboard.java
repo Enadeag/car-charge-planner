@@ -46,6 +46,8 @@ public final class Dashboard {
     private Outlook outlook;
     private List<OneOffAwayPeriod> awayPeriods = List.of();
     private List<Trip> trips = List.of();
+    /** The change that could not be stored, shown until the owner closes it; null when none shows. */
+    private UnsavedChange unsaved;
 
     /**
      * Makes the dashboard, hidden, showing that the forecast is being fetched until
@@ -145,6 +147,19 @@ public final class Dashboard {
     }
 
     /**
+     * Shows at the top of the dashboard that a change the owner made could not be stored, and why, until the owner
+     * closes it or the next such change replaces it. A change that is stored later does not take it away.
+     *
+     * @param change the change and what storing it threw; never null
+     */
+    public void changeNotSaved(UnsavedChange change) {
+        Platform.runLater(() -> {
+            unsaved = change;
+            view.showUnsaved(change, this::unsavedClosed);
+        });
+    }
+
+    /**
      * Makes closing the window quit the app, with {@link DashboardActions#quit()}, instead of hiding it: without a
      * tray it is the only way to quit.
      */
@@ -178,7 +193,14 @@ public final class Dashboard {
         made.onSettings(actions.settings());
         made.onSetUp(actions.setUp());
         made.show(model(new OutlookMapper(messages, providers)));
+        if (unsaved != null) {
+            made.showUnsaved(unsaved, this::unsavedClosed);
+        }
         return made;
+    }
+
+    private void unsavedClosed() {
+        unsaved = null;
     }
 
     /** Another day or a new plan: the popup or window takes the height it needs. */

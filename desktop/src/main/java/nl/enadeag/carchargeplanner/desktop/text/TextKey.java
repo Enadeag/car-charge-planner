@@ -255,6 +255,20 @@ public enum TextKey {
     NO_FORECAST_KEYCHAIN_LOCKED,
     /** The dashboard's warning that a provider refused its API key: {0} is the provider's name. */
     KEY_REFUSED,
+    /** The dashboard's warning that the battery level the owner entered could not be stored. */
+    NOT_SAVED_BATTERY_LEVEL,
+    /** The dashboard's warning that a one-off away period the owner entered could not be stored. */
+    NOT_SAVED_AWAY_PERIOD,
+    /** The dashboard's warning that the removal of a one-off away period could not be stored. */
+    NOT_REMOVED_AWAY_PERIOD,
+    /** The dashboard's warning that a trip the owner entered or changed could not be stored. */
+    NOT_SAVED_TRIP,
+    /** The dashboard's warning that the removal of a trip could not be stored. */
+    NOT_REMOVED_TRIP,
+    /** The line under such a warning: {0} is why, in English. */
+    UNSAVED_DETAIL,
+    /** The button that closes such a warning. */
+    UNSAVED_CLOSE,
     /** The dashboard's headline without a config file. */
     NOT_SET_UP,
     /** The dashboard's headline for a config file that cannot be used. */

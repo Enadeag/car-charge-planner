@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
+import nl.enadeag.carchargeplanner.desktop.dashboard.UnsavedChange;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
+import nl.enadeag.carchargeplanner.desktop.text.Language;
+import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
@@ -50,6 +53,7 @@ class DashboardChangesTest {
 
     /** The saving thread, run by hand: what it was handed, in order. */
     private final List<Runnable> handedOn = new ArrayList<>();
+    private final List<UnsavedChange> unsaved = new ArrayList<>();
     private DashboardChanges changes;
 
     @BeforeEach
@@ -66,7 +70,7 @@ class DashboardChangesTest {
                 new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK), CLOCK,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
                         new ToldTrips(folder.resolve("trip-notices.json"), FILES, CLOCK), _ -> { }));
-        changes = new DashboardChanges(engine, new Background(handedOn::add, Runnable::run));
+        changes = new DashboardChanges(engine, new Background(handedOn::add, Runnable::run), unsaved::add);
     }
 
     private void runTheSavingThread() {
@@ -88,6 +92,7 @@ class DashboardChangesTest {
                 .contains(new Percent(72));
         assertThat(Files.exists(folder.resolve("away.json"))).isTrue();
         assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).isEmpty();
+        assertThat(unsaved).isEmpty();
     }
 
     @Test
@@ -104,6 +109,7 @@ class DashboardChangesTest {
         runTheSavingThread();
 
         assertThat(new TripFile(folder.resolve("trips.json"), FILES, CLOCK).trips(NOW)).containsExactly(changed);
+        assertThat(unsaved).isEmpty();
     }
 
     @Test
@@ -119,5 +125,34 @@ class DashboardChangesTest {
                     "WARNING failed in the background: saving the battery level (UncheckedIOException)");
         }
         assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).containsExactly(AWAY);
+    }
+
+    @Test
+    void aChangeThatCannotBeSavedIsReportedWithTheSystemsReason() throws Exception {
+        Files.createDirectory(folder.resolve("battery.json"));
+
+        changes.setBatteryLevel(new Percent(72));
+        runTheSavingThread();
+
+        assertThat(unsaved).singleElement().satisfies(change -> {
+            assertThat(change.kind()).isEqualTo(UnsavedChange.Kind.BATTERY_LEVEL);
+            // the system's own message, which differs per system, names the file
+            assertThat(change.reason(new Messages(Language.ENGLISH)))
+                    .contains(folder.resolve("battery.json").toString());
+        });
+    }
+
+    @Test
+    void aRemovalThatCannotBeSavedIsReportedAsARemoval() throws Exception {
+        var trip = new Trip(NOW.plus(Duration.ofHours(2)), NOW.plus(Duration.ofHours(12)), 300, false);
+        changes.addTrip(trip);
+        runTheSavingThread();
+        Files.delete(folder.resolve("trips.json"));
+        Files.createDirectory(folder.resolve("trips.json"));
+
+        changes.removeTrip(trip);
+        runTheSavingThread();
+
+        assertThat(unsaved).extracting(UnsavedChange::kind).containsExactly(UnsavedChange.Kind.TRIP_REMOVAL);
     }
 }

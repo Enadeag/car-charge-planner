@@ -191,9 +191,8 @@ public final class DesktopApp {
         closing.add("the planning", planning::stop);
         var saving = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("dashboard-changes").factory());
         closing.add("the dashboard's saving", saving::close);
-        var changes = new DashboardChanges(engine, new Background(saving, Platform::runLater));
-
-        var windows = makeWindows(engine, changes, secretsFile.path(), dataFolder, icon, preferences);
+        var windows = makeWindows(engine, new Background(saving, Platform::runLater), secretsFile.path(), dataFolder,
+                icon, preferences);
         var dashboard = windows.dashboard();
         // a click on a notification does not say where the tray icon is, and the popup would close again as soon as
         // the desktop gives the focus elsewhere: the window comes to the front and stays
@@ -218,7 +217,7 @@ public final class DesktopApp {
     /**
      * Makes set-up, Settings and the dashboard on the JavaFX thread, each able to open the others. None is shown yet.
      */
-    private Windows makeWindows(Engine engine, DashboardChanges changes, Path secretsPath, Path dataFolder,
+    private Windows makeWindows(Engine engine, Background saving, Path secretsPath, Path dataFolder,
             AppIcon icon, FxPreferences preferences) throws InterruptedException, ExecutionException {
         var dashboardMade = new CompletableFuture<Dashboard>();
         var stores = new SettingsStores(engine, appSettingsFile, parts.startAtLogin(), ZoneId::systemDefault);
@@ -244,6 +243,8 @@ public final class DesktopApp {
                 new WindowTheme(preferences.windows(), preferences.textSize()), icon, AppName.TITLE, language,
                 background));
         var setUpOffer = new SetUpOffer(setUp::open, settings::open, !commandLine.atLogin());
+        // a change can only fail after the owner made it on the dashboard, which is made by then
+        var changes = new DashboardChanges(engine, saving, unsaved -> dashboardMade.join().changeNotSaved(unsaved));
         var actions = new DashboardActions(changes::setBatteryLevel, changes::addAwayPeriod,
                 changes::removeAwayPeriod, changes::addTrip, changes::changeTrip, changes::removeTrip,
                 () -> setUpOffer.openSettingsOrSetUp(Category.AWAY),
