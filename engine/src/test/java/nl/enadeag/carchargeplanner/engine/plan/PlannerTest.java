@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class PlannerTest {
@@ -420,16 +421,34 @@ class PlannerTest {
         assertThat(day.windows().get(0).solarKwh()).isCloseTo(announced.solarKwh() * share, within(1e-9));
         assertThat(spans(day)).containsExactly(new Span(announced.start(), announced.end(), announced.amps()));
         assertThat(day.levelAfterChargingPct().value())
-                .isCloseTo(40 + announced.solarKwh() * share * 0.9 / 70 * 100, within(1e-9));
+                .isCloseTo(40 + announced.energyKwh() * share * 0.9 / 70 * 100, within(1e-9));
     }
 
     @Test
-    void aBatteryAboveTheTargetKeepsItsLevelWhileAnAnnouncedWindowRuns() {
-        // the window still gives sun, but the level after charging is never below the start nor raised past it
+    void aBatteryAboveTheTargetCountsOnlyTheGridPartOfARunningAnnouncedWindow() {
+        // the car's limit is at the 80 % target, so the window's sun takes it no higher than the 85 % it has; only its
+        // grid charge would, and no other window comes
         var announced = announced();
         var day = fridayWithAnnounced(12, 85, List.of(announced));
+        double share = Hours.between(at(SUMMER_FRI, 12), announced.end()) / Hours.between(announced.start(), announced.end());
+        assertThat(announced.solarKwh()).isPositive();
         assertThat(spans(day)).containsExactly(new Span(announced.start(), announced.end(), announced.amps()));
-        assertThat(day.levelAfterChargingPct().value()).isEqualTo(85);
+        assertThat(day.levelAfterChargingPct().value())
+                .isCloseTo(85 + announced.importKwh() * share * 0.9 / 70 * 100, within(1e-9));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"74, 80.428571", "70, 80"})
+    void aChargeCarriedOverMidnightCountsItsGridPartInFullAndItsSunOnlyUpToTheTarget(double soc, double startPct) {
+        // 22:00 to 02:00 was announced with 12 kWh of sun and 20 from the grid; at 01:00 a quarter is still to come.
+        // Its 5 kWh from the grid, 6.4 points, take 74 % to 80.4 %, past the 80 % target, and its 3 kWh of sun add
+        // nothing to that; from 70 % the grid brings 76.4 % and the sun only the last 3.6 points to the target
+        var saturday = SUMMER_FRI.plusDays(1);
+        var window = new Window(at(SUMMER_FRI, 22), at(saturday, 2), 32, 7.36, 12, 20);
+        var day = new Planner(Forecasts.example(), PREFERENCES, WEEKLY_AWAY)
+                .plan(bellDay(saturday, 900), new Percent(soc), at(saturday, 1), List.of(window)).get(0);
+        assertThat(day.date()).isEqualTo(saturday);
+        assertThat(day.startLevelPct().value()).isCloseTo(startPct, within(1e-6));
     }
 
     @Test

@@ -207,6 +207,27 @@ class AnnouncerTest {
     }
 
     @Test
+    void aGridChargeThroughTheNightIsAnnouncedOnceBeforeItStartsAndIsStillKnownAfterMidnight() {
+        // Friday 22:00 to Saturday 05:35, for Saturday's dip: told on Friday evening, kept for Saturday's plan
+        var saturday = DAY.plusDays(1);
+        var grid = new Window(at(DAY, 22, 0), at(saturday, 5, 35), 32, 7.36, 0, 55.3);
+        var advice = new GridAdvice(saturday, -74, 104, 55.3, -3, Optional.of(grid), Optional.of(new Percent(100)));
+        var evening = at(DAY, 21, 30);
+        var night = at(saturday, 0, 15);
+
+        announcer().announceDue(List.of(day(DAY), day(saturday)), advice, forecast(evening, Freshness.FRESH),
+                evening, config(60));
+        assertThat(told).extracting(Announcement::kind, Announcement::window)
+                .containsExactly(tuple(AnnouncementKind.GRID_CHARGE, grid));
+        told.clear();
+        var afterMidnight = announcer();
+        afterMidnight.announceDue(List.of(day(saturday)), advice, forecast(night, Freshness.FRESH), night, config(60));
+
+        assertThat(told).isEmpty();
+        assertThat(afterMidnight.announced()).containsExactly(grid);
+    }
+
+    @Test
     void anAnnouncementCarriesWhatTheMessageNeeds() {
         check(dayWith(window(10, 15)), at(DAY, 9, 50));
 

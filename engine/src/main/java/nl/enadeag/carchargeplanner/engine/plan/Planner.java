@@ -33,7 +33,7 @@ public final class Planner {
     /** A shortfall smaller than this, in percentage points, is forecast noise: no grid charge and no km short for it. */
     private static final double MIN_SHORTFALL_PCT = 1.0;
     /** A trip's grid charge is done this long before the departure, so an early departure still finds it done. */
-    private static final Duration GRID_DONE_BEFORE_DEPARTURE = Duration.ofHours(1);
+    static final Duration GRID_DONE_BEFORE_DEPARTURE = Duration.ofHours(1);
     private static final double EPS = 1e-9;
 
     private final HomeSystem system;
@@ -91,8 +91,10 @@ public final class Planner {
      * battery; working back over the trips, so a chain of them charges as early as it must. Only what cannot fit at all
      * leaves the later trip short.
      *
-     * <p>An announced window that is running now is kept as it was announced, with the same power and end, so the
-     * advice does not change while the owner charges at the power they set. Only its remaining energy counts.
+     * <p>An announced window that is running now is kept as it was announced, so the advice does not change while the
+     * owner charges. Its remaining grid charge counts in full, so the same dip is not advised again; its sun only up
+     * to the target or a higher level, as the target is the car's limit for a solar window. One that started before
+     * today counts in today's start level and is carried, so the grid advice stays clear of it.
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
@@ -116,7 +118,11 @@ public final class Planner {
                 .filter(window -> window.isRunningAt(now))
                 .map(window -> window.remainingAfter(now))
                 .toList();
-        var input = new Input(steps, levelPct.value(), now, running,
+        var todayStart = today(now).atStartOfDay(zone).toInstant();
+        var carried = running.stream().filter(window -> window.start().isBefore(todayStart)).toList();
+        // not a solar window of today: its remaining charge is in the battery before today's charging
+        double startPct = withRunning(levelPct.value(), preferences.targetPct().value(), carried);
+        var input = new Input(steps, startPct, now, running,
                 WindowFinder.byDay(runsBeside(steps, now, running), zone), stepsByDay(steps),
                 end.minusNanos(1).atZone(zone).toLocalDate());
         var trips = tripsAhead(end, now);
@@ -135,7 +141,7 @@ public final class Planner {
                 projection = project(input, charges);
             }
         }
-        return new Plan(projection.days(), advice(projection, charges, now));
+        return new Plan(projection.days(), advice(projection, charges, now), carried);
     }
 
     /**
@@ -453,19 +459,32 @@ public final class Planner {
     }
 
     /**
-     * Charges on solar power in one part of a day, up to {@code capPct}; the windows go to {@code windows} in time
-     * order, the level after comes back.
+     * Charges on solar power in one part of a day, up to {@code capPct}, after the running windows that start in it;
+     * the windows go to {@code windows} in time order, the level after comes back.
      */
     private double chargePart(Instant from, Instant to, double levelPct, double capPct, List<SurplusRun> dayRuns,
             List<Window> running, List<Window> windows) {
         var kept = running.stream().filter(window -> within(window.start(), from, to)).toList();
         var runs = dayRuns.stream().filter(run -> within(run.start(), from, to)).toList();
-        double neededKwh = Math.max(0, energyToReachKwh(capPct, levelPct) - solarKwh(kept));
-        var chosen = new ArrayList<>(kept);
-        chosen.addAll(finder.windows(runs, neededKwh));
-        windows.addAll(chosen);
-        double gainedPct = solarKwh(chosen) * system.charger().efficiency() / system.car().usableBatteryKwh() * 100;
-        return Math.min(Math.max(levelPct + gainedPct, levelPct), Math.max(levelPct, capPct));
+        double keptPct = withRunning(levelPct, capPct, kept);
+        var found = finder.windows(runs, energyToReachKwh(capPct, keptPct));
+        windows.addAll(kept);
+        windows.addAll(found);
+        return Math.min(keptPct + batteryPct(solarKwh(found)), Math.max(keptPct, capPct));
+    }
+
+    /**
+     * The level after running windows: their grid charge in full, up to a full battery, then their solar charge up to
+     * {@code capPct}, or the level after the grid charge when that is higher.
+     */
+    private double withRunning(double levelPct, double capPct, List<Window> running) {
+        double gridPct = Math.min(100, levelPct + batteryPct(running.stream().mapToDouble(Window::importKwh).sum()));
+        return Math.min(gridPct + batteryPct(solarKwh(running)), Math.max(gridPct, capPct));
+    }
+
+    /** The part of the battery that this much energy from the wall fills. */
+    private double batteryPct(double kwh) {
+        return kwh * system.charger().efficiency() / system.car().usableBatteryKwh() * 100;
     }
 
     private static boolean within(Instant moment, Instant from, Instant to) {

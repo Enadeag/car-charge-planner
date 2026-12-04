@@ -20,6 +20,10 @@ import java.util.function.Predicate;
 /**
  * Advises a grid charge when the battery would end a day below the minimum charge level, on a day that is not a trip's,
  * and a grid charge can help.
+ *
+ * <p>A window ends by the midnight of the day it starts on when one that does takes the whole charge. Otherwise it may
+ * run on into the next day, as a trip's grid charge does: it then counts after its day's driving and stops before the
+ * next day's absences and solar windows, and an hour before a trip's departure.
  */
 public final class GridAdvisor {
 
@@ -61,7 +65,8 @@ public final class GridAdvisor {
      * trip are left to its advice, and the window is placed after the return of the trips that leave before the first
      * day it covers, and clear of their grid charges.
      *
-     * @param plan the plan the {@link Planner} made from this forecast, with its trips
+     * @param plan the plan the {@link Planner} made from this forecast, with its trips and the windows it carries over
+     *     from before today, which no window overlaps
      * @param forecast the forecast the plan was made from, in time order
      * @param now the current moment; no window is placed before it
      * @return the advice, or empty when no day ends more than 1 percentage point below the minimum, as less is
@@ -77,10 +82,13 @@ public final class GridAdvisor {
         if (dips.isEmpty() || forecast.isEmpty()) {
             return Optional.empty();
         }
-        var tripGrid = plan.trips().stream()
+        var planned = new ArrayList<BlockedTime>();
+        plan.trips().stream()
                 .flatMap(trip -> trip.grid().stream())
-                .map(grid -> new BlockedTime(grid.window().start(), grid.window().end()))
-                .toList();
+                .forEach(grid -> planned.add(new BlockedTime(grid.window().start(), grid.window().end())));
+        days.forEach(day -> day.windows()
+                .forEach(window -> planned.add(new BlockedTime(window.start(), window.end()))));
+        plan.carried().forEach(window -> planned.add(new BlockedTime(window.start(), window.end())));
         var firstDip = dips.get(0).date();
         var split = days.stream()
                 .filter(day -> day.date().isAfter(firstDip))
@@ -96,7 +104,7 @@ public final class GridAdvisor {
                 .filter(dip -> split.isEmpty() || dip.date().isBefore(split.get()))
                 .filter(dip -> runOut.isEmpty() || !dip.date().isAfter(runOut.get()))
                 .toList();
-        return advice(days, plan.trips(), firstDip, worst(group), forecast, now, tripGrid);
+        return advice(days, plan.trips(), firstDip, worst(group), forecast, now, planned);
     }
 
     /** The moment the trips that leave before a day are all back, and not before now. */
@@ -161,17 +169,17 @@ public final class GridAdvisor {
      * this one; otherwise the dip's own placement over the days up to it.
      */
     private Optional<GridAdvice> advice(List<DayPlan> days, List<TripAdvice> trips, LocalDate firstDip, DayPlan dip,
-            List<ForecastStep> forecast, Instant now, List<BlockedTime> tripGrid) {
+            List<ForecastStep> forecast, Instant now, List<BlockedTime> planned) {
         double endLevelPct = endLevelPct(dip);
         double deficitPct = deficitPct(dip);
         var daysUpToDip = days.subList(0, days.indexOf(dip) + 1);
         var early = Optional.<Charge>empty();
         if (firstDip.isBefore(dip.date())) {
             early = placement(daysUpToDip, firstDip, trips, deficitPct, runsOut(dip), forecast,
-                    notBefore(trips, firstDip, zone, now), tripGrid).filter(charge -> charge.window().isPresent());
+                    notBefore(trips, firstDip, zone, now), planned).filter(charge -> charge.window().isPresent());
         }
         var placed = early.isPresent() ? early : placement(daysUpToDip, dip.date(), trips, deficitPct, runsOut(dip),
-                forecast, notBefore(trips, dip.date(), zone, now), tripGrid);
+                forecast, notBefore(trips, dip.date(), zone, now), planned);
         return placed
                 .map(charge -> new GridAdvice(dip.date(), endLevelPct, deficitPct, energyKwh(charge.chargePct()),
                         endLevelPct + charge.chargePct(), charge.window(),
@@ -264,24 +272,35 @@ public final class GridAdvisor {
     }
 
     /**
-     * The charge and its window, on one of the days up to {@code lastDay}. A window does not cross midnight. It counts
-     * before its day's driving when the room at its start holds the charge; otherwise after it, where it starts as
-     * late as it can within the charging hours, so the charge limit is the level the day ends at plus the charge, and
-     * not before the end of the day's last absence. A day the car runs out on needs its charge before its driving,
-     * after the solar charging the plan still puts in that day, so the charge limit never stops that sun. The charge
-     * is the deficit, or less when the room, what the free time can deliver, what the day's own sun after the window
-     * leaves room for, or what the days after the window's day up to the dip keep of it is less: of the days, the one
-     * whose window brings the most, on a tie the latest; a charge smaller than the noise is none. Without a window the
-     * charge is the deficit for an ordinary dip and the largest room of the last day with room for a run-out; empty
-     * when the car runs out and no day has room.
+     * The charge and its window, on one of the days up to {@code lastDay}. It counts before its day's driving when the
+     * room at its start holds the charge; otherwise after it, where it starts as late as it can within the charging
+     * hours, so the charge limit is the level the day ends at plus the charge, and not before the end of the day's
+     * last absence. A day the car runs out on needs its charge before its driving, after the solar charging the plan
+     * still puts in that day, so the charge limit never stops that sun. The charge is the deficit, or less when the
+     * room, what the free time can deliver, what the day's own sun after the window leaves room for, or what the days
+     * after the window's day up to the dip keep of it is less: of the days, the one whose window brings the most, on a
+     * tie the latest; a charge smaller than the noise is none. Without a window the charge is the deficit for an
+     * ordinary dip and the largest room of the last day with room for a run-out; empty when the car runs out and no
+     * day has room.
+     *
+     * <p>A window ends by its day's midnight unless a window that runs on after it brings more: that one starts on
+     * the day, counts after the day's driving, and stops before the next day's absences, solar windows and an hour
+     * before a trip's departure.
      *
      * @param days the days up to and including the dip
      * @param lastDay the last day a window may lie on
+     * @param planned where no window may go: the windows of every day, a running announced one among them, the
+     *     trips' grid charges and the running windows carried over from before today
      */
     private Optional<Charge> placement(List<DayPlan> days, LocalDate lastDay, List<TripAdvice> trips,
             double deficitPct, boolean runsOut, List<ForecastStep> forecast, Instant notBefore,
-            List<BlockedTime> tripGrid) {
+            List<BlockedTime> planned) {
         var awayTime = away.during(forecast, zone);
+        var unavailable = new ArrayList<>(awayTime);
+        unavailable.addAll(planned);
+        var beforeDepartures = new ArrayList<>(unavailable);
+        trips.forEach(trip -> beforeDepartures.add(new BlockedTime(
+                trip.trip().departure().minus(Planner.GRID_DONE_BEFORE_DEPARTURE), trip.trip().departure())));
         var dipDate = days.get(days.size() - 1).date();
         var latestFirst = new ArrayList<>(days);
         Collections.reverse(latestFirst);
@@ -297,20 +316,27 @@ public final class GridAdvisor {
             if (day.date().isAfter(lastDay)) {
                 continue;
             }
-            var unavailable = new ArrayList<>(awayTime);
-            unavailable.addAll(tripGrid);
-            day.windows().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
             var quarters = placements.quarterHours(day.date(), day.date(), forecast, unavailable);
             var rooms = rooms(day, trips, quarters, notBefore, runsOut, runsOut && day.date().equals(dipDate),
                     awayTime);
+            Charge dayCharge = null;
             for (double chargePct : chargesWithRoom(quarters, rooms.anyPct(), keptPct)) {
                 var charge = place(quarters, rooms, chargePct, notBefore);
                 if (charge.isPresent()) {
-                    if (most == null || bringsMore(charge.get(), most)) {
-                        most = charge.get();
-                    }
+                    dayCharge = charge.get();
                     break;
                 }
+            }
+            var throughNight = new ArrayList<>(quarters);
+            throughNight.addAll(placements.quarterHours(day.date().plusDays(1), day.date().plusDays(1), forecast,
+                    beforeDepartures));
+            var crossing = crossing(throughNight, rooms, keptPct, day.date().plusDays(1).atStartOfDay(zone)
+                    .toInstant());
+            if (crossing.isPresent() && (dayCharge == null || bringsMore(crossing.get(), dayCharge))) {
+                dayCharge = crossing.get();
+            }
+            if (dayCharge != null && (most == null || bringsMore(dayCharge, most))) {
+                most = dayCharge;
             }
             if (withoutWindow == null) {
                 withoutWindow = (runsOut ? largestRoom(rooms.anyPct(), keptPct) : Optional.of(deficitPct))
@@ -356,8 +382,33 @@ public final class GridAdvisor {
         if (rooms.afterPct() < chargePct) {
             return Optional.empty();
         }
-        return latestPlacement(quarters, energyKwh(chargePct), rooms.afterFrom())
+        return latestPlacement(quarters, energyKwh(chargePct), rooms.afterFrom(), Instant.MAX)
                 .map(window -> new Charge(chargePct, Optional.of(window), 100 - rooms.afterPct()));
+    }
+
+    /**
+     * The charge after the day's driving in a window that may run on past the day's midnight: the largest one with a
+     * window that starts on the day, the latest such window.
+     *
+     * @param quarters the quarters of the day and of the next
+     * @param dayEnd the day's midnight, before which the window starts
+     */
+    private Optional<Charge> crossing(List<GridPlacements.QuarterHour> quarters, Rooms rooms, double keptPct,
+            Instant dayEnd) {
+        var afterPct = new HashMap<Instant, Double>();
+        for (var quarter : quarters) {
+            var start = quarter.start();
+            if (!start.isBefore(rooms.afterFrom()) && start.isBefore(dayEnd)) {
+                afterPct.put(start, rooms.afterPct());
+            }
+        }
+        for (double chargePct : chargesWithRoom(quarters, afterPct, keptPct)) {
+            var window = latestPlacement(quarters, energyKwh(chargePct), rooms.afterFrom(), dayEnd);
+            if (window.isPresent()) {
+                return Optional.of(new Charge(chargePct, window, 100 - rooms.afterPct()));
+            }
+        }
+        return Optional.empty();
     }
 
     /**
@@ -441,15 +492,29 @@ public final class GridAdvisor {
 
     /**
      * The window that starts the latest, as a charge after the day's driving runs in the evening. On a tie the one
-     * that takes the least from the grid, and then the lowest current.
+     * that takes the least from the grid, and then the lowest current; but the highest when the lowest runs past
+     * {@code startsBefore}, so a window through the night is done as early as it can be.
+     *
+     * @param startsBefore the moment the window must start before
      */
     private Optional<Window> latestPlacement(List<GridPlacements.QuarterHour> quarters, double energyKwh,
-            Instant notBefore) {
+            Instant notBefore, Instant startsBefore) {
         var charger = system.charger();
-        Window latest = null;
+        var candidates = new ArrayList<Window>();
         for (int amps = charger.minAmps(); amps <= charger.maxAmps(); amps++) {
-            for (var candidate : placements.placements(quarters, energyKwh, amps, notBefore)) {
-                if (latest == null || isLater(candidate, latest)) {
+            placements.placements(quarters, energyKwh, amps, notBefore).stream()
+                    .filter(candidate -> candidate.start().isBefore(startsBefore))
+                    .forEach(candidates::add);
+        }
+        Window latest = null;
+        for (var candidate : candidates) {
+            if (latest == null || isLater(candidate, latest)) {
+                latest = candidate;
+            }
+        }
+        if (latest != null && latest.end().isAfter(startsBefore)) {
+            for (var candidate : candidates) {
+                if (!isLater(latest, candidate) && candidate.amps() > latest.amps()) {
                     latest = candidate;
                 }
             }
