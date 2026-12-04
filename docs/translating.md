@@ -121,6 +121,18 @@ An apostrophe is written twice, also in a text without `{0}`: `charger''s app` s
 
 **A new text gets a constant in `TextKey.java` and a key in every language's file in the same pull request.** A text you cannot translate yourself may stay English there for a translator to pick up, but the key must be in every file.
 
+The dashboard's warning that a change could not be stored uses the Android app's sentences, word for word:
+
+| English | Dutch | Note |
+| --- | --- | --- |
+| Not saved: the battery level could not be written. | Niet opgeslagen: het accuniveau kon niet worden geschreven. | at the top of the dashboard, above the English details, with Close |
+| Not saved: the away time could not be written. | Niet opgeslagen: de afwezige tijd kon niet worden geschreven. | the same, for a one-off away period added |
+| Not removed: the away time could not be written. | Niet verwijderd: de afwezige tijd kon niet worden geschreven. | the same, for a one-off away period removed |
+| Not saved: the trip could not be written. | Niet opgeslagen: de rit kon niet worden geschreven. | the same, for a trip added or changed |
+| Not removed: the trip could not be written. | Niet verwijderd: de rit kon niet worden geschreven. | the same, for a trip removed |
+| Details: {0} | Details (in het Engels): {0} | the line under it, with the system's reason |
+| Close | Sluiten | the button that closes it |
+
 ### Adding a language to the desktop app
 
 1. **Add the language to the app.** In `desktop/text/Language.java`, add a constant with the language's ISO 639 code, the locale whose numbers, times and day names it uses, and its name in itself, which the language list shows, such as `GERMAN("de", Locale.GERMANY, "Deutsch")`. Language codes are two letters: `de`, `fr`, `pt`. Add the code to `--include-locales` in `src/packaging/jlink.args` too, so the packaged app has the language's day names and numbers.

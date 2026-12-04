@@ -26,6 +26,8 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import nl.enadeag.carchargeplanner.host.AppName;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -190,6 +192,43 @@ class DashboardTest {
         double dayHeight = Fx.call(() -> ((ScrollPane) window.getScene().lookup(".day-scroll")).getContent()
                 .getLayoutBounds().getHeight());
         assertThat(scroll.getHeight()).as("the whole day shows").isGreaterThanOrEqualTo(dayHeight);
+    }
+
+    @Test
+    void aChangeThatWasNotSavedShowsWhyUntilItIsClosedAlsoWhenANewPlanComes() throws Exception {
+        var window = detachedWith(planWithTwoDays());
+
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.TRIP,
+                new UncheckedIOException(new IOException("trips.json: No space left on device"))));
+        Fx.settle();
+        dashboard.show(planWithTwoDays(), List.of(), List.of());
+        Fx.settle();
+
+        var texts = Fx.call(() -> Scenes.visibleTexts(window.getScene().lookup(".unsaved-change")));
+        assertThat(texts).anySatisfy(text -> assertThat(text).contains("trips.json: No space left on device"));
+        var close = Fx.call(() -> Scenes.all(window.getScene().lookup(".unsaved-change")).stream()
+                .filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow());
+        Fx.run(close::fire);
+        Fx.settle();
+        assertThat(Fx.call(() -> window.getScene().lookup(".unsaved-change"))).isNull();
+    }
+
+    @Test
+    void aLaterChangeThatWasNotSavedReplacesTheEarlierOne() throws Exception {
+        var window = detachedWith(planWithTwoDays());
+
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.TRIP,
+                new UncheckedIOException(new IOException("trips.json: first failure"))));
+        Fx.settle();
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.BATTERY_LEVEL,
+                new UncheckedIOException(new IOException("battery.json: second failure"))));
+        Fx.settle();
+
+        var cards = Fx.call(() -> window.getScene().getRoot().lookupAll(".unsaved-change"));
+        assertThat(cards).hasSize(1);
+        var texts = Fx.call(() -> Scenes.visibleTexts(window.getScene().lookup(".unsaved-change")));
+        assertThat(texts).anySatisfy(text -> assertThat(text).contains("battery.json: second failure"));
+        assertThat(texts).noneSatisfy(text -> assertThat(text).contains("first failure"));
     }
 
     @Test

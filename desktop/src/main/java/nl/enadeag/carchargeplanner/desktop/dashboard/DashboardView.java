@@ -56,6 +56,8 @@ final class DashboardView extends VBox {
     private Runnable setUp = () -> { };
     /** True once {@link #onSetUp(Runnable)} was called: only then does a card without a plan offer set-up. */
     private boolean canOpenSetUp;
+    /** The warning that a change could not be stored, above the day; null when none shows. */
+    private Region unsaved;
 
     /**
      * @param contentChanged called when another day or a new plan shows, so the popup or window can fit it
@@ -208,6 +210,30 @@ final class DashboardView extends VBox {
     void onSetUp(Runnable action) {
         setUp = action;
         canOpenSetUp = true;
+    }
+
+    /**
+     * Shows, between the tabs and the day, that a change could not be stored, in place of such a warning shown
+     * already; it stays while other days and plans show, until the owner presses its Close.
+     *
+     * @param closed called on the JavaFX thread when the owner closed it
+     */
+    void showUnsaved(UnsavedChange change, Runnable closed) {
+        getChildren().remove(unsaved);
+        var shown = new VBox();
+        shown.getChildren().add(new UnsavedChangeCard(change, messages, () -> {
+            getChildren().remove(shown);
+            unsaved = null;
+            // the Close button that had the focus is gone: the focus goes to the next stop above it
+            tabs.requestFocus();
+            contentChanged.run();
+            closed.run();
+        }));
+        shown.getStyleClass().add("unsaved-change");
+        shown.setMinHeight(USE_PREF_SIZE);
+        unsaved = shown;
+        getChildren().add(getChildren().indexOf(body), shown);
+        contentChanged.run();
     }
 
     /**
