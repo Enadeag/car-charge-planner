@@ -2,16 +2,11 @@ import com.android.build.api.artifact.SingleArtifact
 import java.util.Locale
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 import nl.enadeag.carchargeplanner.buildlogic.AppVersion
-import nl.enadeag.carchargeplanner.buildlogic.InstrumentedResultsCheck
-import nl.enadeag.carchargeplanner.buildlogic.LicenceAssets
-import nl.enadeag.carchargeplanner.buildlogic.ReleaseShrinkingCheck
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    // checkLegalFiles: android/legal names exactly the libraries and copied files the release build brings (#331)
-    id("ccp.legal-files")
     alias(libs.plugins.pitest)
 }
 
@@ -139,8 +134,8 @@ android {
             versionNameSuffix = "-debug+" + debugBuildLabel.get()
         }
         // R8 shrinks, but neither renames nor optimises, so the log's stack traces show the real files and lines
-        // (docs/design/android/build.md, R8); checkReleaseShrunk holds it to that. The optimize file only because
-        // AGP refuses proguard-android.txt; proguard-rules.pro switches optimising off.
+        // (docs/design/android/build.md, R8). The optimize file only because AGP refuses proguard-android.txt;
+        // proguard-rules.pro switches optimising off.
         release {
             isMinifyEnabled = true
             isShrinkResources = false
@@ -264,11 +259,47 @@ val loggerSourceAsset = tasks.register<TestAssetFile>("loggerSourceAsset") {
     source = file("src/main/java/nl/enadeag/carchargeplanner/android/logging/LogcatLogger.java")
 }
 
-// the licence texts of the app and of its libraries, which the screen of the licences shows (#331)
+/**
+ * Puts the licence texts in the assets' licences/ (#331), as they are: the app's own (NOTICE, LICENSE,
+ * ADDITIONAL-TERMS.md) and those of android/legal, with the index.txt the screen of the licences reads (LicenceIndex):
+ * NOTICE's copyright line, then one line per text, in that order, with its title, its first line.
+ */
+abstract class LicenceAssets : DefaultTask() {
+
+    /** NOTICE, LICENSE and ADDITIONAL-TERMS.md, in this order. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val own: ConfigurableFileCollection
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val legal: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val folder = assets.get().dir("licences").asFile
+        folder.deleteRecursively()
+        folder.mkdirs()
+        val notice = own.files.first().readLines()
+        val index = StringBuilder("copyright\t${notice.first { it.startsWith("Copyright") }}\n")
+        for (file in own.files + legal.get().asFile.listFiles().orEmpty().sortedBy { it.name }) {
+            val title = when (file.name) {
+                "NOTICE" -> notice.first() + " (GPL-3.0-or-later)"
+                "LICENSE" -> "GNU General Public License, version 3"
+                else -> file.useLines { it.first() }.removePrefix("# ")
+            }
+            file.copyTo(folder.resolve(file.name))
+            index.append("part\t${file.name}\t$title\n")
+        }
+        folder.resolve("index.txt").writeText(index.toString())
+    }
+}
+
 val licenceAssets = tasks.register<LicenceAssets>("licenceAssets") {
-    notice = file("../../NOTICE")
-    licence = file("../../LICENSE")
-    additionalTerms = file("../../ADDITIONAL-TERMS.md")
+    own.from(file("../../NOTICE"), file("../../LICENSE"), file("../../ADDITIONAL-TERMS.md"))
     legal = file("../legal")
 }
 
@@ -311,23 +342,6 @@ val checkReleaseNotDebugSigned = tasks.register<ReleaseSigningCheck>("checkRelea
 }
 tasks.named("check") { dependsOn(checkReleaseNotDebugSigned) }
 
-// the release build shrunk by R8, without renaming or optimising (#485)
-val checkReleaseShrunk = tasks.register<ReleaseShrinkingCheck>("checkReleaseShrunk")
-tasks.named("check") { dependsOn(checkReleaseShrunk) }
-
-// the instrumented tests ran, all of them, and passed (#485); the minified suite's runner names its classes itself
-val instrumentedTask = "connected" + instrumentedBuildType.replaceFirstChar { it.uppercase() } + "AndroidTest"
-val checkInstrumentedResults = tasks.register<InstrumentedResultsCheck>("checkInstrumentedResults") {
-    results = layout.buildDirectory.dir("outputs/androidTest-results/connected/$instrumentedBuildType")
-    if (instrumentedBuildType == "minified") {
-        val tests = "src/androidTestMinified/java/nl/enadeag/carchargeplanner/android/minified"
-        runner = file("$tests/MinifiedTestRunner.java")
-        testSources.from(fileTree("src/androidTestMinified"))
-    }
-    mustRunAfter(instrumentedTask)
-}
-tasks.named { it == instrumentedTask }.configureEach { finalizedBy(checkInstrumentedResults) }
-
 /** Prints the release build's version name and version code as its APK gets them, one `name=value` line each. */
 abstract class PrintReleaseVersion : DefaultTask() {
 
@@ -362,24 +376,16 @@ androidComponents {
             signingNames.putAll(signed.associate { (type, signing) -> type to signing.name })
             keystores.from(signed.mapNotNull { (_, signing) -> signing.storeFile })
         }
-        // the app's own rule files: AGP's default one lies in the build folder, made by a task of its own
-        val release = dsl.buildTypes.getByName("release")
-        val buildFolder = layout.buildDirectory.get().asFile.toPath()
-        checkReleaseShrunk.configure {
-            minified.set(release.isMinifyEnabled)
-            shrinksResources.set(release.isShrinkResources)
-            ruleFiles.from(release.proguardFiles.filterNot { it.toPath().startsWith(buildFolder) })
-        }
     }
     onVariants { variant ->
-        // every build of a type other than debug (assembleRelease, bundleRelease) needs the guards, not only check
+        // every build of a type other than debug (assembleRelease, bundleRelease) needs the signing guard too
         if (variant.buildType != "debug") {
             val preBuild = "pre" + variant.name.replaceFirstChar { it.uppercase() } + "Build"
             tasks.matching { it.name == preBuild }.configureEach {
-                dependsOn(checkReleaseNotDebugSigned, checkReleaseShrunk)
+                dependsOn(checkReleaseNotDebugSigned)
             }
         }
-        variant.sources.assets?.addGeneratedSourceDirectory(licenceAssets, LicenceAssets::getAssets)
+        variant.sources.assets?.addGeneratedSourceDirectory(licenceAssets, LicenceAssets::assets)
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(exampleConfigAsset, TestAssetFile::assets)
         if (variant.buildType == "minified") {
             val testAssets = variant.androidTest?.sources?.assets

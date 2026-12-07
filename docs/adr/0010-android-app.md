@@ -94,3 +94,7 @@ Beside the notification permission, the app asks the owner for one more runtime 
 ## Note, 2026-12-07
 
 Google Play is dropped as well: the app is released on GitHub only, for the maintainer and a handful of owners like them.
+
+## Note, 2026-12-07 (#603)
+
+Back to the basics: the Android build's catalog gives the engine's library versions itself again, the same as `pom.xml`, and an update changes both files. The pom reader (`android/maven-poms`) and `checkMavenDrift` are gone.

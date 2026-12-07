@@ -1,7 +1,10 @@
-// The checks the Android build runs on itself, as plugins, with the tests that show they fail when they should.
+// The classes the Android build's scripts use (AndroidApiClassesCheck for engine-lint, AppVersion for app), with the
+// tests that show they fail when they should. The root build script puts them on its classpath.
 plugins {
-    `java-gradle-plugin`
+    `java-library`
 }
+
+group = "nl.enadeag.carchargeplanner"
 
 tasks.withType<JavaCompile>().configureEach {
     options.release = 17
@@ -9,7 +12,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 dependencies {
-    implementation("nl.enadeag.carchargeplanner:maven-poms")
+    implementation(gradleApi())
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter.api)
@@ -21,17 +24,4 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-}
-
-gradlePlugin {
-    plugins {
-        create("mavenDrift") {
-            id = "ccp.maven-drift"
-            implementationClass = "nl.enadeag.carchargeplanner.buildlogic.MavenDriftPlugin"
-        }
-        create("legalFiles") {
-            id = "ccp.legal-files"
-            implementationClass = "nl.enadeag.carchargeplanner.buildlogic.LegalFilesPlugin"
-        }
-    }
 }

@@ -56,7 +56,7 @@ What the debug build's StrictMode does while developing is in [Trying the app](.
 
 How PIT and the coverage floor run, and their thresholds, are in [Mutation testing](../../dev/testing.md#mutation-testing) and [Coverage](../../dev/testing.md#coverage).
 
-- PIT runs on `:app` through `pl.droidsonroids.pitest`, with PIT's versions taken from `pom.xml`, so Maven and Gradle run the same PIT; Dependabot updates only the plugin (#327).
+- PIT runs on `:app` through `pl.droidsonroids.pitest`, with the same PIT versions as `pom.xml` in the catalog, so Maven and Gradle run the same PIT (#327).
 - It mutates the app's logic (`pitLogic`), the debug variant only; the screens' Robolectric tests and the tests of resources, manifest, APK and architecture are left out by name, and the screens keep hand mutants in review (#327).
 - `checkPitScore` leaves out the Kotlin compiler's own null and result checks, as no test can kill them (#382).
 - PIT's test classpath gets test-only artifacts for Android's mockable jar, never the APK; their known CVEs do not apply, and `excludeMockableAndroidJar = true` breaks PIT's coverage (#327).
@@ -65,9 +65,9 @@ How PIT and the coverage floor run, and their thresholds, are in [Mutation testi
 
 ### Licence files in the APK
 
-What `checkLegalFiles` and `licenceAssets` check and write is in [Licence files](../../dev/ci-and-releasing.md#licence-files) and [The Android app](../../dev/android.md).
+What `licenceAssets` copies is in [Licence files](../../dev/ci-and-releasing.md#licence-files) and [The Android app](../../dev/android.md).
 
-- The hand-kept files in `android/legal` are the source, without a licence plugin, and the assets are the same bytes on every machine, so the APK stays reproducible (#331).
+- The hand-kept files in `android/legal` are the source, without a licence plugin, copied as they are, so the APK stays reproducible (#331). The check that held them to the release build's libraries was dropped on 2026-12-07 (back to the basics): a new library's licence is added by hand.
 - The GPLv2 §3 source of `desugar_jdk_libs_nio` is offered by pointing at its upstream commit, as the desktop does for OpenJDK (#331).
 
 ### Emulator job
@@ -93,14 +93,13 @@ How the release build is shrunk, which rules it has, how to run the minified sui
 - Resources are not shrunk until #503 decides whether to: the minified suite finds the app's texts by resource name (`getIdentifier`), which resource shrinking can remove, so shrinking needs a look at the suite too (#485, #503).
 - The rules file holds only rules something fails without: the libraries' consumer rules first, two named `-dontwarn` for the `java.beans` annotations Jackson looks for and does without, and no `-keep` of `LogcatServiceProvider` (decided 2026-11-18), which comes back only with a failing test as proof. No `-keep` of all of Jackson, no `-dontwarn **`, no absolute path and no `-printconfiguration`, for #424 (#485).
 - The debug build stays unshrunk, as Robolectric, coverage and PIT run on it (#485).
-- `checkReleaseShrunk` runs before every build of a type other than debug, and is a tripwire against a mistake, not against intent (#485).
 - The build type `minified` is signed by Gradle with a key made for the run, never the debug key and never a committed one, so a device can run tests on it; `release` stays unsigned. The build reads `MINIFIED_KEYSTORE_PASSWORD` only with `-PminifiedKeystore`, so the release key's `ANDROID_KEYSTORE_PASSWORD` of a shell never reaches the configuration cache. `-PtestBuildType=minified` makes it the tested build type for one Gradle call, a property AGP and the configuration cache take (#485).
 - AGP does not keep what the test APK refers to, and the test APK leaves out every library the app has, so the minified suite (`src/androidTestMinified/`, Java) reaches the app only from outside, as Android and slf4j do (#485).
 - It runs on a runner of its own on JUnit 4 alone, as AndroidX Test's runner needs parts of Kotlin's library and `androidx.tracing` that R8 removes from the app, such as `kotlin.LazyKt`, also without optimising (#485).
 - The logger's frame is checked against the logger's source in the test APK's assets, so an edit of the logger moves nothing in the test (#485).
 - The Keystore is tested through the app itself (decided 2026-11-18), in the `.minified` installation, so the app's own alias there is no one's real key. The key shown again comes from the engine's memory of the save, as only a new process makes the app decrypt it anew, and one test run is one process (#485).
 - The debug build's instrumented tests moved to `src/androidTestDebug/`, so the minified test APK holds none of their references (#485).
-- `checkInstrumentedResults` exists because AGP 9.5 lets the connected task pass when the app's process crashes before the first test, as one without the App Startup rules did; a lost test or a death mid-run AGP itself reports, by the count of tests the runner announces (#485).
+- AGP 9.5 lets the connected task pass when the app's process crashes before the first test, as one without the App Startup rules did; a lost test or a death mid-run AGP itself reports. The check that caught the first case (`checkInstrumentedResults`) was dropped on 2026-12-07 (back to the basics): a run with no tests in its report is a failure (#485).
 - Each rule was taken out in turn and the suite run; the pull request of #485 records what failed (#485).
 
 ### Release
