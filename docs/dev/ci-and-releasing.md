@@ -89,7 +89,7 @@ Each module declares every library its code uses directly in its own `pom.xml`, 
 
 ### Versions in the Android build
 
-The Android build declares the engine's libraries again, in `android/engine/build.gradle.kts` and the catalog's `engine` bundle, with their versions in `android/gradle/libs.versions.toml`. Jackson, slf4j, JUnit, AssertJ, ArchUnit, PIT and its JUnit 5 plugin have the same versions there as in the parent `pom.xml`: to update one, bump the version in `pom.xml` and in `libs.versions.toml`. A change to the engine's libraries themselves changes `engine/pom.xml` and the Android build alike.
+The Android build declares the engine's libraries again, in `android/engine/build.gradle.kts` and the catalog's `engine` bundle, with their versions in `android/gradle/libs.versions.toml`. Jackson, slf4j, JUnit, AssertJ, ArchUnit, PIT and its JUnit 5 plugin have the same versions there as in the parent `pom.xml`: to update one, bump the version in `pom.xml` and in `libs.versions.toml`. Dependabot opens a separate pull request for each file, and offers PIT's two versions only in the Maven one: merge both, or bump the catalog by hand in the Maven pull request. A change to the engine's libraries themselves changes `engine/pom.xml` and the Android build alike.
 
 ### Licence files
 
