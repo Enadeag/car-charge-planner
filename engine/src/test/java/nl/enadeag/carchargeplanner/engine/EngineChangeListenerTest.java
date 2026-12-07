@@ -23,7 +23,6 @@ import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
-import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
 import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
@@ -83,13 +82,11 @@ class EngineChangeListenerTest {
             named("setBatteryLevel(Percent)", engine -> engine.setBatteryLevel(new Percent(72))),
             named("addAwayPeriod(OneOffAwayPeriod)", engine -> engine.addAwayPeriod(AWAY)),
             named("removeAwayPeriod(OneOffAwayPeriod)", engine -> engine.removeAwayPeriod(AWAY)),
-            named("saveApiKeys(Secrets)", engine -> engine.saveApiKeys(Secrets.NONE)),
-            named("applyKeyChanges(KeyChanges, Runnable)",
-                    engine -> engine.applyKeyChanges(KeyChanges.entering(Secrets.NONE), () -> { }))));
+            named("applyKeyChanges(KeyChanges)", engine -> engine.applyKeyChanges(KeyChanges.NONE))));
 
     /**
      * The methods that change nothing the plan depends on, with a call of each: the reads, and what a round keeps of
-     * its own (what it told, the keys it moved into the keychain), which the next round reads anyway.
+     * its own (what it told), which the next round reads anyway.
      */
     private static final Map<String, Call> READS = calls(List.of(
             named("outlook()", Engine::outlook),
@@ -104,9 +101,9 @@ class EngineChangeListenerTest {
             named("searchPlaces(ProviderId, String, String)", engine -> engine.searchPlaces(MAIN, "Brussels", "nl")),
             named("hasPlaceSearch(ProviderId)", engine -> engine.hasPlaceSearch(MAIN)),
             named("keyStorage()", Engine::keyStorage),
+            named("keysFileLeftBehind()", Engine::keysFileLeftBehind),
             named("providers()", Engine::providers),
             named("storedApiKeys()", Engine::storedApiKeys),
-            named("stopUnlocking()", Engine::stopUnlocking),
             named("addChangeListener(ChangeListener)", engine -> engine.addChangeListener(() -> { }))));
 
     @TempDir
@@ -246,8 +243,8 @@ class EngineChangeListenerTest {
     }
 
     /**
-     * Puts a folder that is not empty where each stored file the changes write is, and keeps the keychain locked
-     * without a way to unlock it, so every change fails.
+     * Puts a folder that is not empty where each stored file the changes write is, and keeps the keychain locked,
+     * so every change fails.
      */
     private void breakTheStoredFiles() throws Exception {
         Files.delete(config);
@@ -255,6 +252,5 @@ class EngineChangeListenerTest {
             Files.createDirectories(folder.resolve(name).resolve("in-the-way"));
         }
         keychain.locked = true;
-        keychain.unlockFails = KeychainException.Kind.UNAVAILABLE;
     }
 }

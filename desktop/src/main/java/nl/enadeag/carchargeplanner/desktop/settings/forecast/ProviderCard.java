@@ -20,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -87,19 +86,14 @@ final class ProviderCard {
 
     /**
      * Fills the fields with what is stored. At the first load the fold opens when one of its settings holds a value,
-     * a locked key counting as one, and stays closed otherwise; a later load, such as after a Save, leaves it as the
-     * owner left it.
-     *
-     * @param keysLocked true when the stored secret settings could not be read as the keychain is locked: a secret
-     *     field without a value then shows as locked, so it never empties a stored one
+     * and stays closed otherwise; a later load, such as after a Save, leaves it as the owner left it.
      */
-    void load(Map<String, String> plain, Map<String, String> secret, boolean keysLocked) {
+    void load(Map<String, String> plain, Map<String, String> secret) {
         var filled = false;
         for (var setting : info.settings()) {
             var stored = (setting.secret() ? secret : plain).getOrDefault(setting.name(), "");
-            filled |= setting.optional() && (!stored.isEmpty() || setting.secret() && keysLocked);
+            filled |= setting.optional() && !stored.isEmpty();
             switch (inputs.get(setting.name())) {
-                case SecretInput field when keysLocked && stored.isEmpty() -> field.showLocked();
                 case SecretInput field -> field.load(stored);
                 case TextInput field -> field.load(stored);
                 default -> throw new IllegalStateException("a provider setting is a text or a secret");
@@ -130,8 +124,7 @@ final class ProviderCard {
 
     /**
      * Marks the required settings that are empty and the settings whose value has the wrong form, such as a server
-     * address a key may not be sent to; problems shown before are taken away first. A locked secret counts as there:
-     * it is stored, only not readable now.
+     * address a key may not be sent to; problems shown before are taken away first.
      *
      * @return true when a required setting is empty or a value has the wrong form
      */
@@ -172,12 +165,9 @@ final class ProviderCard {
         return card;
     }
 
-    /** Per refused setting its problem, in the owner's language. A locked secret counts as there. */
+    /** Per refused setting its problem, in the owner's language. */
     private Map<String, String> problems() {
-        var locked = inputs.entrySet().stream()
-                .filter(input -> input.getValue() instanceof SecretInput field && field.isLocked())
-                .map(Map.Entry::getKey).collect(Collectors.toSet());
-        return new ProviderEntry(info, plain(), secret(), locked).problems(messages);
+        return new ProviderEntry(info, plain(), secret()).problems(messages);
     }
 
     private Map<String, String> values(boolean secret) {

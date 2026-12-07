@@ -55,7 +55,7 @@ How the Android app posts the notices and wakes for them is in [android/notifica
 
 ### Telling of a change
 
-- The engine tells its `ChangeListener`s after each change of what the plan depends on: `saveConfig`, `setConfigAside`, `setBatteryLevel`, the changes to the away periods, `saveApiKeys` and `applyKeyChanges`, also after one that failed, as a failed write may have left part of it (#392).
+- The engine tells its `ChangeListener`s after each change of what the plan depends on: `saveConfig`, `setConfigAside`, `setBatteryLevel`, the changes to the away periods and `applyKeyChanges`, also after one that failed, as a failed write may have left part of it (#392).
 - A listener carries nothing: something changed, read what is stored. Both apps do the same for every kind of change, so a kind would be a second list to keep (#392).
 - It runs on the caller's thread right after the change and must not block: the desktop hands a round to its planning thread, Android a refresh of the work in the background to the app's scope (#392).
 - A listener that throws an exception (not an `Error`) is logged by the engine through slf4j, by its class only, and neither fails the change nor keeps the others from being told (#392).

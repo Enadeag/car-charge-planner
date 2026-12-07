@@ -6,6 +6,7 @@ import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
+import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStorage;
@@ -22,11 +23,18 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderError;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
+import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
+import nl.enadeag.carchargeplanner.engine.secrets.MemoryKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
+import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -44,6 +52,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The forecast providers with their keys, the weekly away periods, and running set-up again. */
@@ -106,6 +116,106 @@ class ForecastAwayPagesTest {
         assertThat(stored().forecast().fallback()).isEmpty();
         assertThat(settings.engine.storedApiKeys().of(OPEN_METEO)).isEqualTo(Map.of("api_key", "secret-key"));
         assertThat(Files.readString(settings.configPath)).doesNotContain("secret-key");
+    }
+
+    @Test
+    void aSaveThatPutsTheKeysInTheFileSaysSo() throws Exception {
+        var view = open();
+
+        Fx.call(() -> {
+            ((TextInputControl) SettingsFixture.field(view, "API key")).setText("secret-key");
+            return SettingsFixture.save(view);
+        });
+
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(
+                TextKey.SETTINGS_SAVED_IN_FILE, folder.resolve("secrets.json").toString()))
+                .doesNotContain(settings.messages.text(TextKey.SETTINGS_SAVED));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void aFileThatCannotBeRemovedAfterASaveIntoTheKeychainIsLeftAsItWasAndTheStatusSaysSo() throws Exception {
+        var secrets = folder.resolve("secrets.json");
+        Files.writeString(secrets, "{\"open-meteo\": {\"api_key\": \"OM-SECRET-1\"}}");
+        Files.setPosixFilePermissions(secrets, PosixFilePermissions.fromString("rw-------"));
+        // the folder is read-only from the index's write until the index is read for the second time after it, after
+        // its read-back: then the save has tried to remove the file and reads the keys again, so only the removal fails
+        var indexReads = new AtomicInteger(-1);
+        var keychain = new MemoryKeychain() {
+            @Override
+            public void write(String name, String value) throws KeychainException {
+                super.write(name, value);
+                if (name.equals("index")) {
+                    indexReads.set(0);
+                    setMode("r-x------");
+                }
+            }
+
+            @Override
+            public Optional<String> read(String name) throws KeychainException {
+                if (name.equals("index") && indexReads.get() >= 0 && indexReads.incrementAndGet() == 2) {
+                    setMode("rwx------");
+                }
+                return super.read(name);
+            }
+        };
+        settings = new SettingsFixture(folder, Language.ENGLISH,
+                List.of(provider("open-meteo", "Open-Meteo"), provider("forecast-solar", "Forecast.Solar")), keychain,
+                new Background(Runnable::run, Runnable::run));
+        var view = settings.open();
+        var before = Files.readString(secrets);
+
+        boolean saved;
+        try {
+            saved = Fx.call(() -> {
+                ((TextInputControl) SettingsFixture.field(view, "API key")).setText("OM-NEW");
+                return SettingsFixture.save(view);
+            });
+        } finally {
+            setMode("rwx------");
+        }
+
+        assertThat(saved).isTrue();
+        assertThat(keychain.entries).containsEntry("forecast/open-meteo/api_key", "OM-NEW");
+        assertThat(secrets).hasContent(before);
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(
+                settings.messages.text(TextKey.SETTINGS_SAVED_FILE_LEFT, secrets.toString()));
+    }
+
+    private void setMode(String mode) {
+        try {
+            Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString(mode));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void aLockedKeychainShowsEmptyKeysWithANoteAndASaveOfAnotherValueLeavesTheKeysAlone() throws Exception {
+        var keychain = new LockableKeychain();
+        keychain.entries.put("index", "[\"forecast/open-meteo/api_key\"]");
+        keychain.entries.put("forecast/open-meteo/api_key", "OM-SECRET-1");
+        keychain.locked = true;
+        var before = Map.copyOf(keychain.entries);
+        settings = new SettingsFixture(folder, Language.ENGLISH,
+                List.of(provider("open-meteo", "Open-Meteo"), provider("forecast-solar", "Forecast.Solar")), keychain,
+                new Background(Runnable::run, Runnable::run));
+        var view = settings.open();
+        Fx.run(() -> view.show(Category.FORECAST));
+
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(TextKey.KEYS_PROBLEM)
+                + " " + settings.messages.text(TextKey.KEYS_IN_KEYCHAIN));
+        assertThat(Fx.call(() -> ((TextInputControl) SettingsFixture.field(view, "API key")).getText())).isEmpty();
+
+        var saved = Fx.call(() -> {
+            settings.choose(view, TextKey.FIELD_FALLBACK, Optional.empty());
+            return SettingsFixture.save(view);
+        });
+
+        assertThat(saved).isTrue();
+        assertThat(stored().forecast().fallback()).isEmpty();
+        assertThat(keychain.entries).isEqualTo(before);
+        assertThat(folder.resolve("secrets.json")).doesNotExist();
     }
 
     @Test
@@ -335,8 +445,8 @@ class ForecastAwayPagesTest {
         var ownServer = Map.of(OPEN_METEO, Map.of("base_url", "https://forecast.example.org"));
         settings.engine.saveConfig(stored().withForecast(
                 new ForecastSelection(OPEN_METEO, Optional.of(FORECAST_SOLAR), ownServer)));
-        settings.engine.saveApiKeys(new Secrets(Map.of(OPEN_METEO, Map.of("api_key", "OMSTORED"),
-                FORECAST_SOLAR, Map.of("api_key", "FSSTORED"))));
+        settings.engine.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(
+                OPEN_METEO, Map.of("api_key", "OMSTORED"), FORECAST_SOLAR, Map.of("api_key", "FSSTORED")))));
         var view = settings.open();
         Fx.run(() -> view.show(Category.FORECAST));
         var folds = Fx.call(() -> folds(view));

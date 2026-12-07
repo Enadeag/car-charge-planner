@@ -161,12 +161,8 @@ public final class ForecastService {
                 keyRefusedBy.add(order.get(index));
             }
         }
-        var locked = new boolean[1];
-        storedKeys.ifMade(secrets -> secrets.problem().ifPresent(problem -> {
-            reasons.add(problem.getMessage());
-            locked[0] = problem.kind() == SecretsProblem.Kind.LOCKED;
-        }));
-        throw new ForecastUnavailable(String.join("; ", reasons), locked[0], keyRefusedBy);
+        storedKeys.ifMade(secrets -> secrets.problem().ifPresent(problem -> reasons.add(problem.getMessage())));
+        throw new ForecastUnavailable(String.join("; ", reasons), keyRefusedBy);
     }
 
     /**

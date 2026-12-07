@@ -47,9 +47,7 @@ final class SetUpForm {
     void start(SettingsStorage.Stored start, SetUpDraft draft) {
         stored = start;
         base = draft.config();
-        start.keys().problem().ifPresentOrElse(
-                problem -> forecast.loadKeys(draft.keys(), start.keyStorage(), problem),
-                () -> forecast.loadKeys(draft.keys(), start.keyStorage()));
+        forecast.loadKeys(draft.keys(), start.keyStorage(), start.keys().unreadable());
         allParts().forEach(part -> part.load(base));
         start.startsAtLogin().ifPresentOrElse(_ -> app.load(draft.app(), draft.startAtLogin()),
                 () -> app.loadWithoutStartAtLogin(draft.app()));
@@ -127,23 +125,13 @@ final class SetUpForm {
 
     /**
      * Writes the changes. Blocks while the system, the keychain and the files answer; may be called from any thread.
-     *
-     * @param prompting runs, on the saving thread, once the system asks the owner to unlock the keychain
      */
-    SaveOutcome write(SettingsChanges changes, Runnable prompting) {
-        return storage.save(changes, prompting);
+    SaveOutcome write(SettingsChanges changes) {
+        return storage.save(changes);
     }
 
     AppSettings appSettings() {
         return app.settings();
-    }
-
-    /**
-     * Stops a write that waits for the owner to unlock the system keychain, which then comes to
-     * {@link SaveOutcome.KeychainLocked}; nothing happens when none waits. Never blocks for long.
-     */
-    void stopUnlocking() {
-        storage.stopUnlocking();
     }
 
     void showStartAtLoginFailure(String detail) {

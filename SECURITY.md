@@ -8,7 +8,7 @@ You will get an answer within a week or so. This is a small project run by one p
 
 ## What matters here
 
-The app runs on your own computer and only talks to the forecast provider you chose. Things worth reporting: a way to read or overwrite files outside the app's own folders, a forecast provider's API key shown or stored where other users can read it (`secrets.json`, used where there is no system keychain, must be readable by you alone), or a crash that a forecast response can trigger.
+The app runs on your own computer and only talks to the forecast provider you chose. Things worth reporting: a way to read or overwrite files outside the app's own folders, a forecast provider's API key shown or stored where other users can read it (`secrets.json`, used only where there is no system keychain at all, must be readable by you alone), or a crash that a forecast response can trigger.
 
 On Android the same holds for the phone app: an API key that leaves the encrypted keychain or reaches Logcat, another app reaching a component the app does not export or the app's own files, or a crash that a forecast response can trigger.
 

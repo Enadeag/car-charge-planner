@@ -4,36 +4,22 @@ import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import java.util.List;
 
 /**
- * No provider gave a forecast and nothing usable is cached; the message says why, per provider,
- * {@link #keychainLocked()} whether the stored keys were not available because the system keychain is locked, and
+ * No provider gave a forecast and nothing usable is cached; the message says why, per provider, and
  * {@link #keyRefusedBy()} which providers refused their API key.
  */
 public class ForecastUnavailable extends Exception {
 
-    private final boolean keychainLocked;
     private final List<ProviderId> keyRefusedBy;
 
     /**
      * Makes the exception.
      *
      * @param message the reason of each provider asked, in words for the owner
-     * @param keychainLocked true when a provider was asked without the stored keys because the system keychain that
-     *     holds them is locked
      * @param keyRefusedBy the providers that refused their API key, in the order they were asked; empty when none did
      */
-    public ForecastUnavailable(String message, boolean keychainLocked, List<ProviderId> keyRefusedBy) {
+    public ForecastUnavailable(String message, List<ProviderId> keyRefusedBy) {
         super(message);
-        this.keychainLocked = keychainLocked;
         this.keyRefusedBy = List.copyOf(keyRefusedBy);
-    }
-
-    /**
-     * Whether the stored keys were not available because the system keychain is locked, so unlocking it may help.
-     *
-     * @return true when the keychain that holds the keys was locked
-     */
-    public boolean keychainLocked() {
-        return keychainLocked;
     }
 
     /**

@@ -148,7 +148,7 @@ class DashboardLanguagesTest {
             found.addAll(check(view));
             view.show(mapper.map(new Outlook.NotSetUp(Path.of("/home/owner/.config/car-charge-planner/engine.json"))));
             found.addAll(check(view));
-            view.show(mapper.map(new Outlook.NoForecast("Forecast.Solar refused the request (status 401)", false,
+            view.show(mapper.map(new Outlook.NoForecast("Forecast.Solar refused the request (status 401)",
                     List.of(new ProviderId("forecast-solar")))));
             found.addAll(check(view));
             return found;

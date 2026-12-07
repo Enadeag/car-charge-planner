@@ -13,10 +13,10 @@ import nl.enadeag.carchargeplanner.engine.secrets.KeyStorage;
 import nl.enadeag.carchargeplanner.engine.secrets.Keychain;
 import nl.enadeag.carchargeplanner.engine.secrets.KeychainContractTest;
 import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsProblem;
-import nl.enadeag.carchargeplanner.engine.secrets.UnlockOutcome;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -73,14 +73,10 @@ class SecretServiceKeychainTest extends KeychainContractTest {
     /** The keychain the contract's tests use, once one asked for it. */
     private SecretServiceKeychain forTheContract;
 
-    /** Only for the test: locking the throwaway keyring, and asking to unlock it on a connection of the test's own. */
+    /** Only for the test: locking the throwaway keyring on a connection of the test's own. */
     @DBusInterfaceName("org.freedesktop.Secret.Service")
     interface Locker extends DBusInterface {
         SecretService.Pair<List<DBusPath>, DBusPath> Lock(List<DBusPath> objects);
-
-        SecretService.Pair<List<DBusPath>, DBusPath> Unlock(List<DBusPath> objects);
-
-        DBusPath ReadAlias(String name);
     }
 
     @BeforeEach
@@ -267,16 +263,6 @@ class SecretServiceKeychainTest extends KeychainContractTest {
         }
 
         @Override
-        public SecretService.Pair<List<DBusPath>, DBusPath> Unlock(List<DBusPath> objects) {
-            return new SecretService.Pair<>(objects, new DBusPath(SecretService.NO_OBJECT));
-        }
-
-        @Override
-        public DBusPath ReadAlias(String name) {
-            return new DBusPath(SecretService.DEFAULT_COLLECTION);
-        }
-
-        @Override
         public String getObjectPath() {
             return SecretService.SERVICE_PATH;
         }
@@ -300,7 +286,7 @@ class SecretServiceKeychainTest extends KeychainContractTest {
                 Clock.systemUTC());
         var secrets = new Secrets(Map.of(new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1")));
 
-        keys.save(secrets);
+        keys.applyChanges(KeyChanges.entering(secrets));
 
         assertThat(keys.load()).isEqualTo(secrets);
         assertThat(keys.storage()).isEqualTo(KeyStorage.KEYCHAIN);
@@ -316,7 +302,7 @@ class SecretServiceKeychainTest extends KeychainContractTest {
     }
 
     @Test
-    void aLockedKeyringIsReportedAsLockedAndTheKeysAreNotAvailableYet() throws Exception {
+    void aLockedKeyringIsReportedAsLockedAndNothingGoesToTheFile() throws Exception {
         startAThrowawayKeyring();
         var keychain = keychain("car-charge-planner");
         keychain.write("index", "[]");
@@ -330,35 +316,10 @@ class SecretServiceKeychainTest extends KeychainContractTest {
                 e -> assertThat(e.kind()).isEqualTo(KeychainException.Kind.LOCKED));
         var keys = new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, CLOCK),
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
-        assertThatThrownBy(keys::load).isInstanceOfSatisfying(SecretsProblem.class,
-                problem -> assertThat(problem.kind()).isEqualTo(SecretsProblem.Kind.LOCKED));
-        assertThat(keys.storage()).isEqualTo(KeyStorage.LOCKED_KEYCHAIN);
+        assertThatThrownBy(keys::load).isInstanceOf(SecretsProblem.class);
+        assertThatThrownBy(() -> keys.applyChanges(KeyChanges.entering(new Secrets(Map.of(
+                new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1")))))).isInstanceOf(SecretsProblem.class);
         assertThat(folder.resolve("secrets.json")).doesNotExist();
-    }
-
-    @Test
-    void unlockingALockedKeyringAsksForThePromptOfGnomeKeyring() throws Exception {
-        startAThrowawayKeyring();
-        var keychain = keychain("car-charge-planner");
-        keychain.write("index", "[]");
-        lockTheKeyring();
-        try (var connection = connect()) {
-            var service = connection.getRemoteObject(SecretService.BUS_NAME, SecretService.SERVICE_PATH, Locker.class);
-            var collection = service.ReadAlias(SecretService.DEFAULT_ALIAS);
-            var asked = service.Unlock(List.of(collection));
-            assertThat(asked.first).as("nothing is unlocked without the owner").isEmpty();
-            assertThat(asked.second.getPath()).as("a prompt to show").startsWith("/org/freedesktop/secrets/prompt/");
-        }
-
-        // the private bus has no GNOME prompter (gcr), so GNOME Keyring cannot show a real one and ends it dismissed
-        assertThat(keychain.unlock(TIMEOUT, () -> { })).isEqualTo(UnlockOutcome.DISMISSED);
-        assertThatThrownBy(() -> keychain.read("index")).isInstanceOfSatisfying(KeychainException.class,
-                e -> assertThat(e.kind()).isEqualTo(KeychainException.Kind.LOCKED));
-        var keys = new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, CLOCK),
-                KeyFallback.PRIVATE_FILE, Clock.systemUTC());
-        keys.save(new Secrets(Map.of(new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1"))));
-        assertThat(keys.storage()).as("dismissed: the owner chose the file").isEqualTo(KeyStorage.FILE);
-        keychain.close();
     }
 
     @Test
@@ -369,7 +330,7 @@ class SecretServiceKeychainTest extends KeychainContractTest {
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
         var secrets = new Secrets(Map.of(new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1")));
 
-        keys.save(secrets);
+        keys.applyChanges(KeyChanges.entering(secrets));
         assertThat(new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, CLOCK),
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC()).load())
                 .isEqualTo(secrets);
@@ -460,15 +421,22 @@ class SecretServiceKeychainTest extends KeychainContractTest {
     }
 
     @Test
-    void aSecretServiceThatDoesNotAnswerInTimeCountsAsNoKeychain() throws Exception {
+    void aSecretServiceThatDoesNotAnswerInTimeIsNoAnswerAndNoKeysGoToTheFile() throws Exception {
         var silent = new Silent();
         try (var service = connect()) {
             service.exportObject(silent);
             service.requestBusName(SecretService.BUS_NAME);
             var keychain = new SecretServiceKeychain(this::connect, "car-charge-planner", Duration.ofMillis(300));
 
-            assertThatThrownBy(() -> keychain.read("index")).isInstanceOf(KeychainException.class)
+            assertThatThrownBy(() -> keychain.read("index")).isInstanceOfSatisfying(KeychainException.class,
+                    e -> assertThat(e.kind()).isEqualTo(KeychainException.Kind.NO_ANSWER))
                     .hasMessageContaining("did not answer");
+            var keys = new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, CLOCK),
+                    KeyFallback.PRIVATE_FILE, Clock.systemUTC());
+            assertThatThrownBy(() -> keys.applyChanges(KeyChanges.entering(new Secrets(Map.of(
+                    new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1"))))))
+                    .isInstanceOf(SecretsProblem.class);
+            assertThat(folder.resolve("secrets.json")).doesNotExist();
             silent.letGo.countDown();
             keychain.close();
         }

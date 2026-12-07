@@ -43,7 +43,7 @@ class AndroidPlatformTest {
 
     @Test
     fun theApiKeysGoEncryptedIntoTheKeychainFileInTheFolderThatIsNeverBackedUp() {
-        platform.apiKeys().save(keys(OPEN_METEO, "MADE-UP-OM-KEY"))
+        platform.apiKeys().applyChanges(KeyChanges.entering(keys(OPEN_METEO, "MADE-UP-OM-KEY")))
 
         assertThat(everyFile()).containsExactly(noBackupFolder.resolve("keychain.json"))
         assertThat(platform.keychainFile()).isEqualTo(noBackupFolder.resolve("keychain.json"))
@@ -53,7 +53,7 @@ class AndroidPlatformTest {
 
     @Test
     fun theKeychainsFirstKeyIsTheAppsOwnAlias() {
-        platform.apiKeys().save(keys(OPEN_METEO, "MADE-UP-OM-KEY"))
+        platform.apiKeys().applyChanges(KeyChanges.entering(keys(OPEN_METEO, "MADE-UP-OM-KEY")))
 
         val file = StoredJson.parse(noBackupFolder.resolve("keychain.json").readText())
         assertThat(file.get("key").stringValue()).isEqualTo(AndroidKeystoreKeys.ALIAS)
@@ -65,25 +65,25 @@ class AndroidPlatformTest {
         key.failNext(KeyStoreException("the Keystore is busy"))
 
         val problem = catchThrowableOfType(SecretsProblem::class.java) {
-            platform.apiKeys().save(keys(OPEN_METEO, "MADE-UP-OM-KEY"))
+            platform.apiKeys().applyChanges(KeyChanges.entering(keys(OPEN_METEO, "MADE-UP-OM-KEY")))
         }
 
-        assertThat(problem.kind()).isEqualTo(SecretsProblem.Kind.FAILED)
+        assertThat(problem).isNotNull()
         assertThat(everyFile()).isEmpty()
     }
 
     /** Were a passing failure REFUSED, the save would start a new index and lose the stored key (decision of #273). */
     @Test
     fun aKeystoreFailureThatPassesLosesNoStoredKey() {
-        platform.apiKeys().save(keys(OPEN_METEO, "MADE-UP-OM-KEY"))
+        platform.apiKeys().applyChanges(KeyChanges.entering(keys(OPEN_METEO, "MADE-UP-OM-KEY")))
         key.failNext(KeyStoreException("the Keystore is busy"), times = 1)
 
         val problem = catchThrowableOfType(SecretsProblem::class.java) {
-            platform.apiKeys().applyChanges(KeyChanges.entering(keys(FORECAST_SOLAR, "MADE-UP-FS-KEY"))) { }
+            platform.apiKeys().applyChanges(KeyChanges.entering(keys(FORECAST_SOLAR, "MADE-UP-FS-KEY")))
         }
-        platform.apiKeys().applyChanges(KeyChanges.entering(keys(FORECAST_SOLAR, "MADE-UP-FS-KEY"))) { }
+        platform.apiKeys().applyChanges(KeyChanges.entering(keys(FORECAST_SOLAR, "MADE-UP-FS-KEY")))
 
-        assertThat(problem.kind()).isEqualTo(SecretsProblem.Kind.FAILED)
+        assertThat(problem).isNotNull()
         assertThat(platform.apiKeys().load().byProvider()).isEqualTo(mapOf(
             OPEN_METEO to mapOf("api_key" to "MADE-UP-OM-KEY"), FORECAST_SOLAR to mapOf("api_key" to "MADE-UP-FS-KEY")))
     }

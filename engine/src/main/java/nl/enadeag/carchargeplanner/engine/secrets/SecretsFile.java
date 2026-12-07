@@ -105,15 +105,16 @@ public final class SecretsFile {
     }
 
     /**
-     * Removes the file, once its keys are safe in the keychain. A file that could not be read is kept aside instead,
-     * as its keys are not in the keychain, and one of a newer version stays as it is; a file that cannot be removed
-     * stays, and is tried again next time.
+     * Removes the file, once its keys are safe in the keychain.
+     *
+     * @throws SecretsProblem when it could not be removed; it then stays as it was
      */
-    void delete() {
+    void delete() throws SecretsProblem {
         try {
             file.delete();
-        } catch (IOException ignored) {
-            // the file is moved into the keychain again next time
+        } catch (IOException e) {
+            throw new SecretsProblem("The API keys are in the system keychain now, but " + path()
+                    + " could not be removed (" + e.getClass().getSimpleName() + ")");
         }
     }
 

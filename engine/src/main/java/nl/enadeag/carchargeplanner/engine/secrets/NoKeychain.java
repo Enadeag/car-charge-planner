@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.engine.secrets;
 
-import java.time.Duration;
 import java.util.Optional;
 
 /** For a system without a keychain the app can use: the keys then go to the private file. */
@@ -23,11 +22,6 @@ public final class NoKeychain implements Keychain {
 
     @Override
     public void delete(String name) throws KeychainException {
-        throw unavailable();
-    }
-
-    @Override
-    public UnlockOutcome unlock(Duration wait, Runnable prompting) throws KeychainException {
         throw unavailable();
     }
 

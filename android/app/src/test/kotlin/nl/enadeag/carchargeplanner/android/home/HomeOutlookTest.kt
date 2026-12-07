@@ -455,7 +455,7 @@ class HomeOutlookTest {
     fun noForecastNamesTheProvidersThatRefusedTheirKey() = runTest {
         val home = home()
 
-        answer(0, Outlook.NoForecast("Open-Meteo: 401", false, listOf(ProviderId("open-meteo"))))
+        answer(0, Outlook.NoForecast("Open-Meteo: 401", listOf(ProviderId("open-meteo"))))
 
         assertThat(home.state.value)
             .isEqualTo(HomeOutlook.State.NoForecast("Open-Meteo: 401", listOf("Open-Meteo")))

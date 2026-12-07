@@ -103,7 +103,7 @@ class RoundWorkerTest {
     @Test
     fun theWorkerStartsAProblemsEpisode() {
         val access = FakeEngineAccess()
-        access.roundOutlook = Outlook.NoForecast("Open-Meteo refused the request (status 401)", false,
+        access.roundOutlook = Outlook.NoForecast("Open-Meteo refused the request (status 401)",
             listOf(nl.enadeag.carchargeplanner.engine.config.ProviderId("open-meteo")))
         val flag = object : EpisodeFlag {
             var started = false

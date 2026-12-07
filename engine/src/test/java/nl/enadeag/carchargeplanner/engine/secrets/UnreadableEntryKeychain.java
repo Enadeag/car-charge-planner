@@ -11,8 +11,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class UnreadableEntryKeychain extends MemoryKeychain {
 
-    /** While true, deleting an entry that cannot be read fails as refused too. */
-    public volatile boolean refusesDelete;
     private final Set<String> unreadable = ConcurrentHashMap.newKeySet();
 
     /**
@@ -41,9 +39,6 @@ public class UnreadableEntryKeychain extends MemoryKeychain {
 
     @Override
     public void delete(String name) throws KeychainException {
-        if (refusesDelete && unreadable.contains(name)) {
-            throw new KeychainException(KeychainException.Kind.REFUSED, "the entry cannot be deleted");
-        }
         super.delete(name);
         unreadable.remove(name);
     }

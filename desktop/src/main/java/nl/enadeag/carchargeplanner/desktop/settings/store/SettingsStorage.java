@@ -28,9 +28,9 @@ public final class SettingsStorage {
      * The stored API keys.
      *
      * @param keys every provider's secret settings; none when they could not be read
-     * @param problem the kind of problem that kept them from being read; empty when they could be read
+     * @param unreadable true when they could not be read
      */
-    public record StoredKeys(Secrets keys, Optional<SecretsProblem.Kind> problem) {
+    public record StoredKeys(Secrets keys, boolean unreadable) {
     }
 
     /**
@@ -102,15 +102,14 @@ public final class SettingsStorage {
     /**
      * The stored API keys. Blocks while the keychain answers.
      *
-     * @return the keys, or none and the kind of problem when they could not be read; the problem's own English words
-     *     go to the log
+     * @return the keys, or none when they could not be read; the problem's own English words go to the log
      */
     StoredKeys readKeys() {
         try {
-            return new StoredKeys(stores.engine().storedApiKeys(), Optional.empty());
+            return new StoredKeys(stores.engine().storedApiKeys(), false);
         } catch (SecretsProblem e) {
             LOG.log(System.Logger.Level.WARNING, "The API keys could not be read for Settings: " + e.getMessage());
-            return new StoredKeys(Secrets.NONE, Optional.of(e.kind()));
+            return new StoredKeys(Secrets.NONE, true);
         }
     }
 
@@ -146,24 +145,16 @@ public final class SettingsStorage {
     }
 
     /**
-     * Stops a save that waits for the owner to unlock the system keychain, such as when its window closes; that save
-     * then comes to {@link SaveOutcome.KeychainLocked}. Nothing happens when no save waits.
-     */
-    public void stopUnlocking() {
-        stores.engine().stopUnlocking();
-    }
-
-    /**
      * Writes the changes, in order; when one part fails, the parts after it are not written. Blocks while the
      * system, the keychain and the files answer.
      *
      * @param changes what to write
-     * @param prompting runs, on the saving thread, once the system asks the owner to unlock the keychain
-     * @return saved; refused by the system's start at login, with its reason; not saved as the keychain stayed
-     *     locked; not saved as the API keys could not be stored, whose English reason goes to the log; or failed with
-     *     the system's error when a file could not be written
+     * @return saved, saying whether the API keys went to the private file, or into the keychain with the file left
+     *     behind; refused by the system's start at login, with its reason; not saved as the API keys could not be
+     *     stored, whose English reason goes to the log; or failed with the system's error when a file could not be
+     *     written
      */
-    public SaveOutcome save(SettingsChanges changes, Runnable prompting) {
+    public SaveOutcome save(SettingsChanges changes) {
         var system = stores.startAtLogin();
         if (changes.startAtLogin().isPresent() && system.isPresent()) {
             try {
@@ -176,9 +167,13 @@ public final class SettingsStorage {
                 return new SaveOutcome.StartAtLoginRefused(String.valueOf(e.getMessage()));
             }
         }
+        var keysInFile = false;
+        var fileNotRemoved = false;
         try {
             if (changes.keys().isPresent()) {
-                stores.engine().applyKeyChanges(changes.keys().get(), prompting);
+                stores.engine().applyKeyChanges(changes.keys().get());
+                keysInFile = keyStorage() == KeyStorage.FILE;
+                fileNotRemoved = stores.engine().keysFileLeftBehind().isPresent();
             }
             if (changes.config().isPresent()) {
                 stores.engine().saveConfig(changes.config().get());
@@ -187,14 +182,11 @@ public final class SettingsStorage {
                 stores.appSettings().write(changes.app().get());
             }
         } catch (SecretsProblem e) {
-            if (e.kind() == SecretsProblem.Kind.LOCKED) {
-                return new SaveOutcome.KeychainLocked();
-            }
             LOG.log(System.Logger.Level.WARNING, "The API keys could not be saved from Settings: " + e.getMessage());
             return new SaveOutcome.KeysNotSaved();
         } catch (IOException e) {
             return new SaveOutcome.Failed(String.valueOf(e.getMessage()));
         }
-        return new SaveOutcome.Saved();
+        return new SaveOutcome.Saved(keysInFile, fileNotRemoved);
     }
 }

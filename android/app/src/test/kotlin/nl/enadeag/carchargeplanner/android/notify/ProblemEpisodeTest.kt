@@ -49,8 +49,7 @@ class ProblemEpisodeTest {
             source = Plans.source(madeAt.toInstant(), keyRefusedBy = refusedBy.toList()))
     }
 
-    private val keyRefused = Outlook.NoForecast("Open-Meteo refused the request (status 401)", false,
-        listOf(openMeteo))
+    private val keyRefused = Outlook.NoForecast("Open-Meteo refused the request (status 401)", listOf(openMeteo))
     private val offline = Outlook.NoForecast("Open-Meteo could not be reached")
 
     @ParameterizedTest

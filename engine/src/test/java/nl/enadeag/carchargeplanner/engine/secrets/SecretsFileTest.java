@@ -50,6 +50,10 @@ class SecretsFileTest {
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
     }
 
+    private static void save(ApiKeys keys, Secrets secrets) throws SecretsProblem {
+        keys.applyChanges(KeyChanges.entering(secrets));
+    }
+
     private static Secrets secrets(String providerId, String value) {
         return new Secrets(Map.of(new ProviderId(providerId), Map.of("api_key", value)));
     }
@@ -65,7 +69,7 @@ class SecretsFileTest {
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
         var both = new Secrets(Map.of(OPEN_METEO, Map.of("api_key", SECRET), new ProviderId("forecast-solar"),
                 Map.of("api_key", "other")));
-        keys.save(both);
+        save(keys, both);
 
         assertThat(privacy.filesMade()).singleElement().satisfies(made -> assertThat(made.getParent())
                 .isEqualTo(folder.toAbsolutePath()));
@@ -75,7 +79,7 @@ class SecretsFileTest {
 
     @Test
     void emptyValuesAreNotStored() throws Exception {
-        withoutKeychain().save(new Secrets(Map.of(OPEN_METEO, Map.of("api_key", ""), new ProviderId("forecast-solar"), Map.of())));
+        save(withoutKeychain(), new Secrets(Map.of(OPEN_METEO, Map.of("api_key", ""), new ProviderId("forecast-solar"), Map.of())));
 
         assertThat(withoutKeychain().load()).isEqualTo(Secrets.NONE);
         assertThat(Files.readString(path())).doesNotContain("api_key");
@@ -94,7 +98,7 @@ class SecretsFileTest {
 
     @Test
     void aFileOpenToOthersIsMadePrivateWhenRead() throws Exception {
-        withoutKeychain().save(secrets("open-meteo", SECRET));
+        save(withoutKeychain(), secrets("open-meteo", SECRET));
         var privacy = new RecordingFilePrivacy();
         privacy.openToOthers(path());
 
@@ -107,7 +111,7 @@ class SecretsFileTest {
 
     @Test
     void aFileThePlatformCannotMakePrivateIsRefusedWithoutQuotingIt() throws Exception {
-        withoutKeychain().save(secrets("open-meteo", SECRET));
+        save(withoutKeychain(), secrets("open-meteo", SECRET));
         var privacy = new RecordingFilePrivacy();
         privacy.refuse(new AccessDeniedException(path().toString()));
 
@@ -125,7 +129,7 @@ class SecretsFileTest {
         var secrets = withoutKeychain().load();
         assertThat(secrets.of(OPEN_METEO)).containsEntry("api_key", SECRET);
 
-        withoutKeychain().save(secrets);
+        save(withoutKeychain(), secrets);
 
         var withVersion = "{\"version\":1," + written.substring(1);
         assertThat(StoredJson.parse(Files.readString(path()))).isEqualTo(StoredJson.parse(withVersion));
@@ -157,24 +161,24 @@ class SecretsFileTest {
     @Test
     void namesWithOddCharactersAreNotWritten() {
         var evil = new Secrets(Map.of(OPEN_METEO, Map.of("api key\n[evil]", "x")));
-        assertThatThrownBy(() -> withoutKeychain().save(evil)).isInstanceOf(SecretsProblem.class);
+        assertThatThrownBy(() -> save(withoutKeychain(), evil)).isInstanceOf(SecretsProblem.class);
         assertThat(path()).doesNotExist();
     }
 
     @Test
     void aValueWithQuotesAndNewlinesSurvives() throws SecretsProblem {
         var awkward = "a\"b\\c\nd";
-        withoutKeychain().save(secrets("open-meteo", awkward));
+        save(withoutKeychain(), secrets("open-meteo", awkward));
         assertThat(withoutKeychain().load().of(OPEN_METEO)).containsEntry("api_key", awkward);
     }
 
     @Test
     @DisabledOnOs(OS.WINDOWS) // a read-only folder does not stop writing there on Windows
     void aFailedWriteLeavesTheOldFileAndNoTemporaryOne() throws Exception {
-        withoutKeychain().save(secrets("open-meteo", "old"));
+        save(withoutKeychain(), secrets("open-meteo", "old"));
         Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("r-x------"));
         try {
-            assertThatThrownBy(() -> withoutKeychain().save(secrets("open-meteo", SECRET)))
+            assertThatThrownBy(() -> save(withoutKeychain(), secrets("open-meteo", SECRET)))
                     .isInstanceOf(SecretsProblem.class).hasMessageNotContaining(SECRET);
         } finally {
             Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("rwx------"));
@@ -205,13 +209,10 @@ class SecretsFileTest {
         root.addHandler(capture);
         root.setLevel(Level.ALL);
         try {
-            withoutKeychain().save(secrets("open-meteo", SECRET));
+            save(withoutKeychain(), secrets("open-meteo", SECRET));
             withoutKeychain().load();
-            new ApiKeys(new MemoryKeychain(), new SecretsFile(path(), FILES, CLOCK),
-                    KeyFallback.PRIVATE_FILE, Clock.systemUTC()).load(); // the move into a keychain
             Files.writeString(path(), "{\"open-meteo\": {\"api_key\": \"" + SECRET + "\" oops}}");
             assertThatThrownBy(() -> withoutKeychain().load()).isInstanceOf(SecretsProblem.class);
-            withoutKeychain().save(secrets("open-meteo", "new")); // keeps the damaged file aside
         } finally {
             root.removeHandler(capture);
             root.setLevel(previous);
@@ -236,12 +237,12 @@ class SecretsFileTest {
 
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void aBrokenFileIsKeptAsideAsPrivateAsItWasWhenNewKeysAreSaved() throws Exception {
+    void aBrokenFileIsKeptAsideAsPrivateAsItWasWhenWrittenOver() throws Exception {
         var broken = "{\"open-meteo\": {\"api_key\": \"" + SECRET + "\" oops}}";
         Files.writeString(path(), broken);
         Files.setPosixFilePermissions(path(), PosixFilePermissions.fromString("rw-------"));
 
-        withoutKeychain().save(secrets("open-meteo", "new"));
+        new SecretsFile(path(), FILES, CLOCK).write(secrets("open-meteo", "new"));
 
         assertThat(withoutKeychain().load().of(OPEN_METEO)).containsEntry("api_key", "new");
         try (var kept = Files.list(folder)) {
@@ -250,23 +251,6 @@ class SecretsFileTest {
                         assertThat(file).hasContent(broken);
                         assertThat(mode(file)).isEqualTo("rw-------");
                     });
-        }
-    }
-
-    @Test
-    void aBrokenFileIsKeptAsideWhenTheKeysGoToTheKeychain() throws Exception {
-        var broken = "{\"open-meteo\": oops}";
-        Files.writeString(path(), broken);
-        var keys = new ApiKeys(new MemoryKeychain(), new SecretsFile(path(), FILES, CLOCK),
-                KeyFallback.PRIVATE_FILE, Clock.systemUTC());
-
-        keys.save(secrets("open-meteo", SECRET));
-
-        assertThat(path()).doesNotExist();
-        assertThat(keys.load().of(OPEN_METEO)).containsEntry("api_key", SECRET);
-        try (var kept = Files.list(folder)) {
-            assertThat(kept).singleElement().satisfies(file -> assertThat(file)
-                    .hasFileName("secrets.json.damaged-20261006-070000").hasContent(broken));
         }
     }
 
