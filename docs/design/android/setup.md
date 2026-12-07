@@ -24,7 +24,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 ### Car
 
-- The step asks the battery, the consumption and the daily distance, with "km" after it, then "I don't know", which fills in those three; it has no fold since the trip surcharge went (ADR 0012). The Car and house page in Settings shows the same step with the household use under the fold row "More settings" (#452).
+- The step asks the battery, the consumption and the daily distance, with "km" after it, then "I don't know", which fills in those three; it has no fold since the surcharge setting went (ADR 0012). The Car and house page in Settings shows the same step with the household use under the fold row "More settings" (#452).
 
 ### Away periods
 

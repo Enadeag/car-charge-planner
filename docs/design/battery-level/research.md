@@ -7,7 +7,7 @@ Home Assistant is out of scope: ADR 0006 keeps it an optional integration, never
 ## How the level works today
 
 - The owner types a whole percentage. The engine stores it with the moment it was entered, in `battery.json` (`BatteryFile`, `BatteryReading`: `levelPct` and `enteredAt`).
-- Every plan starts from the stored level **as the level now**, however old it is (`Engine.planned`: the reading's level goes to `Planner.planWithTrips` as "the battery level now"). The `enteredAt` moment is only used by the battery check, which skips a trip when a level was entered in the last 12 hours ([engine/rounds-and-notices.md](../engine/rounds-and-notices.md#notices)).
+- Every plan starts from the stored level **as the level now**, however old it is (`Engine.planned`: the reading's level goes to `Planner.planWithDepartures` as "the battery level now"). The `enteredAt` moment is only used by the battery check, which skips a departure when a level was entered on the day it asks ([engine/rounds-and-notices.md](../engine/rounds-and-notices.md#notices)).
 - Without any entry the plan starts from an assumed 50 % and says so (`Engine.ASSUMED_BATTERY_PCT`).
 - So a level typed on Monday is still Monday's level on Thursday. The plan in between has charged and driven the car several times in its own projection, but the next round forgets that and starts from Monday's number again.
 
@@ -15,7 +15,7 @@ Home Assistant is out of scope: ADR 0006 keeps it an optional integration, never
 
 **What it gives.** Between two entries the app would start each plan from the level the previous plan expected for this moment, instead of from the last entry unchanged. No device, account or network is involved, and it works the same on the desktop and on Android.
 
-**How the engine would do it.** The planner already projects the level day by day "assuming the owner follows the plan" ([plan.md](../engine/plan.md#a-days-levels); `Planner.planWithTrips`). It takes the daily distance off at the end of each day (today only the share of the day still ahead), takes a trip's energy off at its departure, and adds each solar window's and grid charge's energy through the charger's efficiency and the usable battery size. Two ways to carry the level:
+**How the engine would do it.** The planner already projects the level day by day "assuming the owner follows the plan" ([plan.md](../engine/plan.md#a-days-levels); `Planner.planWithDepartures`). It takes the daily distance off at the end of each day (today only the share of the day still ahead), takes a drive's energy off at its departure, and adds each solar window's and grid charge's energy through the charger's efficiency and the usable battery size. Two ways to carry the level:
 
 - *Replay:* plan again from the entry moment to now, with the forecast that was used then. The forecast cache keeps only the last forecast per provider (`ForecastCache`), so the past hours may no longer be there; whether providers keep the hours before now in their answer was not checked.
 - *Keep the projection:* each round stores the level its plan expects at a few moments ahead (for example each hour of today and tomorrow), and the next round reads the level for "now" from it. This needs one small new file or a field beside `battery.json`, and no change to the planner.
@@ -28,7 +28,7 @@ Home Assistant is out of scope: ADR 0006 keeps it an optional integration, never
 
 Random day-to-day differences partly cancel, but a missed window or a habit of driving more than the daily distance only adds up. A fair reading: one day carries well, two days is about the limit, and after that the number is a guess. These figures are worked out from the engine's model, not measured on a real car.
 
-**How to show it is an estimate.** `CONTEXT.md` already tells us to avoid "estimated level" for the assumed level, so this needs its own term, such as *projected battery level*. The dashboard would show it with "about" and since when ("about 62 %, projected since Monday 18:00"), with the same **Update** button. It would stop projecting after a set time (for example 48 hours) and fall back to asking. The battery check would treat a projected level as not entered, so a tight trip still asks.
+**How to show it is an estimate.** `CONTEXT.md` already tells us to avoid "estimated level" for the assumed level, so this needs its own term, such as *projected battery level*. The dashboard would show it with "about" and since when ("about 62 %, projected since Monday 18:00"), with the same **Update** button. It would stop projecting after a set time (for example 48 hours) and fall back to asking. The battery check would treat a projected level as not entered, so a tight departure still asks.
 
 **Cost.** None.
 **Risk.** Technical: low, the model exists. Legal and privacy: none, nothing leaves the device. Maintenance: low. Product risk: a confident wrong number. It must never read as a measured level, and a missed charge makes it too high.
@@ -119,7 +119,7 @@ It does not remove the hand entry, it makes the entry needed less often. Options
 - **Goal:** between two entries, plan from the level the previous plan expected for now, not from the old entry.
 - **New term** in `CONTEXT.md`: *projected battery level*, distinct from the assumed and the entered level.
 - **Engine:** keep the expected level at moments ahead after each round (a small file or a field beside `battery.json`, with a version); read the level for now from it; fall back to the entered level when there is none, and to asking after the limit. Decide the limit (48 hours is a start) and whether the projection may raise the level above the last entry (a missed window makes that the risky direction; a cautious choice is to count driving but only charging the owner was told about, or none).
-- **Battery check:** a projected level counts as not entered, so a tight trip still asks.
+- **Battery check:** a projected level counts as not entered, so a tight departure still asks.
 - **Both dashboards:** "about 62 %, projected since Monday 18:00" with the **Update** button; the guide and the Android guide say what it means.
 - **Tests:** the level after one day of driving and a taken window; the fall-back after the limit; a new entry replacing the projection; the battery check with a projected level.
 - **Not in scope:** chargers, car routes and Android Auto.

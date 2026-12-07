@@ -62,9 +62,9 @@ Decisions about how the planner makes a plan: its horizon, a day's battery level
 
 ### A departure with a distance
 
-- A one-off away period with a distance is a departure: `Departure.requiredPct` is the minimum charge level, plus the drive with a fixed surcharge of 15% (`Planner.TRIP_SURCHARGE_PCT`), plus the daily distance of the days from the departure to the return. Above 100 when even a full battery is not enough. The old setting `car.tripSurchargePct` is ignored (ADR 0012).
+- A one-off away period with a distance is a departure: `Departure.requiredPct` is the minimum charge level, plus the drive with a fixed surcharge of 15% (`Planner.DRIVE_SURCHARGE_PCT`), plus the daily distance of the days from the departure to the return. Above 100 when even a full battery is not enough. The old setting `car.tripSurchargePct` is ignored (ADR 0012).
 - Its deadline is an hour before the departure (`Departure.DONE_BEFORE`). The advice charges what it needs, at most 100, in the window that starts within the charging hours and is done by the deadline, the one that takes the least from the grid, on a tie the latest (ADR 0012).
-- When no window is done by the deadline, as it is too late for that, the advice charges at the highest current from now, or from the next start of the charging hours, until the car leaves (#604).
+- When no window is done by the deadline, as it is too late for that, the advice charges at the highest current from now, or from the next start of the charging hours, until the car leaves; when the car is away until it leaves, there is no window and nothing is charged, so the whole shortfall shows as km short (#604).
 - Its charge limit is what it needs plus the daily distance of the days strictly between the window's day and the departure's, rounded up to a whole percentage and at most 100, as the window charges after its own day's driving (#511).
 - When the level with the charge stays more than 1 point under `requiredPct`, the advice names the km short, the minimum charge level included (`GridAdvice.kmShort`) (ADR 0012).
 - The days a departure covers get no advice of their own; its advice is about the departure (`GridAdvice.departure`) (ADR 0012).

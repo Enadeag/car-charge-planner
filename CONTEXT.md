@@ -54,9 +54,9 @@ _Avoid_: Away day, absence, trip (no longer a concept of its own)
 The start of a one-off away period with a distance; the energy for the drive must be in the battery an hour before it, the **deadline** of the grid advice.
 _Avoid_: Trip, start
 
-**Trip surcharge**:
+**Drive surcharge**:
 The fixed 15% added to the average consumption for the energy of a distance, as long drives use more. Not a setting.
-_Avoid_: Margin, buffer
+_Avoid_: Trip surcharge, margin, buffer
 
 **Daily distance**:
 How far the car is driven on a normal day, such as for shopping, school or sport; the distance of an away period comes on top of it.

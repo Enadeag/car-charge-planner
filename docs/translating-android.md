@@ -105,7 +105,6 @@ The set-up screens, the screen of a settings file the app cannot use, the dashbo
 | Not saved: the away time could not be written. | Niet opgeslagen: de afwezige tijd kon niet worden geschreven. | in a snackbar after the entry's Save could not be stored, with Edit, and after Undo failed; also under the end time, or the choice for all day, in the entry Edit opened again; with the English details; a one-off period is "afwezig", never "afwezigheid" |
 | Not removed: the away time could not be written. | Niet verwijderd: de afwezige tijd kon niet worden geschreven. | in a snackbar after Remove failed, with the English details |
 | The away time you entered is not saved yet. | De afwezige tijd die je invulde is nog niet opgeslagen. | under "Discard changes?", asked by Back in the entry with the choice or a time changed |
-| Keyboard, Calendar | Toetsenbord, Kalender | the date picker's button under the calendar or the typed date, named for what it switches to, as the time picker's "Keyboard, Clock" |
 | updated 10:51, not refreshed since 10:51 | bijgewerkt om 10:51, niet vernieuwd sinds 10:51 | the footer, after the provider's credit, which stays as it is |
 | provider busy until 11:30 | dienst weer beschikbaar om 11:30 | the footer, during a cool-down |
 | The forecast was not refreshed since 10:51. The plan uses that forecast. | De voorspelling is niet vernieuwd sinds 10:51. De planning gebruikt die voorspelling. | the warning above a plan on a stale forecast |

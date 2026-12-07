@@ -22,7 +22,7 @@ Each term in `CONTEXT.md` has one word per language, used everywhere the app sho
 | Weekly away period | wekelijkse afwezigheid |  | Recurring away time, absence, trip |
 | One-off away period | afwezig | with an optional distance there and back (afstand heen en terug) | Away day, absence, trip |
 | Departure | vertrek | the start of an away period with a distance | Trip, start |
-| Daily distance | dagelijkse afstand | the car's field, without a unit in its name; its hint "How far you drive on a normal day, for example for shopping, school or sport. Trips you enter separately do not count." ("Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport. Ritten die je apart invoert, tellen niet mee.") | Other driving, distance per day, average distance |
+| Daily distance | dagelijkse afstand | the car's field, without a unit in its name; its hint "How far you drive on a normal day, for example for shopping, school or sport." ("Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport.") | Other driving, distance per day, average distance |
 | Charging hours | laaduren |  | Awake hours, charge times |
 | Notification lead time | melding vooraf | the Planning page's drop-down: At the start, 5 minutes ahead, 10, 15, 30 or 60 minutes ahead (Bij het begin, 5 minuten ervoor, …); a stored lead that is none of them is a choice of its own as long as it is chosen, such as "20 minutes ahead" ("20 minuten ervoor"); its hint "How long before a charge window starts you are told." ("Hoe lang voordat een laadvenster begint je een melding krijgt.") |  |
 | Charge limit | laadlimiet |  | Target, maximum (the target charge level is the app's setting) |

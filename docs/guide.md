@@ -37,21 +37,18 @@ When the app is started hidden at login, set-up does not open by itself; one not
 - When a forecast provider refuses its API key, a warning above the day says so ("Open-Meteo refused the API key. Check it under Forecast in Settings."), also while another provider's or an older forecast gives the plan, and above **No forecast** when there is none. A new key under **Forecast** in Settings ends it.
 - When a battery level or away time could not be stored, a card above the day says so and why, until you close it with **Close**.
 - **Update** on the battery card is where you enter the level the car shows. Until you do, the plan assumes 50% and says so.
-- **Add** on the Car away card marks the car away on the day you are looking at, all day or from a time to a time, with a distance for a long drive ([Away with a distance](#away-with-a-distance)); the card lists the coming ones, each with **Remove**. The plan changes at once. Weekly away periods are in Settings, which the footer's **Away** button opens.
+- **Add** on the Car away card marks the car away on the day you are looking at, all day or from a time to a time; the card lists the coming ones, each with **Remove**. The plan changes at once. Weekly away periods are in Settings, which the footer's **Away** button opens.
 - Right-click the icon for **Open dashboard**, **Settings…** (**Set up…** until the app is set up), **About…** and **Quit**.
-- A desktop notification comes 15 minutes before each charge window by default (the notification lead time is a setting under Planning, and "At the start" tells you at the start, or when the app first sees the window running), once per window; a departure with a distance has its own [battery check](#away-with-a-distance). Clicking it opens the dashboard. On Linux notifications go straight to the desktop's notification service over D-Bus, so they work with or without a tray; on Windows they come from the tray icon.
+- A desktop notification comes 15 minutes before each charge window by default (the notification lead time is a setting under Planning, and "At the start" tells you at the start, or when the app first sees the window running), once per window; a trip from an older version has its own [battery check](#trips-from-an-older-version). Clicking it opens the dashboard. On Linux notifications go straight to the desktop's notification service over D-Bus, so they work with or without a tray; on Windows they come from the tray icon.
 
-## Away with a distance
+## Trips from an older version
 
-For a long drive, such as a day out at 150 km, give the away time a **distance**: the km there and back, or only the way there when you can charge at the destination. An away time without a distance is time only; use that for a drive in another car.
+Trips entered in an older version become away times with their distance (half of it when you could charge at the destination) the first time the app starts. Entering a distance for a new away time comes in a later version.
 
-- The plan makes sure the battery holds the drive an hour before you leave: the drive with a fixed 15% extra, as long drives use more than the average, the daily distance of the days you are away, and your minimum charge level.
-- Solar power may charge above your target level on the day you leave and the day before; the grid advice charges the rest, starting within the [charging hours](#charging-hours).
+- The plan makes sure the battery holds such a drive when you leave: the drive with a fixed 15% extra, as long drives use more than the average, the daily distance of the days you are away, and your minimum charge level. Solar power may charge above your target level on the day you leave and the day before, and grid advice charges the rest, starting within the [charging hours](#charging-hours).
 - On the evening before, from 19:00, a notification asks you to check the battery level, unless you entered one that day. **Enter battery level** opens the entry; a click on the notification does the same.
 
-Trips entered in an older version become away times with their distance (half of it when you could charge at the destination) the first time the app starts.
-
-### Charging hours
+## Charging hours
 
 **Start charging between** (Settings, Planning; 07:00 to 22:00 unless you change it) are the hours in which you can start a charge. The hours may span midnight, such as 20:00 to 02:00.
 
@@ -60,15 +57,15 @@ Trips entered in an older version become away times with their distance (half of
 - Grid advice that has to come after the day's driving starts as late as these hours allow; [Grid advice in detail](#grid-advice-in-detail) says more.
 - When it is too late to wait for the hours to begin, the advice says to start now.
 
-### Setting the charge limit
+## Setting the charge limit
 
 The app does not control your charger or your car. For a grid charge, the advice names a **charge limit**, such as "Set 10 A (2.3 kW), and a charge limit of 94% in the car or the charger": the battery level at which charging should stop, so that it brings the battery to what the plan needs and not further. Set it in the car's charging settings or in your charger's app, whichever you have, and the charge current as well. The notifications name it too.
 
 For a grid charge on a day before the departure, such as the evening before a day you are away, the limit also covers the daily distance of the days in between, at most 100%.
 
-### Daily distance
+## Daily distance
 
-**Daily distance** (Settings, Car and house) is how far you drive on a normal day, for example for shopping, school or sport; the distance of an away time comes on top of it. It was called Other driving per day. The plan takes it off the battery every day, away or not.
+**Daily distance** (Settings, Car and house) is how far you drive on a normal day, for example for shopping, school or sport. It was called Other driving per day. The plan takes it off the battery every day, away or not.
 
 ## Settings
 
@@ -115,7 +112,7 @@ A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30P
 1. Surplus per step = the forecast provider's expected solar power minus the house's own use, scaled by a planning margin (85% by default) so it errs towards too little power rather than grid draw.
 2. A step counts only if the surplus covers at least your charger's minimum charge current (6 A by default: about 1.4 kW on a single-phase 230 V charger, about 4.1 kW on a three-phase one).
 3. Within the hours the car is home, it picks the window and power that bring in the most solar for the energy the car needs, up to your target charge level (80% by default).
-4. It projects the battery day by day, subtracting your daily distance (what you drive on a normal day) and the distance of an away time. When a day would end under your minimum charge level, or its driving would run the battery empty, it adds **grid advice**: when to charge from the grid and the charge limit to set, with one charge for several such days where it can ([Grid advice in detail](#grid-advice-in-detail)). An [away time with a distance](#away-with-a-distance) is a deadline for that advice.
+4. It projects the battery day by day, subtracting your daily distance (what you drive on a normal day). When a day would end under your minimum charge level, or its driving would run the battery empty, it adds **grid advice**: when to charge from the grid and the charge limit to set, with one charge for several such days where it can ([Grid advice in detail](#grid-advice-in-detail)).
 5. A window you have been notified about is kept as announced while it runs, so the power on screen matches what you set.
 
 ### Grid advice in detail
@@ -135,7 +132,7 @@ A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30P
 
 ## The Android app
 
-The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [away with a distance](#away-with-a-distance), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, and with the phone's 12- or 24-hour clock.
+The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [trips from an older version](#trips-from-an-older-version), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, and with the phone's 12- or 24-hour clock.
 
 ### Set-up on the phone
 
@@ -167,7 +164,7 @@ Each day's page scrolls and holds, in this order, the warnings and the card that
 
 ### Notices on the phone
 
-The notices are the ones the desktop shows, charge windows, grid charges and the [battery check](#away-with-a-distance), worded for the phone: you tap one instead of clicking it, and a tap opens the dashboard. The battery check's tap, or its **Enter battery level** button, opens the entry of the level. The lead time is in Settings, Planning, as on the desktop. Android asks your permission before the app may show notices; [Installing](install.md#notifications) says how, and how the notices keep coming while the app is closed, which needs the app to ask the forecast provider about once an hour and an alarm that Android may deliver late.
+The notices are the ones the desktop shows, charge windows, grid charges and the [battery check](#trips-from-an-older-version), worded for the phone: you tap one instead of clicking it, and a tap opens the dashboard. The battery check's tap, or its **Enter battery level** button, opens the entry of the level. The lead time is in Settings, Planning, as on the desktop. Android asks your permission before the app may show notices; [Installing](install.md#notifications) says how, and how the notices keep coming while the app is closed, which needs the app to ask the forecast provider about once an hour and an alarm that Android may deliver late.
 
 ## The command line
 
