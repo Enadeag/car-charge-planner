@@ -115,7 +115,6 @@ On a real desktop, with the packaged app (see [Packaging](packaging.md)):
 - [ ] Keychain: in a desktop session the API key is kept in the keychain; without one (on Linux, no Secret Service) it falls back to `secrets.json` (the log says where the API keys are kept).
 - [ ] Start at login: switch it on, log out and in again, and the app starts; switch it off, and it does not.
 - [ ] Install, start, quit and uninstall: the Linux tar.gz with `install-launcher` and `uninstall-launcher`, and the Windows installer.
-- [ ] Once the app is on Flathub: the Flatpak's tray icon, notifications, keychain and start at login, on KDE Plasma and GNOME.
 - [ ] At 150% and 200% scaling nothing is cut off.
 - [ ] Switching the system between light and dark while the app runs switches the app.
 - [ ] A second start shows the running app's dashboard and ends.

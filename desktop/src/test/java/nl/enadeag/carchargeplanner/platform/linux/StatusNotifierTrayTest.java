@@ -76,12 +76,12 @@ class StatusNotifierTrayTest {
         bus = IsolatedSessionBus.start(folder);
         address = bus.address();
         panel = DBusConnectionBuilder.forAddress(address).withShared(false).build();
-        tray = tray(StatusNotifierTray.ItemName.PER_PROCESS);
+        tray = tray();
     }
 
-    private StatusNotifierTray tray(StatusNotifierTray.ItemName itemName) {
+    private StatusNotifierTray tray() {
         var made = new StatusNotifierTray(() -> DBusConnectionBuilder.forAddress(address).withShared(false).build(),
-                new StatusIcon(), folder.resolve("tray"), "car-charge-planner", "Car charge planner", itemName);
+                new StatusIcon(), folder.resolve("tray"), "car-charge-planner", "Car charge planner");
         made.setMenuLabels(new Tray.MenuLabels("Open dashboard", "Settings…", "About…", "Quit"));
         return made;
     }
@@ -284,20 +284,6 @@ class StatusNotifierTrayTest {
     @Test
     void itRegistersByANameOfItsOwnForThisProcess() throws Exception {
         assertThat(showWithAWatcher()).isEqualTo("org.kde.StatusNotifierItem-" + ProcessHandle.current().pid() + "-1");
-    }
-
-    @Test
-    void inAFlatpakItRegistersByItsConnectionsNameAndThePanelReachesItThere() throws Exception {
-        tray.remove();
-        tray = tray(StatusNotifierTray.ItemName.CONNECTION);
-
-        var name = showWithAWatcher();
-
-        assertThat(name).startsWith(":");
-        assertThat(panel.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus.class)
-                .ListNames()).noneMatch(owned -> owned.startsWith("org.kde.StatusNotifierItem-"));
-        panel.getRemoteObject(name, TrayItem.OBJECT_PATH, StatusNotifierItem.class).Activate(10, 20);
-        assertThat(clicks.poll(TIMEOUT_S, TimeUnit.SECONDS)).isEqualTo(new Point2D(10, 20));
     }
 
     @Test

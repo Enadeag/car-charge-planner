@@ -11,7 +11,7 @@ import org.freedesktop.dbus.types.Variant;
 
 /**
  * GNOME's clock format, {@code clock-format} of {@code org.gnome.desktop.interface}, "12h" or "24h", read through the
- * desktop portal's Settings, which also reaches it from inside a Flatpak sandbox, and followed by its
+ * desktop portal's Settings, and followed by its
  * {@code SettingChanged} signal, heard only from the program that owns the portal's name as following starts, as any
  * program on the session bus can send the signal. A desktop without the portal or the setting gives the clock another
  * setting says.

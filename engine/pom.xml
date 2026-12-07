@@ -92,8 +92,8 @@
               <goal>test-jar</goal>
             </goals>
             <configuration>
-              <!-- also with -Dmaven.test.skip=true, as in the Flatpak's build: then it is empty, but the desktop's
-                   test-scope dependency on it still resolves -->
+              <!-- also with -Dmaven.test.skip=true: then it is empty, but the desktop's test-scope dependency on it still
+                   resolves -->
               <skip>false</skip>
             </configuration>
           </execution>
