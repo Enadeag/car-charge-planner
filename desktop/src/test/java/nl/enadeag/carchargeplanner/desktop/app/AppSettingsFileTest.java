@@ -45,9 +45,11 @@ class AppSettingsFileTest {
                 .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.WINDOW, Appearance.SYSTEM));
     }
 
-    @Test
-    void theUnitsAnOlderVersionWroteAreIgnoredAndDroppedOnTheNextSave() throws IOException {
-        var settings = read("{\"version\": 1, \"language\": \"nl\", \"units\": \"imperial\", \"mode\": \"window\"}");
+    @ParameterizedTest
+    @ValueSource(strings = {"imperial", "metric"})
+    void theUnitsAnOlderVersionWroteAreIgnoredAndDroppedOnTheNextSave(String units) throws IOException {
+        var settings = read("{\"version\": 1, \"language\": \"nl\", \"units\": \"" + units
+                + "\", \"mode\": \"window\"}");
 
         assertThat(settings)
                 .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.WINDOW, Appearance.SYSTEM));

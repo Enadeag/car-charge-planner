@@ -257,7 +257,6 @@ class TripCardTest {
         assertThat(Fx.call(() -> field.getText())).isEqualTo("1234");
     }
 
-
     @ParameterizedTest
     @CsvSource({
         "8:00, 18:00, far, TRIP_DISTANCE_NOT_A_NUMBER, .trip-distance, 0",
