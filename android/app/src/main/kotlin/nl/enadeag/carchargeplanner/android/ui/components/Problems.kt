@@ -7,6 +7,7 @@ import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.FieldProblem
 import nl.enadeag.carchargeplanner.android.form.Limit
 import nl.enadeag.carchargeplanner.android.form.NumberText
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting
 
 /**
@@ -37,6 +38,8 @@ internal fun problemText(problem: FieldProblem): String = when (problem) {
     FieldProblem.LettersAndDigits -> stringResource(R.string.problem_letters_and_digits)
     FieldProblem.OneLine -> stringResource(R.string.problem_one_line)
     FieldProblem.NotChosen -> stringResource(R.string.problem_not_chosen)
+    FieldProblem.DistanceOutOfRange -> stringResource(R.string.problem_distance_out_of_range,
+        NumberText(LocalConfiguration.current.locales[0]).write(OneOffAwayPeriod.MAX_DISTANCE_KM.toDouble(), 0))
     FieldProblem.NoPlaceChosen -> stringResource(R.string.problem_no_place)
 }
 

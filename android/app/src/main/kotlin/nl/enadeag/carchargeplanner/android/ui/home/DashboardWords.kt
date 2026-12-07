@@ -23,6 +23,7 @@ import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName
+import nl.enadeag.carchargeplanner.engine.dashboard.Deadline
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer
 import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
 import nl.enadeag.carchargeplanner.engine.dashboard.NoWindowReason
@@ -174,6 +175,7 @@ internal class DashboardWords(private val resources: Resources, private val loca
      * @return such as "Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10."
      */
     fun adviceTitle(advice: GridAdviceView): String {
+        advice.deadline().orElse(null)?.let { return deadlineTitle(advice, it) }
         val energy = decimal(advice.energyKwh())
         val window = advice.window().orElse(null)
         return if (window != null) {
@@ -189,6 +191,7 @@ internal class DashboardWords(private val resources: Resources, private val loca
      *     with what the charge cannot fix between them when the battery cannot take what the day needs
      */
     fun adviceDetail(advice: GridAdviceView, levels: ChargeLevels): String {
+        advice.deadline().orElse(null)?.let { return deadlineDetail(advice, it) }
         val minimum = whole(levels.minimumPct().value())
         val day = inSentence(advice.day())
         val why = if (advice.runsEmpty()) text(R.string.advice_runs_empty, day, minimum)
@@ -206,15 +209,48 @@ internal class DashboardWords(private val resources: Resources, private val loca
         return listOfNotNull(why, still, settings).joinToString(" ")
     }
 
+    /** "Charge to 85% before Friday 07:00.", or without a window that nothing fits before the deadline. */
+    private fun deadlineTitle(advice: GridAdviceView, deadline: Deadline): String {
+        val day = inSentence(deadline.day())
+        val by = time(deadline.by())
+        val window = advice.window().orElse(null)
+            ?: return text(R.string.advice_deadline_title_nothing, day, by)
+        return text(R.string.advice_deadline_title, whole(window.chargeLimitPct().value()), day, by)
+    }
+
     /**
-     * @return such as "Tomorrow, all day" or "Sat, Oct 17, 10:00 – 16:30"
+     * The window's energy and what to set, and the km the drive is short, as the desktop's. Without a window nothing
+     * is charged, whatever little energy the engine leaves.
      */
-    fun away(away: ComingAway): String = when (away) {
-        is ComingAway.AllDay -> text(R.string.one_off_all_day, date(away.day()))
-        is ComingAway.PartOfDay -> text(R.string.one_off_part, date(away.day()),
-            text(R.string.time_span, time(away.start()), time(away.end())))
-        is ComingAway.Days -> text(R.string.one_off_days, date(away.startDay()), time(away.start()),
-            date(away.endDay()), time(away.end()))
+    private fun deadlineDetail(advice: GridAdviceView, deadline: Deadline): String {
+        val window = advice.window().orElse(null)
+        val charge = if (window == null) emptyList() else listOf(
+            text(R.string.advice_deadline_window, decimal(advice.energyKwh()), inSentence(window.day()),
+                span(window.window())),
+            text(R.string.advice_set, window.window().amps(), decimal(window.window().powerKw()),
+                whole(window.chargeLimitPct().value())))
+        val kmShort = Math.ceil(deadline.kmShort())
+        val short = if (kmShort <= 0) emptyList() else listOf(text(
+            if (window != null) R.string.advice_deadline_short else R.string.advice_deadline_short_no_window,
+            whole(kmShort)))
+        return (charge + short).joinToString(" ")
+    }
+
+    /**
+     * @return such as "Tomorrow, all day" or "Sat, Oct 17, 10:00 – 16:30", with " · 300 km there and back" after it
+     *     for a period with a distance
+     */
+    fun away(away: ComingAway): String {
+        val times = when (away) {
+            is ComingAway.AllDay -> text(R.string.one_off_all_day, date(away.day()))
+            is ComingAway.PartOfDay -> text(R.string.one_off_part, date(away.day()),
+                text(R.string.time_span, time(away.start()), time(away.end())))
+            is ComingAway.Days -> text(R.string.one_off_days, date(away.startDay()), time(away.start()),
+                date(away.endDay()), time(away.end()))
+        }
+        val km = away.period().distanceKm()
+        return if (km.isPresent) text(R.string.one_off_listed_with_distance, times, whole(km.asInt.toDouble()))
+            else times
     }
 
     /**
@@ -270,6 +306,12 @@ internal class DashboardWords(private val resources: Resources, private val loca
      * @return such as "50 → 74%"
      */
     fun batteryLevels(battery: BatteryLevels): String = battery(battery, R.string.battery_levels)
+
+    /**
+     * @return such as "85% at the departure"; empty on a day without a departure with a distance
+     */
+    fun departure(battery: BatteryLevels): String =
+        battery.departurePct().orElse(null)?.let { text(R.string.battery_departure, whole(it.value())) }.orEmpty()
 
     /**
      * @return such as "min 30%"

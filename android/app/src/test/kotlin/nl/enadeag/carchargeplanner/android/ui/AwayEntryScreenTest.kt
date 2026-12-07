@@ -155,6 +155,13 @@ class AwayEntryScreenTest {
     private fun timeButton(name: Int) = compose.onNode(hasText(text(name)) and hasAnyAncestor(isDialog())
         and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
 
+    /** The entry's distance field, which has its label and hint, and the time picker's typed hour and minute. */
+    private val distanceField get() = hasSetTextAction() and hasAnyAncestor(isDialog()) and
+        hasText(text(R.string.one_off_distance), substring = true)
+
+    private val pickerFields get() = hasSetTextAction() and hasAnyAncestor(isDialog()) and
+        !hasText(text(R.string.one_off_distance), substring = true)
+
     private fun line(text: String) = compose.onNode(hasText(text) and !hasAnyAncestor(isDialog()))
 
     /** A period's Remove, by the period as the list shows it. */
@@ -334,6 +341,28 @@ class AwayEntryScreenTest {
             .isGreaterThanOrEqualTo(timeButton(R.string.one_off_until).fetchSemanticsNode().boundsInRoot.bottom)
         compose.onNode(isDialog()).assertExists()
         assertThat(access.awayChanges).isEmpty()
+    }
+
+    @Test
+    fun aDistanceTypedInTheEntryIsSavedAndListedAndARefusedOneSaysWhy() {
+        show()
+        openTheEntry()
+        val field = compose.onNode(distanceField)
+
+        field.performTextReplacement("0")
+        save.performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText(text(R.string.problem_distance_out_of_range, "20000"), substring = true))
+            .assertIsDisplayed()
+        assertThat(access.awayChanges).isEmpty()
+
+        field.performTextReplacement("300")
+        save.performClick()
+        compose.waitForIdle()
+
+        assertThat(access.away).containsExactly(OneOffAwayPeriod.allDay(today, lisbon).withDistance(300))
+        line(text(R.string.one_off_listed_with_distance, text(R.string.one_off_all_day, "Today"), "300"))
+            .assertExists()
     }
 
     @Test
@@ -758,7 +787,7 @@ class AwayEntryScreenTest {
         timeButton(R.string.one_off_from).performClick()
         compose.waitForIdle()
         val dial = hasContentDescription("10 hours") and hasClickAction()
-        val fields = hasSetTextAction() and hasAnyAncestor(isDialog())
+        val fields = pickerFields
         compose.onNode(dial).assertExists()
         compose.onAllNodes(fields).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.one_off_clock)).assertDoesNotExist()
@@ -786,7 +815,7 @@ class AwayEntryScreenTest {
         compose.waitForIdle()
         click(R.string.one_off_keyboard)
 
-        val fields = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        val fields = compose.onAllNodes(pickerFields)
         fields[0].performTextReplacement("18")
         fields[1].performTextReplacement("45")
         compose.waitForIdle()

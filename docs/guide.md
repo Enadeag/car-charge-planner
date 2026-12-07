@@ -43,7 +43,7 @@ When the app is started hidden at login, set-up does not open by itself; one not
 
 ## An away period with a distance
 
-Type a distance in **Distance there and back (km)** when you add an away time, as a whole number from 1 to 20000; leave it empty for an away time without a drive. The desktop app has the field; the phone's comes in a later version. To change a distance, remove the away time and add it again. Trips entered in an older version were converted once, the first time the app started; a trip marked **Not with this car** was dropped, as the car stays at home and charges.
+Type a distance in **Distance there and back (km)** when you add an away time, as a whole number from 1 to 20000; leave it empty for an away time without a drive. To change a distance, remove the away time and add it again. Trips entered in an older version were converted once, the first time the app started; a trip marked **Not with this car** was dropped, as the car stays at home and charges.
 
 - The plan makes sure the battery holds the drive when you leave: the drive with a fixed 15% extra, as long drives use more than the average, the daily distance of the days you are away, and your minimum charge level. Solar power may charge above your target level on the day you leave and the day before, and grid advice charges the rest, starting within the [charging hours](#charging-hours).
 - On the day you leave, the battery card has one more line, such as "85% at the departure".
@@ -134,7 +134,7 @@ A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30P
 
 ## The Android app
 
-The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [away periods with a distance](#an-away-period-with-a-distance), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. The departure line and the deadline advice are on the desktop for now; the phone shows them in a later version. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, and with the phone's 12- or 24-hour clock.
+The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [away periods with a distance](#an-away-period-with-a-distance), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, and with the phone's 12- or 24-hour clock.
 
 ### Set-up on the phone
 
