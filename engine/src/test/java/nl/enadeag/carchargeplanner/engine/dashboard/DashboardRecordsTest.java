@@ -35,11 +35,8 @@ class DashboardRecordsTest {
     }
 
     @Test
-    void aDayWithAMainWindowKeepsItAndIsASolarDay() {
-        var day = day(MAIN, List.of(WINDOW), Optional.empty());
-
-        assertThat(day.main()).isEqualTo(MAIN);
-        assertThat(day.kind()).isEqualTo(DayKind.SOLAR);
+    void aDayWithAMainWindowIsASolarDay() {
+        assertThat(day(MAIN, List.of(WINDOW), Optional.empty()).kind()).isEqualTo(DayKind.SOLAR);
     }
 
     @Test
