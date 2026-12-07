@@ -1,5 +1,4 @@
-// build-logic's classes, where every module's build file sees them (engine-lint uses AndroidApiClassesCheck, app uses
-// AppVersion)
+// build-logic's classes, where every module's build file sees them (engine-lint uses AndroidApiClassesCheck)
 buildscript {
     dependencies {
         classpath("nl.enadeag.carchargeplanner:build-logic")
@@ -11,7 +10,6 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
-    alias(libs.plugins.pitest) apply false
 }
 
 // the tests of the build's own checks run with every check

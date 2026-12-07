@@ -24,8 +24,7 @@ import org.w3c.dom.Element
  * the files the rules name, the same list on Android 10 and 11 as on 12 and later. Before Android 12 each of them
  * requires the device-to-device flag, so a backup without it takes nothing. The list holds every file the engine
  * writes in its folder but the forecast cache, and the phone's settings store, and nothing secret, temporary or set
- * aside as damaged. These tests read the rules; `tools/android-backup-check.sh` shows on the emulator that a backup
- * without the flag saves nothing.
+ * aside as damaged.
  */
 class DataExtractionRulesTest {
 
