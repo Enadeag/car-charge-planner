@@ -25,7 +25,6 @@ import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -43,7 +42,6 @@ class ChangeRefreshTest {
         /** The docs' example settings file, a declared input of these tests (app/build.gradle.kts). */
         val EXAMPLE: Path = Path.of(requireNotNull(System.getProperty("example.config")))
         val PERIOD = OneOffAwayPeriod(Instant.parse("2026-06-08T06:00:00Z"), Instant.parse("2026-06-08T18:00:00Z"))
-        val TRIP = Trip(Instant.parse("2026-06-08T06:00:00Z"), Instant.parse("2026-06-08T18:00:00Z"), 300.0, false)
 
         /** A refresh with the settings ready and notifications allowed: the hourly round and one now. */
         val SCHEDULED = listOf("hourly any", "once any")
@@ -77,21 +75,6 @@ class ChangeRefreshTest {
         AWAY_PERIOD_REMOVED(SCHEDULED) {
             override suspend fun make(access: EngineAccess) {
                 access.removeAwayPeriod(PERIOD)
-            }
-        },
-        TRIP_ADDED(SCHEDULED) {
-            override suspend fun make(access: EngineAccess) {
-                access.addTrip(TRIP)
-            }
-        },
-        TRIP_CHANGED(SCHEDULED) {
-            override suspend fun make(access: EngineAccess) {
-                access.changeTrip(TRIP, TRIP)
-            }
-        },
-        TRIP_REMOVED(SCHEDULED) {
-            override suspend fun make(access: EngineAccess) {
-                access.removeTrip(TRIP)
             }
         };
 
@@ -134,7 +117,6 @@ class ChangeRefreshTest {
         val access = appAccess()
 
         access.readSettings()
-        access.trips()
         access.awayPeriods()
         advanceUntilIdle()
 

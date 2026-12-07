@@ -30,7 +30,7 @@ class StoredTest {
     void theKindsAreTheThreeTheReadersHandle() {
         assertThat(Stored.class.getPermittedSubclasses())
                 .as("a new kind needs a branch in ConfigFile.read, SecretsFile.read and "
-                        + "AwayFile/TripFile.storedForChange")
+                        + "AwayFile.storedForChange and TripConversion.run")
                 .containsExactlyInAnyOrder(Stored.Absent.class, Stored.Found.class, Stored.Unusable.class);
     }
 }

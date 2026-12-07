@@ -5,23 +5,23 @@ import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
+import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Decides when the owner is told about a charge window: once, within the notification lead time before it starts (with
- * a lead time of 0, when a round first sees it begun); what the owner is told about the trips; and, by the same rules,
- * when the next of those notices is due, for a client that wakes the device for it. Each announcement is logged, with
- * its kind and the window's start, and each notice about a trip with the trip's departure.
+ * a lead time of 0, when a round first sees it begun); when the owner is asked to check the battery level before a
+ * departure with a distance; and, by the same rules, when the next window is due, for a client that wakes the device
+ * for it. Each announcement is logged, with its kind and the window's start.
  *
  * <p>Only windows that have not started are announced, or, with a lead time of 0, that a round sees running. A window
  * that overlaps one announced before counts as announced, for a newer forecast can move a start by a few minutes.
@@ -34,27 +34,31 @@ public final class Announcer {
     static final Duration MAX_FORECAST_AGE = Duration.ofHours(6);
     /** How long after its end an announced window is kept, so that a window running past midnight is still known. */
     static final Duration KEEP_AFTER_END = Duration.ofDays(1);
+    /** From when on the day before a departure with a distance the owner is asked to check the battery level. */
+    static final LocalTime EVENING = LocalTime.of(19, 0);
 
     private static final Logger LOG = LoggerFactory.getLogger(Announcer.class);
 
     private final AnnouncedWindows store;
     private final Notifier notifier;
-    private final TripNotices trips;
+    private final ToldChecks checks;
     private List<Window> announced;
+    private List<Instant> checked;
 
     /**
-     * Makes the announcer and reads the windows announced, and what was told about the trips, before the app was last
-     * stopped.
+     * Makes the announcer and reads the windows announced, and the departures the owner was asked to check the battery
+     * level for, before the app was last stopped.
      *
      * @param store where the announced windows are kept between runs
-     * @param toldTrips where what the owner was told about each trip is kept between runs
+     * @param checks where the departures the owner was asked to check the battery level for are kept between runs
      * @param notifier what tells the owner
      */
-    public Announcer(AnnouncedWindows store, ToldTrips toldTrips, Notifier notifier) {
+    public Announcer(AnnouncedWindows store, ToldChecks checks, Notifier notifier) {
         this.store = store;
         this.notifier = notifier;
-        this.trips = new TripNotices(toldTrips, notifier);
+        this.checks = checks;
         this.announced = store.load();
+        this.checked = checks.load();
     }
 
     /**
@@ -97,72 +101,81 @@ public final class Announcer {
     }
 
     /**
-     * Tells the owner what is due about the trips: the battery check, the start of a trip's grid charge and a trip that
-     * even the plan leaves short, each once per trip, within the charging hours unless the grid charge must start now
-     * outside them. A trip's grid charge is not one of the
-     * {@linkplain #announced() announced windows}, which the planner keeps as they were announced.
+     * Asks the owner, once per departure, to check the battery level on the evening before a departure with a
+     * distance: from {@link #EVENING} on the day before it, until that day ends, when no battery level was entered on
+     * that day.
      *
-     * @param advice the plan's advice per trip, in order of departure; possibly none. A trip the owner makes without
-     *     this car has none.
+     * @param departures the plan's departures with a distance, in time order; possibly none
      * @param level the battery level the plan starts from, and whether and when the owner entered it
-     * @param source where the plan's forecast came from; nothing is told while it is stale or too old
+     * @param source where the plan's forecast came from; nothing is asked while it is stale or too old
      * @param now the current moment
-     * @param config the system and preferences the plan was made for: the lead time, the charging hours, the target
-     *     charge level, the time zone and the phases
+     * @param config the system the plan was made for: the time zone
      */
-    public synchronized void announceTripsDue(List<TripAdvice> advice, PlanLevel level, ForecastSource source,
+    public synchronized void askBatteryCheckDue(List<Departure> departures, PlanLevel level, ForecastSource source,
             Instant now, EngineConfig config) {
-        if (fitToAnnounceOn(source, now)) {
-            trips.tellDue(advice, level, now, config);
+        if (!fitToAnnounceOn(source, now)) {
+            return;
+        }
+        var zone = config.system().timezone();
+        for (var departure : departures) {
+            var start = departure.away().start();
+            var dayBefore = start.atZone(zone).toLocalDate().minusDays(1);
+            var from = dayBefore.atTime(EVENING).atZone(zone).toInstant();
+            var until = dayBefore.plusDays(1).atStartOfDay(zone).toInstant();
+            var dayStart = dayBefore.atStartOfDay(zone).toInstant();
+            boolean enteredThatDay = level.enteredAt().filter(at -> !at.isBefore(dayStart)).isPresent();
+            if (!now.isBefore(from) && now.isBefore(until) && !enteredThatDay && !checked.contains(start)) {
+                notifier.announce(new BatteryCheck(departure.away(), level.levelPct(), zone));
+                LOG.info("asked to check the battery level before a departure");
+                var kept = new ArrayList<>(checked.stream().filter(told -> told.isAfter(now)).toList());
+                kept.add(start);
+                checked = List.copyOf(kept);
+                checks.save(checked);
+            }
         }
     }
 
     /**
      * When the next notice is due that a moment the device wakes for could tell: a window of the plan not announced
-     * yet, at its start minus the lead time, or the start of a trip's grid charge, by the rules
-     * {@link #announceDue(List, ForecastSource, Instant, EngineConfig)} and
-     * {@link #announceTripsDue(List, PlanLevel, ForecastSource, Instant, EngineConfig)} follow. Nothing is announced
-     * by asking.
+     * yet, at its start minus the lead time, by the rules {@link #announceDue(List, ForecastSource, Instant,
+     * EngineConfig)} follows. The battery check waits for the rounds that come anyway. Nothing is announced by asking.
      *
      * @param days the plan's days, whose charge windows are announced
-     * @param trips the plan's advice per trip, in order of departure; possibly none
      * @param source where the plan's forecast came from; nothing is due while it is stale, or once it would be too old
      * @param now the current moment
      * @param config the system and preferences the plan was made for: the lead time
      * @return the earliest moment, now when a notice is due now; empty when nothing is to come
      */
-    public synchronized Optional<Instant> nextDue(List<DayPlan> days, List<TripAdvice> trips, ForecastSource source,
-            Instant now, EngineConfig config) {
-        return firstDue(candidates(days, config), trips, source, now, config);
+    public synchronized Optional<Instant> nextDue(List<DayPlan> days, ForecastSource source, Instant now,
+            EngineConfig config) {
+        return firstDue(candidates(days, config), source, now, config);
     }
 
     /**
-     * When the next notice is due, as {@link #nextDue(List, List, ForecastSource, Instant, EngineConfig)}, with the
-     * grid advice's window among the plan's windows.
+     * When the next notice is due, as {@link #nextDue(List, ForecastSource, Instant, EngineConfig)}, with the grid
+     * advice's window among the plan's windows.
      *
      * @param days the plan's days, whose charge windows are announced
      * @param advice the grid advice, whose window, when it has one, is announced as a grid charge
-     * @param trips the plan's advice per trip, in order of departure; possibly none
      * @param source where the plan's forecast came from; nothing is due while it is stale, or once it would be too old
      * @param now the current moment
      * @param config the system and preferences the plan was made for: the lead time
      * @return the earliest moment, now when a notice is due now; empty when nothing is to come
      */
-    public synchronized Optional<Instant> nextDue(List<DayPlan> days, GridAdvice advice, List<TripAdvice> trips,
-            ForecastSource source, Instant now, EngineConfig config) {
-        return firstDue(candidates(days, advice, config), trips, source, now, config);
+    public synchronized Optional<Instant> nextDue(List<DayPlan> days, GridAdvice advice, ForecastSource source,
+            Instant now, EngineConfig config) {
+        return firstDue(candidates(days, advice, config), source, now, config);
     }
 
     /**
-     * The earliest moment from now on at which a candidate not announced yet, or a trip's charge start, is due, on a
-     * forecast that is still fit to announce on then.
+     * The earliest moment from now on at which a candidate not announced yet is due, on a forecast that is still fit
+     * to announce on then.
      */
-    private Optional<Instant> firstDue(List<Announcement> candidates, List<TripAdvice> trips, ForecastSource source,
-            Instant now, EngineConfig config) {
+    private Optional<Instant> firstDue(List<Announcement> candidates, ForecastSource source, Instant now,
+            EngineConfig config) {
         var lead = config.planning().notifyLead();
-        var windows = candidates.stream().map(Announcement::window).filter(window -> !wasAnnounced(window))
-                .flatMap(window -> span(window, lead).firstFrom(now).stream());
-        return Stream.concat(windows, this.trips.nextChargeStart(trips, now, lead).stream())
+        return candidates.stream().map(Announcement::window).filter(window -> !wasAnnounced(window))
+                .flatMap(window -> span(window, lead).firstFrom(now).stream())
                 .filter(due -> fitToAnnounceOn(source, due))
                 .min(Comparator.naturalOrder());
     }

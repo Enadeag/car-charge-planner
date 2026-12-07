@@ -7,7 +7,8 @@ Decisions about the files the engine keeps and the settings both apps edit: file
 - [Setting the settings file aside](#setting-the-settings-file-aside)
 - [Panel arrays: count, power per panel and year](#panel-arrays-count-power-per-panel-and-year)
 - [The place name](#the-place-name)
-- [Bounds of the car's, the charger's and a trip's numbers](#bounds-of-the-cars-the-chargers-and-a-trips-numbers)
+- [Bounds of the car's and the charger's numbers, and of the away periods](#bounds-of-the-cars-and-the-chargers-numbers-and-of-the-away-periods)
+- [An older version's trips](#an-older-versions-trips)
 - [What a setting may be](#what-a-setting-may-be)
 - [The house's use](#the-houses-use)
 - [Typical values](#typical-values)
@@ -20,11 +21,12 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 
 - A settings file written by a newer version of the app is the problem kind `ConfigProblem.Kind.NEWER_VERSION`, any other such file `Stored.Reason.NEWER_VERSION`, not a text in the problem's detail. The desktop shows it as any unusable config; the Android app opens its "update the app" screen (#313).
 - A file of a newer version is never written over, removed or set aside. The engine refuses it itself, in `StoredFile`, for both apps: the write, removal or set-aside fails with an `IOException` and the file stays byte for byte as it was (#313).
-- That holds for every file the engine keeps with a version (`engine.json`, `battery.json`, `trips.json`, `away.json`, `secrets.json`, `trip-notices.json`) and for the desktop's `app.json` (#313).
-- Accepted consequences: with such a file a desktop dashboard change (battery, trips, away) fails, as any disk failure there does, and the dashboard says the change was not saved or not removed, with the system's reason, until it is closed (#590); a desktop Settings save can store the keys and `engine.json` before `app.json` is refused, and then shows a failure (#313).
-- `announced.json` and the forecast caches `forecast-<id>.json` have no version, so an older app may write over `announced.json` and an announcement may come twice after a restart, which is accepted; `trip-notices.json` has one, so a trip start notice is not repeated that way (#313).
+- That holds for every file the engine keeps with a version (`engine.json`, `battery.json`, `away.json`, `secrets.json`, `battery-checks.json`) and for the desktop's `app.json` (#313).
+- Accepted consequences: with such a file a desktop dashboard change (battery, away) fails, as any disk failure there does, and the dashboard says the change was not saved or not removed, with the system's reason, until it is closed (#590); a desktop Settings save can store the keys and `engine.json` before `app.json` is refused, and then shows a failure (#313).
+- `announced.json` and the forecast caches `forecast-<id>.json` have no version, so an older app may write over `announced.json` and an announcement may come twice after a restart, which is accepted; `battery-checks.json` has one, so a battery check is not repeated that way (#313).
 - A file this version cannot use for any other reason is moved aside to `<name>.damaged-<time>` before a new one is written (#313).
-- The away and trip files are the exception: a change to one that cannot be used fails and leaves the file as it is. Only a file that turns out unusable while the change is written is moved aside (#285).
+- The away file is the exception: a change to one that cannot be used fails and leaves the file as it is. Only a file that turns out unusable while the change is written is moved aside (#285).
+- A damaged row of `away.json`, one the engine cannot read, one outside the range of moments or one beyond an away period's bounds, is left out when planning. The next change first keeps a copy of the file as `away.json.damaged-<time>`, as `StoredFile.keepCopy` does, then drops the row, logged, so a damaged row never blocks a change and a hand-edited one is never lost; a copy that cannot be written fails the change (#410, #604).
 
 ### A store that fails
 
@@ -54,24 +56,28 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 - A place name holds no control character (line breaks and tabs among them), no line or paragraph separator (U+2028, U+2029) and no direction control (U+200E, U+200F, U+061C, U+202A to U+202E, U+2066 to U+2069): such a character would break the one line the name is shown on, or turn the text around it the other way (#449).
 - The constructor refuses such a character, also in a file; `PlaceName.fromLabel` makes each a space, as a search result's label is not ours to refuse. The zero-width non-joiner and joiner stay allowed, as Persian and Indic names need them (#449).
 
-### Bounds of the car's, the charger's and a trip's numbers
+### Bounds of the car's and the charger's numbers, and of the away periods
 
 - The numbers that can hang the planner or make its figures infinite have bounds, every end included, as public constants beside the plain checks of their records, in the stored unit (#410).
 - `Car`: the usable battery 1 to 1000 kWh, the consumption 1 to 200 kWh per 100 km and the daily distance 0 to 1000 km. `Charger`: the efficiency 0.01 to 1, the lowest and the highest current each 1 to 80 A, and the voltage 100 to 400 V (#410).
-- `Trip`: the distance more than 0 and at most 20,000 km, the length at most 366 days, the departure from 1970-01-01T00:00Z and the return before 10000-01-01T00:00Z (#410).
-- A battery, an efficiency or a voltage near nothing, or a voltage near the largest number, gives the grid charge an infinite energy or none at all; the planner tries every current from the lowest to the highest, so a huge highest current hangs it; it goes through a trip day by day, so a trip of years hangs it, and a moment near the edge of what a date can hold makes it fail (#410).
+- A one-off away period's distance is a whole number of km, more than 0 and at most 20,000 (`OneOffAwayPeriod.MAX_DISTANCE_KM`), and a period with a distance lasts at most 366 days (`MAX_LENGTH_WITH_DISTANCE`), as the planner counts the daily distance for each of its days (ADR 0012, #604).
+- A battery, an efficiency or a voltage near nothing, or a voltage near the largest number, gives the grid charge an infinite energy or none at all; the planner tries every current from the lowest to the highest, so a huge highest current hangs it, and a moment near the edge of what a date can hold makes it fail (#410).
 - The battery's and the consumption's upper ends lie above any road vehicle, and the consumption's lower end lies below any car (#410). Both apps' fields follow these bounds and no ranges of their own (#317, [ADR 0011](../../adr/0011-engine-says-what-a-setting-may-be.md)).
 - The household use, the planning margin, the import tolerance, the minimum charge window, the notification lead time and a stored kWp have no bound here: none of them can hang the planner or make a figure infinite, so a bound would only add the risk of a refused file (#410).
 - A setting outside its bound is an `InvalidSetting` with its own `ConfigSetting` and the rule `OUT_OF_RANGE`, whose English message names the field, its limits and the value (`usableBatteryKwh must be from 1 to 1000, not 5000.0`). A settings file with such a value is unusable like any other the engine refuses, with no migration and no clamping on read (#410).
-- A trip outside its bounds is refused by `Trip` with an `IllegalArgumentException`, as a distance of 0 is (#410).
-- `AwayFile` holds the one-off away periods in `away.json` to a trip's range of moments: reading counts a row that starts before 1970 or ends on 1 January 10000 (UTC) or later as damaged, and adding such a period fails as a write that failed does, so the file never gets a row it would read back as damaged. The weekly away periods hold times of a weekday, no moments (#410).
+- `AwayFile` holds the one-off away periods in `away.json` to the range of moments (`store.Moments`): reading counts a row that starts before 1970 or ends on 1 January 10000 (UTC) or later as damaged, and adding such a period fails as a write that failed does, so the file never gets a row it would read back as damaged. The weekly away periods hold times of a weekday, no moments (#410).
 - `OneOffAwayPeriod` itself has no check of that range: `ComingAway` makes the all-day period around a stored period's start day to tell whether it is a whole day, and that period, in the home's zone, may start in 1969 or end in the year 10000 (#410).
+
+### An older version's trips
+
+- The first time in a run the engine plans, or reads or changes the away periods, `TripConversion` turns an older version's `trips.json` into away periods: a trip that has not returned becomes one with its distance, rounded up to whole km, half of it when the owner could charge at the destination; a trip that was not with this car is dropped, as away means the car is not at home, and so is a trip that is over, and so is a damaged row, such as one beyond an away period's bounds, after a copy of `trips.json` is kept as `trips.json.damaged-<time>` (ADR 0012, #604).
+- Only once `away.json` holds them, and records `"tripsConverted": true` in the same write, are `trips.json` and `trip-notices.json` removed; when the away file cannot be written, `trips.json` stays as it was and the next start tries again. When `trips.json` cannot be removed, the next start only tries to remove it, so a converted period the owner removed does not come back (#604).
 
 ### What a setting may be
 
 - Every typed setting's bound is a public constant beside the plain check of its record, also where it is 0 or has no highest end: `House.MIN_BASELOAD_KW`, `PlanningPreferences.MARGIN_ABOVE` and `MAX_MARGIN`, `MIN_IMPORT_TOLERANCE_KWH` and `MIN_WINDOW_ABOVE_MINUTES`, `PanelArray.MIN_SYSTEM_LOSSES` and `SYSTEM_LOSSES_BELOW`, `Coordinates.MIN_LATITUDE` to `MAX_LONGITUDE`, and `Percent.MIN` and `MAX` (#317).
 - `Percent` stays a value type whose constructor throws `IllegalArgumentException`, as the planner makes percentages too; a percentage the owner sets is made with `Percent.of(setting, value)`, which throws `InvalidSetting` with `OUT_OF_RANGE` for that setting (#317).
-- The file reader uses `Percent.of` for the charge levels and the trip surcharge, as do both apps' forms, and the trip surcharge has its own `ConfigSetting.CAR_TRIP_SURCHARGE`. A file's problem keeps its message, `a percentage must be from 0 to 100, not -1.0` (#317).
+- The file reader uses `Percent.of` for the charge levels, as do both apps' forms. A file's problem keeps its message, `a percentage must be from 0 to 100, not -1.0` (#317).
 - A duration that is not whole minutes stays an `IllegalArgumentException`: the file reads whole minutes and neither app can make part of one (#317).
 - Each app turns a setting into its field's limit in one place, its `Limit.of`, from these constants: a share in %, the household use in kWh per day, and on the desktop the distance and consumption. The texts that name a limit are the apps' own, in the owner's language (#317).
 
@@ -82,8 +88,6 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 - Both apps refuse only what the engine refuses, a negative use, with "Type a number of 0 or more.", and keep a stored use of any size as it was read; there is no highest value (#450, #317).
 - Neither app's set-up asks for it: set-up saves the typical value as a typical value (#317).
 - In Settings the field and its "I don't know" sit under the "More settings" fold of the Car and house page, closed when the page loads; in both apps a problem in the field opens the fold and holds it open until the next check finds none (#317). On the desktop the unit "kWh per day" is a text of its own (`UNIT_KWH_PER_DAY`) (#450).
-- The car's trip surcharge shares that fold, before the household use, in both apps' Settings, and on Android also on set-up's Car step; the car's "I don't know" stays outside it, after the daily distance (#452).
-- A trip surcharge outside 0 to 100% is refused under its field, which opens the fold, in both apps; the desktop's set-up does not show the trip surcharge (#452, #317).
 
 ### Typical values
 

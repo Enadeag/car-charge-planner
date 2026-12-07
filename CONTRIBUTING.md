@@ -51,5 +51,5 @@ The app is developed on KDE Plasma under Wayland and checked on Windows. If you 
 | [docs/dev/packaging.md](docs/dev/packaging.md) | You build or change a package: the jlink runtime, Linux and Windows packages, SBOMs, pictures in the documentation. |
 | [docs/translating.md](docs/translating.md) | You translate the app or add a language. |
 | [docs/providers.md](docs/providers.md) | You add a forecast provider. |
-| [docs/design/](docs/design/README.md) | You change how a part of the app behaves: the decisions per area (engine, trips, secrets, the desktop's Settings window, the Android app) that the code alone does not explain. |
+| [docs/design/](docs/design/README.md) | You change how a part of the app behaves: the decisions per area (engine, secrets, the desktop's Settings window, the Android app) that the code alone does not explain. |
 | [CONTEXT.md](CONTEXT.md) and [docs/adr/](docs/adr/) | You need the words the project uses, or the reason for a larger decision. |

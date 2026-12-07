@@ -1,6 +1,6 @@
 package nl.enadeag.carchargeplanner.engine.forecast;
 
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,8 +22,8 @@ public final class StepRules {
     /**
      * What is wrong with a provider's answer, in words; empty when it keeps the contract. Each step ends after it
      * starts, the steps follow each other in order without overlap, each power is a finite number that is not
-     * negative, each step falls within a trip's range of moments, from {@link Trip#EARLIEST_INSTANT} to before
-     * {@link Trip#INSTANTS_END}, and the steps together span at most {@link #MAX_SPAN}. Gaps (the night) are allowed.
+     * negative, each step falls within the engine's range of moments, from {@link Moments#EARLIEST} to before
+     * {@link Moments#END}, and the steps together span at most {@link #MAX_SPAN}. Gaps (the night) are allowed.
      *
      * @param steps a provider's answer, possibly empty
      * @return one text per problem, such as "step 3: power cannot be negative"; empty when there is none
@@ -48,11 +48,11 @@ public final class StepRules {
 
     private static List<String> problemsOf(ForecastStep step, Instant previousEnd) {
         var problems = new ArrayList<String>();
-        if (step.start().isBefore(Trip.EARLIEST_INSTANT)) {
-            problems.add("must start at " + Trip.EARLIEST_INSTANT + " or later");
+        if (step.start().isBefore(Moments.EARLIEST)) {
+            problems.add("must start at " + Moments.EARLIEST + " or later");
         }
-        if (!step.end().isBefore(Trip.INSTANTS_END)) {
-            problems.add("must end before " + Trip.INSTANTS_END);
+        if (!step.end().isBefore(Moments.END)) {
+            problems.add("must end before " + Moments.END);
         }
         if (!step.end().isAfter(step.start())) {
             problems.add("must end after it starts");

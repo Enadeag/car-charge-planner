@@ -6,8 +6,6 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.Models;
 import nl.enadeag.carchargeplanner.desktop.dashboard.PlannedDays;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.parts.ChipModel;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
@@ -24,10 +22,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,8 +31,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 class OutlookMapperTest {
 
@@ -339,116 +332,6 @@ class OutlookMapperTest {
     }
 
     @Test
-    void eachDayCarriesTheTripAdviceTheEngineShowsWithIt() {
-        var trip = new Trip(at(TODAY.plusDays(1), 8, 15), at(TODAY.plusDays(1), 19, 0), 160, false);
-        var advice = new TripAdvice(trip, new Percent(70), List.of(), new Percent(75), Optional.empty(),
-                new Percent(75), 0, new Percent(40), 70, new Percent(70), Optional.empty());
-        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(TODAY.plusDays(1))),
-                new Percent(50), false, Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30),
-                new Percent(80));
-
-        var plan = (DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip));
-
-        assertThat(plan.days()).extracting(day -> day.tripAdvice().stream().map(TripAdviceModel::title).toList())
-                .containsExactly(List.of(), List.of("Trip Saturday at 08:15, 160 km there and back."));
-    }
-
-    /** Saturday from 08:30 to Monday 19:00, 300 km; and one the owner makes without this car on Tuesday. */
-    private static final Trip LONG_TRIP = new Trip(at(TODAY.plusDays(1), 8, 30), at(TODAY.plusDays(3), 19, 0), 300,
-            false);
-    private static final Trip OTHER_CAR = new Trip(at(TODAY.plusDays(4), 8, 0), at(TODAY.plusDays(4), 18, 0), 200,
-            false, true);
-
-    /** Today with a window, Saturday the trip leaves without charging, Sunday to Tuesday without windows. */
-    private static DashboardModel.Plan withTrip(Messages messages) {
-        return withTrip(messages, 94, 94, 94, 32);
-    }
-
-    /** As above, with Saturday's levels at the start, the departure, the highest and the end. */
-    private static DashboardModel.Plan withTrip(Messages messages, double startPct, double departurePct,
-            double afterPct, double endPct) {
-        return withTrip(messages, startPct, List.of(new Percent(departurePct)), afterPct, endPct);
-    }
-
-    /** As above, with each of Saturday's departures. */
-    private static DashboardModel.Plan withTrip(Messages messages, double startPct, List<Percent> departures,
-            double afterPct, double endPct) {
-        var saturday = DayPlans.departing(TODAY.plusDays(1), new Percent(startPct), departures, List.of(),
-                new Percent(afterPct), new Percent(94), new Percent(endPct), 70, List.of());
-        var days = List.of(day(TODAY, window(TODAY, 11, 14, 0)), saturday,
-                DayPlans.of(TODAY.plusDays(2), new Percent(32), List.of(), new Percent(32), new Percent(80),
-                        new Percent(32), 0, List.of()),
-                DayPlans.of(TODAY.plusDays(3), new Percent(32), List.of(), new Percent(32), new Percent(80),
-                        new Percent(32), 0, List.of()),
-                DayPlans.of(TODAY.plusDays(4), new Percent(32), List.of(), new Percent(32), new Percent(80),
-                        new Percent(20), 12, List.of()));
-        var advice = new TripAdvice(LONG_TRIP, new Percent(94), List.of(), new Percent(94), Optional.empty(),
-                new Percent(94), 0, new Percent(42), 94, new Percent(94),
-                Optional.empty());
-        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, days, new Percent(50), false, Optional.empty(),
-                List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
-        return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),
-                List.of(LONG_TRIP, OTHER_CAR));
-    }
-
-    @Test
-    void theDayATripLeavesShowsTheLevelItLeavesAndDoesNotSayTheCarNeedsNoCharging() {
-        var saturday = withTrip(new Messages(Language.ENGLISH)).days().get(1);
-
-        assertThat(saturday.chips()).containsExactly(
-                new ChipModel(EnergySource.CAR, "Battery 94 → 32% after the trip"));
-        assertThat(saturday.note()).isEmpty();
-        assertThat(saturday.heading()).isEqualTo("No charge window");
-        assertThat(saturday.battery().levels()).isEqualTo("94 → 32% after the trip");
-    }
-
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', textBlock = """
-            50 | 50 | 50 | 31 | Battery 50 → 31% after the trip       | Accu 50 → 31% na de rit
-            50 | 80 | 80 | 61 | Battery 50 → 80%, 61% after the trip  | Accu 50 → 80%, 61% na de rit
-            50 | 50 | 80 | 71 | Battery 50%, 80% after the return     | Accu 50%, 80% na terugkomst
-            50 | 60 | 80 | 71 | Battery 50 → 60%, 80% after the return | Accu 50 → 60%, 80% na terugkomst
-            """)
-    void theDayATripLeavesSaysWhetherItChargesBeforeTheTripAfterTheReturnOrBoth(double start, double departure,
-            double after, double end, String english, String dutch) {
-        var inEnglish = withTrip(new Messages(Language.ENGLISH), start, departure, after, end).days().get(1);
-        var inDutch = withTrip(new Messages(Language.DUTCH), start, departure, after, end).days().get(1);
-
-        assertThat(inEnglish.chips()).extracting(ChipModel::text).containsExactly(english);
-        assertThat(inDutch.chips()).extracting(ChipModel::text).containsExactly(dutch);
-    }
-
-    @Test
-    void aDayWithTwoTripsAndSunBetweenThemChargesAfterTheReturn() {
-        // the first leaves at the 50 % start, the sun charges to 80 % before the second leaves
-        var departures = List.of(new Percent(50), new Percent(80));
-        var english = withTrip(new Messages(Language.ENGLISH), 50, departures, 80, 59.3).days().get(1);
-        var dutch = withTrip(new Messages(Language.DUTCH), 50, departures, 80, 59.3).days().get(1);
-
-        assertThat(english.chips()).extracting(ChipModel::text).containsExactly("Battery 50%, 80% after the return");
-        assertThat(english.battery().levels()).isEqualTo("50%, 80% after the return");
-        assertThat(dutch.chips()).extracting(ChipModel::text).containsExactly("Accu 50%, 80% na terugkomst");
-        assertThat(dutch.battery().levels()).isEqualTo("50%, 80% na terugkomst");
-    }
-
-    @Test
-    void theDaysTheCarIsAwayOnATripSaySoWithTheirBatteryChipAndATripWithoutThisCarDoesNot() {
-        var english = withTrip(new Messages(Language.ENGLISH)).days();
-        var dutch = withTrip(new Messages(Language.DUTCH)).days();
-
-        assertThat(english.subList(2, 4)).extracting(DayModel::note).containsOnly(
-                "The car is away on a trip, or there is too little solar power while it is home.");
-        assertThat(dutch.get(2).note())
-                .isEqualTo("De auto is weg voor een rit, of er is te weinig zonnestroom terwijl hij thuis is.");
-        assertThat(english.subList(2, 4)).extracting(DayModel::chips).allSatisfy(chips ->
-                assertThat(chips).extracting(ChipModel::text).containsExactly("Battery 32 → 32%"));
-        assertThat(english.get(4).heading()).isEqualTo("No charge window");
-        assertThat(english.get(4).note()).isEqualTo("There is too little solar power while the car is home.");
-        assertThat(english.get(4).chips()).isEmpty();
-        assertThat(english.get(0).chips()).extracting(ChipModel::text).contains("Battery 50 → 74%");
-    }
-
-    @Test
     void aDayThatNeedsNoChargingSaysOnlySoWithoutABatteryChip() {
         var english = plan(day(TODAY), withoutWindow(TODAY.plusDays(1), 79.6, 80)).days().get(1);
         var dutch = ((DashboardModel.Plan) DUTCH.map(planned(false, day(TODAY), withoutWindow(TODAY.plusDays(1), 80,
@@ -477,35 +360,6 @@ class OutlookMapperTest {
         assertThat(dutch.note()).isEqualTo("Er is te weinig zonnestroom terwijl de auto thuis is.");
     }
 
-    /** Today without a window at the target, with the grid charge for Saturday's trip starting this evening. */
-    private static DashboardModel.Plan gridChargeToday(Messages messages) {
-        var today = DayPlans.of(TODAY, new Percent(80), List.of(), new Percent(94), new Percent(80), new Percent(94), 0,
-                List.of());
-        var saturday = DayPlans.of(TODAY.plusDays(1), new Percent(94), List.of(), new Percent(94), new Percent(94),
-                new Percent(32), 70, List.of());
-        var grid = new TripGridCharge(window(TODAY, 20, 22, 14.6), TripGridCharge.Start.PLANNED);
-        var advice = new TripAdvice(LONG_TRIP, new Percent(94), List.of(), new Percent(80), Optional.of(grid),
-                new Percent(94), 0, new Percent(42), 94, new Percent(94),
-                Optional.empty());
-        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(today, saturday), new Percent(80), false,
-                Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
-        return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),
-                List.of(LONG_TRIP));
-    }
-
-    @Test
-    void theDayATripsGridChargeStartsOnSaysOnlyThatThereIsNoChargeWindowWithItsBatteryChip() {
-        var english = gridChargeToday(new Messages(Language.ENGLISH)).days().getFirst();
-        var dutch = gridChargeToday(new Messages(Language.DUTCH)).days().getFirst();
-
-        assertThat(english.heading()).isEqualTo("No charge window");
-        assertThat(english.note()).isEmpty();
-        assertThat(english.chips()).extracting(ChipModel::text).containsExactly("Battery 80 → 94%");
-        assertThat(english.kind()).isEqualTo(DayKind.NONE);
-        assertThat(dutch.heading()).isEqualTo("Geen laadvenster");
-        assertThat(dutch.note()).isEmpty();
-    }
-
     @Test
     void todayThatNeedsNoChargingStillNotesTheAssumedLevel() {
         var today = ((DashboardModel.Plan) MAPPER.map(planned(true, withoutWindow(TODAY, 80, 80)))).days().getFirst();
@@ -531,20 +385,6 @@ class OutlookMapperTest {
         var days = advised(advice, day(TODAY.plusDays(1)), day(TODAY.plusDays(2))).days();
 
         assertThat(days).extracting(DayModel::gridAdvice).containsOnly(Optional.empty());
-    }
-
-    @Test
-    void theDayWithTheGridAdviceKeepsItsTrips() {
-        var advice = new GridAdvice(TODAY.plusDays(1), 22, 8, 11.0, 30, Optional.empty(), Optional.empty());
-        var trip = new Trip(at(TODAY, 15, 0), at(TODAY, 18, 0), 40, false);
-        var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(TODAY.plusDays(1))),
-                new Percent(50), false, Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30),
-                new Percent(80));
-
-        var today = ((DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip))).days().get(0);
-
-        assertThat(today.gridAdvice()).isPresent();
-        assertThat(today.trips()).extracting(TripsModel.Listed::trip).containsExactly(trip);
     }
 
     @Test
@@ -671,29 +511,11 @@ class OutlookMapperTest {
     }
 
     @Test
-    void eachDayListsTheTripsTheEngineListsWithItInTheirWords() {
-        var plan = withTrip(new Messages(Language.ENGLISH));
-        var away = "Away Tomorrow 08:30 – Mon 6 Jul 19:00 · 300 km there and back";
-
-        assertThat(plan.days()).extracting(day -> day.trips().stream().map(TripsModel.Listed::text).toList())
-                .containsExactly(List.of(), List.of(away), List.of(away), List.of(away),
-                        List.of("Away 08:00 – 18:00 · 200 km there and back"));
-        assertThat(plan.days().get(1).trips()).extracting(TripsModel.Listed::trip).containsExactly(LONG_TRIP);
-    }
-
-    @Test
-    void thePlanTellsTheTripsInTheHomesZone() {
-        var plan = withTrip(new Messages(Language.ENGLISH));
-
-        assertThat(plan.trips()).isEqualTo(new TripsModel(BRUSSELS));
-    }
-
-    @Test
     void theComingAwayPeriodsAreTheEnginesInTheirWords() {
         var ended = new OneOffAwayPeriod(at(TODAY, 6, 0), at(TODAY, 8, 0));
         var tomorrow = OneOffAwayPeriod.allDay(TODAY.plusDays(1), BRUSSELS);
 
-        var plan = (DashboardModel.Plan) MAPPER.map(planned(false, day(TODAY)), List.of(ended, tomorrow), List.of());
+        var plan = (DashboardModel.Plan) MAPPER.map(planned(false, day(TODAY)), List.of(ended, tomorrow));
 
         assertThat(plan.away().coming()).containsExactly(
                 new OneOffAwayModel.Listed(tomorrow, "Tomorrow, all day"));

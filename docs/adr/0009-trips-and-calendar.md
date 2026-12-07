@@ -61,3 +61,7 @@ Two parts of layer 2 changed before it was built (#234, #235). **Geoapify replac
 ## Note, 2026-10-30
 
 **Layer 2 is withdrawn** by [ADR 0010](0010-android-app.md). The calendar trips as built are not what they should be, and the feature needs a new design before it comes back; none of it was released, so the calendar reader, the route service and ical4j are removed (#261). Layer 1, trips entered by hand, still holds.
+
+## Note, 2026-12-07
+
+**Layer 1 is replaced** by [ADR 0012](0012-away-with-a-distance.md): a one-off away period with an optional distance takes the place of trips, and the trip surcharge is a fixed 15%.

@@ -18,6 +18,7 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
+import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.config.CompassPoint;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
@@ -41,14 +42,13 @@ import nl.enadeag.carchargeplanner.engine.forecast.providers.ForecastSolar;
 import nl.enadeag.carchargeplanner.engine.forecast.providers.OpenMeteo;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.ToldTrips;
+import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
 import nl.enadeag.carchargeplanner.engine.secrets.Keychain;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
-import nl.enadeag.carchargeplanner.engine.trip.TripFile;
 import nl.enadeag.carchargeplanner.host.AppName;
 import java.io.IOException;
 import java.net.URI;
@@ -130,10 +130,10 @@ final class SetUpFixture {
                 providers,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripFile(folder.resolve("trips.json"), FILES, clock),
+                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, clock),
-                        new ToldTrips(folder.resolve("trip-notices.json"), FILES, clock), _ -> { }));
+                        new ToldChecks(folder.resolve("battery-checks.json"), FILES, clock), _ -> { }));
     }
 
     private static HttpGet offline() {

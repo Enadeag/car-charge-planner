@@ -9,16 +9,12 @@ import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.notify.Announcement;
 import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
 import nl.enadeag.carchargeplanner.engine.notify.Notice;
-import nl.enadeag.carchargeplanner.engine.notify.TripChargeStart;
-import nl.enadeag.carchargeplanner.engine.notify.TripShort;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
-import java.time.ZoneId;
 
 /**
- * What the engine tells the owner, in words: which window, and what to set in the charger's app; and what a trip asks
- * of the owner. Also the test notification, which shows the owner what an announcement looks like. A trip is named by
- * the weekday and time of its departure, as a notification may be read later than it came.
+ * What the engine tells the owner, in words: which window, and what to set in the charger's app; and the battery check
+ * before a departure, named by the weekday and time of the departure, as a notification may be read later than it
+ * came. Also the test notification, which shows the owner what an announcement looks like.
  */
 public final class AnnouncementTexts {
 
@@ -36,24 +32,21 @@ public final class AnnouncementTexts {
     /**
      * The notification for a notice of the engine.
      *
-     * @param notice the window the engine announces, or what it tells about a trip
+     * @param notice the window the engine announces, or the battery check before a departure
      * @return in the language spoken now: for a window, a title with its times and a body with the current, the power
-     *     and the energy, and for a grid charge the charge limit; for a trip's grid charge, when to start, the trip and
-     *     the charge limit, then the current and the power; for the battery check, the trip and the level the plan
-     *     assumes, opening the battery level's entry when clicked; for a trip that is short, the trip and the
-     *     distance
+     *     and the energy, and for a grid charge the charge limit; for the battery check, the departure and the level
+     *     the plan assumes, opening the battery level's entry when clicked
      */
     public NotificationText notification(Notice notice) {
         var messages = language.messages();
         return switch (notice) {
             case Announcement announcement -> announcement(announcement, messages);
-            case TripChargeStart start -> chargeStart(start, messages);
             case BatteryCheck check -> new NotificationText(messages.text(TextKey.NOTIFY_LEVEL_TITLE),
-                    messages.text(TextKey.NOTIFY_LEVEL_BODY, weekday(check.trip(), check.zone(), messages),
-                            messages.time(check.trip().departure(), check.zone()),
+                    messages.text(TextKey.NOTIFY_LEVEL_BODY,
+                            messages.weekday(check.departure().start().atZone(check.zone()).toLocalDate()),
+                            messages.time(check.departure().start(), check.zone()),
                             messages.whole(check.levelPct().value())),
                     NotificationTarget.BATTERY_LEVEL);
-            case TripShort tripShort -> shortTrip(tripShort, messages);
         };
     }
 
@@ -80,40 +73,10 @@ public final class AnnouncementTexts {
         return messages.text(TextKey.NOTIFY_GRID_BODY, energy, messages.whole(announcement.minimumPct().value()), limit);
     }
 
-    private static NotificationText chargeStart(TripChargeStart start, Messages messages) {
-        var window = start.window();
-        var zone = start.zone();
-        var day = weekday(start.trip(), zone, messages);
-        var departure = messages.time(start.trip().departure(), zone);
-        var limit = messages.whole(start.chargeLimitPct().value());
-        var setting = setting(window, start.phases(), messages);
-        return switch (start.start()) {
-            case PLANNED -> new NotificationText(
-                    messages.text(TextKey.NOTIFY_GRID_TITLE, messages.span(window.start(), window.end(), zone)),
-                    messages.text(TextKey.NOTIFY_TRIP_START_BODY, messages.time(window.start(), zone), day, departure,
-                            limit) + " " + setting);
-            case NOW -> new NotificationText(messages.text(TextKey.NOTIFY_TRIP_NOW_TITLE),
-                    messages.text(TextKey.NOTIFY_TRIP_NOW_BODY, day, departure, limit) + " " + setting);
-            case NOW_OUTSIDE_CHARGING_HOURS -> new NotificationText(messages.text(TextKey.NOTIFY_TRIP_NOW_TITLE),
-                    messages.text(TextKey.NOTIFY_TRIP_NOW_OUTSIDE_BODY, day, departure, limit) + " " + setting);
-        };
-    }
-
-    private NotificationText shortTrip(TripShort tripShort, Messages messages) {
-        return new NotificationText(messages.text(TextKey.NOTIFY_SHORT_TITLE),
-                messages.text(TextKey.NOTIFY_SHORT_BODY, weekday(tripShort.trip(), tripShort.zone(), messages),
-                        messages.time(tripShort.trip().departure(), tripShort.zone()),
-                        messages.whole(Math.ceil(tripShort.kmShort())), "km"));
-    }
-
     /** What to set in the charger's app: the current, per phase on three phases, and the power. */
     private static String setting(Window window, Phases phases, Messages messages) {
         return messages.text(phases == Phases.THREE ? TextKey.NOTIFY_SET_THREE_PHASES : TextKey.NOTIFY_SET_ONE_PHASE,
                 window.amps(), messages.decimal(window.powerKw()));
-    }
-
-    private static String weekday(Trip trip, ZoneId zone, Messages messages) {
-        return messages.weekday(trip.firstDay(zone));
     }
 
     /**

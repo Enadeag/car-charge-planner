@@ -27,7 +27,6 @@ import nl.enadeag.carchargeplanner.android.home.AwayEntry
 import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
-import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
@@ -75,10 +74,9 @@ class SavedBeforeAnyPlanScreenTest {
         val outlook = HomeOutlook(access, scope, clock) { }
         val battery = BatteryEntry(kept, NumberText(Locale.ENGLISH), access, scope) { }
         val away = AwayEntry(kept, access, scope, clock, outlook::awayChanged)
-        val trips = TripEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope, clock) { }
         val notice = HomeNotice(Saves(access, scope), scope) { }
         compose.setContent {
-            AppTheme { HomeScreen(outlook, notice, battery, away, trips, { tokyo }, allowedCard(scope)) { } }
+            AppTheme { HomeScreen(outlook, notice, battery, away, { tokyo }, allowedCard(scope)) { } }
         }
         compose.waitForIdle()
     }

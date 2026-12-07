@@ -588,28 +588,6 @@ class SettingsScreenTest {
         foldIsOpen(false)
     }
 
-    @Test
-    fun theTripSurchargeIsFoldedWithTheHouseholdUseAndAProblemInItOpensTheFoldAndTakesTheFocus() {
-        show()
-        open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_daily_distance)).assert(hasText(DISTANCE_UNIT, substring = true))
-            .assert(hasText(text(R.string.car_daily_distance_hint), substring = true))
-        field(text(R.string.car_trip_surcharge)).assertDoesNotExist()
-        compose.onAllNodesWithText(text(R.string.more_settings)).assertCountEquals(1)
-        click(R.string.more_settings)
-        field(text(R.string.car_trip_surcharge)).performTextReplacement("101")
-        click(R.string.more_settings)
-        foldIsOpen(false)
-
-        click(R.string.action_save)
-        compose.waitForIdle()
-
-        foldIsOpen(true)
-        field(text(R.string.car_trip_surcharge)).assertIsFocused()
-        field(text(R.string.household_use)).assertExists()
-        assertThat(access.written).isEmpty()
-    }
-
     private fun withCharger(charger: Charger): EngineConfig {
         val own = stored.withSystem(stored.system().withCharger(charger), TypicalValues.NONE)
         access.settings = StartState.Ready(own)

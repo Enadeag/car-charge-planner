@@ -12,7 +12,6 @@ import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.InstantSource;
 import java.util.List;
 import javafx.application.Platform;
@@ -43,13 +42,12 @@ public final class Dashboard {
     /** The latest outlook; null until the engine gives one. */
     private Outlook outlook;
     private List<OneOffAwayPeriod> awayPeriods = List.of();
-    private List<Trip> trips = List.of();
     /** The change that could not be stored, shown until the owner closes it; null when none shows. */
     private UnsavedChange unsaved;
 
     /**
      * Makes the dashboard, hidden, showing that the forecast is being fetched until
-     * {@link #show(Outlook, List, List)} is called.
+     * {@link #show(Outlook, List)} is called.
      *
      * @param icon the app icon, for the window's title bar and the taskbar
      * @param appName the app's name, for the header and the window's title bar; the same in every language
@@ -59,7 +57,7 @@ public final class Dashboard {
      *     ({@code Platform.getPreferences().reducedMotionProperty()}); the charts then change without moving; never
      *     null
      * @param clock tells when the popup closed, so the click on the tray icon that closed it does not open it again,
-     *     and when the owner saves an away period or a trip, which must not have ended by then
+     *     and when the owner saves an away period, which must not have ended by then
      * @param taskbarHiding how this system keeps the popup out of its taskbar
      * @param language the language the texts are in, followed while the app runs; never null
      * @param providers the known forecast providers, which name a provider that refused its API key;
@@ -128,15 +126,12 @@ public final class Dashboard {
      * @param outlook the engine's latest plan, or why there is none; never null
      * @param awayPeriods the away periods the owner entered for specific days, as the engine stores them, in order of
      *     their start; may be empty, and those that ended before the plan was made are not listed
-     * @param trips the trips the owner entered, as the engine stores them, in order of their departure; may be empty
      */
-    public void show(Outlook outlook, List<OneOffAwayPeriod> awayPeriods, List<Trip> trips) {
+    public void show(Outlook outlook, List<OneOffAwayPeriod> awayPeriods) {
         var periods = List.copyOf(awayPeriods);
-        var entered = List.copyOf(trips);
         Platform.runLater(() -> {
             this.outlook = outlook;
             this.awayPeriods = periods;
-            this.trips = entered;
             showAgain();
         });
     }
@@ -176,14 +171,13 @@ public final class Dashboard {
     }
 
     private DashboardModel model(OutlookMapper mapper) {
-        return outlook == null ? mapper.loading() : mapper.map(outlook, awayPeriods, trips);
+        return outlook == null ? mapper.loading() : mapper.map(outlook, awayPeriods);
     }
 
     private DashboardView newView() {
         var made = new DashboardView(this::detach, this::fitToContent, reducedMotion, appName, messages);
         made.onBatteryEntered(pct -> actions.batteryEntered().accept(new Percent(pct)));
         made.onOneOffAwayChange(actions.oneOffAdded(), actions.oneOffRemoved(), clock);
-        made.onTripChange(actions.tripAdded(), actions.tripChanged(), actions.tripRemoved(), clock);
         made.onWeeklyAway(actions.openWeeklyAway());
         made.onSettings(actions.settings());
         made.onSetUp(actions.setUp());

@@ -3,21 +3,15 @@ package nl.enadeag.carchargeplanner.engine.dashboard;
 /** Why a day without a charge window has none. */
 public enum NoWindowReason {
 
-    /** The day is the grid advice's day, whatever the trips. */
+    /** The day is the grid advice's day. */
     GRID,
 
-    /** A trip the plan advises on leaves that day; the dashboard says nothing more, the trip advice does. */
-    DEPARTURE,
-
-    /** The car is away that day on a stored trip made with it, by {@code Trip.covers} in the home's time zone. */
-    AWAY,
-
     /**
-     * None of the above, and a grid charge starts that day, in the home's time zone: a trip's, or the grid advice's
-     * when its window lies on a day before the one it is about. The card says only that there is no charge window and
-     * shows the battery, as on a departure day: the advice beside it tells about the charge. It gives no reason for the
-     * missing window, as none would always be true: a battery already full has no use for the sun, and the day's own
-     * driving may be what makes the grid charge needed.
+     * Not the grid advice's day, and its grid charge starts that day, in the home's time zone, as its window lies on a
+     * day before the one it is about. The card says only that there is no charge window and shows the battery: the
+     * advice beside it tells about the charge. It gives no reason for the missing window, as none would always be
+     * true: a battery already full has no use for the sun, and the day's own driving may be what makes the grid charge
+     * needed.
      */
     GRID_CHARGE_STARTS,
 

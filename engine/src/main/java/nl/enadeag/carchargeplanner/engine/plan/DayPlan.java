@@ -10,18 +10,19 @@ import java.util.List;
  *
  * @param date the local date
  * @param startLevelPct the battery level at the start of the day
- * @param departureLevelPcts the battery level at each of the day's departures, in time order, after the solar
- *     charging and a trip's grid charge before it; empty on a day without a departure
+ * @param departureLevelPcts the battery level at each of the day's departures with a distance, in time order, after
+ *     the solar charging before it; empty on a day without one
  * @param windows the charge windows of the day in time order, possibly none
  * @param levelAfterChargingPct the highest of the day's battery levels: its start level, the level at each departure,
  *     the level after its last solar charging, and its end level
  * @param chargeToPct the battery level the day's solar charging aims at, the target charge level or more: more on a
- *     day the plan charges above the target for a trip; on a day with a departure the highest of the parts before and
- *     after it. A trip's grid charge does not raise it.
- * @param endLevelPct the battery level at the end of the day, after its driving and a trip's grid charge that runs
- *     after it; at most 100, and 0 when driving takes more than is left and no grid charge follows
+ *     departure's day and the day before when it needs more; on a day with a departure the highest of the parts
+ *     before and after it
+ * @param endLevelPct the battery level at the end of the day, after its driving; 0 when driving takes more than is
+ *     left
  * @param drivingPct the part of the battery driving takes off the day in percent, 0 or more: the daily distance, and
- *     the trips that depart on the day; more than 100 when the driving needs more than the battery holds
+ *     the drives of the departures with a distance on the day; more than 100 when the driving needs more than the
+ *     battery holds
  * @param drivingShortPct the part of the day's driving the battery cannot hold, in percent, from 0 to
  *     {@code drivingPct}: 0 when the battery holds it all
  * @param forecast the forecast steps that start on the day in the home's time zone, in time order; empty when the
@@ -68,9 +69,8 @@ public record DayPlan(
     }
 
     /**
-     * The level the day's solar charging aims at as a level to charge to: rounded up to a whole percent, the way
-     * {@link TripAdvice#chargeLimitPct()} gives a trip's charge limit, so a battery shown at this number holds what the
-     * plan wanted.
+     * The level the day's solar charging aims at as a level to charge to: rounded up to a whole percent, the way a
+     * grid advice gives its charge limit, so a battery shown at this number holds what the plan wanted.
      *
      * @return {@link #chargeToPct()} rounded up to a whole percent, at most 100
      */

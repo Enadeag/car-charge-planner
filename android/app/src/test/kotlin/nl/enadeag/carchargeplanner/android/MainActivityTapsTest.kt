@@ -27,11 +27,11 @@ import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.ui.notify.Notifications
 import nl.enadeag.carchargeplanner.android.ui.notify.createNoticeChannels
 import nl.enadeag.carchargeplanner.android.ui.text
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Rule
@@ -93,13 +93,13 @@ class MainActivityTapsTest {
 
     private fun entry() = compose.onNode(isDialog())
 
-    /** Posts a battery check for a trip, as the engine would, and gives back its notification. */
+    /** Posts a battery check for a departure, as the engine would, and gives back its notification. */
     private fun batteryCheck(departure: Instant): Notification {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         createNoticeChannels(app)
-        val trip = Trip(departure, departure.plus(Duration.ofHours(8)), 240.0, false)
+        val away = OneOffAwayPeriod(departure, departure.plus(Duration.ofHours(8))).withDistance(240)
         Notifications(app, Clock.fixed(departure.minus(Duration.ofHours(2)), ZoneOffset.UTC))
-            .announce(BatteryCheck(trip, Percent(40.0), zone))
+            .announce(BatteryCheck(away, Percent(40.0), zone))
         return shadowOf(manager).getNotification("battery_check:${departure.epochSecond}", 0)
     }
 

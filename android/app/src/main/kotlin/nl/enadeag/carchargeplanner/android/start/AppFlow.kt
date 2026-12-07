@@ -17,7 +17,6 @@ import nl.enadeag.carchargeplanner.android.home.AwayEntry
 import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
-import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.settings.SettingsPage
 import nl.enadeag.carchargeplanner.android.settings.SettingsSession
 import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
@@ -48,8 +47,7 @@ import nl.enadeag.carchargeplanner.engine.config.EngineConfig
  * @property phoneZone the phone's time zone as it is now; the screens read it from here only
  * @param language the app's language now, as the place search takes it, such as "nl"
  * @param mainThread the screens' own thread, where a Settings save reads its forms: `Dispatchers.Main.immediate`
- * @param clock tells the home how old the plan it shows is, which day is today for a trip entered there, and whether
- *     an away period or a trip entered there has passed
+ * @param clock tells the home how old the plan it shows is, and whether an away period entered there has passed
  * @param seen gets each plan the home asked for, so a Problems notification it no longer shows goes
  */
 class AppFlow(private val access: EngineAccess, private val saves: Saves, private val phone: PhoneLocation,
@@ -96,10 +94,9 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
          * @property notice the outcome of a Settings save that no screen showed yet
          * @property battery the entry of the battery level the car shows
          * @property away the changes to the one-off away periods
-         * @property trips the changes to the trips
          */
         data class Home(val outlook: HomeOutlook, val notice: HomeNotice, val battery: BatteryEntry,
-            val away: AwayEntry, val trips: TripEntry) : Screen
+            val away: AwayEntry) : Screen
 
         /**
          * Settings: the list of its pages, or one page.
@@ -170,7 +167,6 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
         if (state !is StartState.Ready) {
             BatteryEntry.forget(handle)
             AwayEntry.forget(handle)
-            TripEntry.forget(handle)
         }
         val own = nextScope()
         val battery = batteryAsked
@@ -196,15 +192,14 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
 
     /**
      * The home, which keeps nothing of set-up in the handle; its entries come back as the handle has them, and a
-     * level, an away period or a trip saved there has the plan made again.
+     * level or an away period saved there has the plan made again.
      */
     private fun home(own: CoroutineScope, kept: HomeOutlook.Kept? = null): Screen.Home {
         SetUpSession.forget(handle)
         val outlook = HomeOutlook(access, own, clock, saves.changes, kept, seen, ::read)
         return Screen.Home(outlook, HomeNotice(saves, own, ::show),
             BatteryEntry(handle, numbers, access, own, outlook::planAgain),
-            AwayEntry(handle, access, own, clock, outlook::awayChanged),
-            TripEntry(handle, numbers, access, own, clock, outlook::tripsChanged))
+            AwayEntry(handle, access, own, clock, outlook::awayChanged))
     }
 
     private fun settings(own: CoroutineScope, config: EngineConfig): Screen.Settings {

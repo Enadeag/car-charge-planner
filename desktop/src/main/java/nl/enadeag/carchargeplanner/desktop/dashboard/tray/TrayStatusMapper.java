@@ -60,9 +60,9 @@ final class TrayStatusMapper {
     }
 
     private TrayStatus plan(Outlook.Planned planned) {
-        // builds the whole view, the trip advice too, without the stored away periods and trips, which the tray does
-        // not have; it reads only the grid advice, which ignores them
-        var dashboard = planned.dashboard(List.of(), List.of());
+        // builds the whole view without the stored away periods, which the tray does not have; it reads only the grid
+        // advice, which ignores them
+        var dashboard = planned.dashboard(List.of());
         var advice = dashboard.gridAdvice()
                 .map(new GridAdviceMapper(dashboard.zone(), dashboard.levels(), messages)::map);
         if (advice.isPresent()) {

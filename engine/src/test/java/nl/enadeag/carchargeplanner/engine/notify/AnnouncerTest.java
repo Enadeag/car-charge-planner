@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import nl.enadeag.carchargeplanner.LogCapture;
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
@@ -15,6 +16,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
+import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
@@ -93,7 +95,7 @@ class AnnouncerTest {
 
     private Announcer announcer() {
         return new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                new ToldTrips(folder.resolve("trip-notices.json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
     }
 
@@ -109,7 +111,7 @@ class AnnouncerTest {
     private List<Window> check(List<DayPlan> days, Instant now) {
         var fresh = new Announcer(
                 new AnnouncedWindows(folder.resolve("fresh-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
-                new ToldTrips(folder.resolve("trips-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("checks-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
         return check(fresh, days, now, 15);
     }
@@ -308,7 +310,7 @@ class AnnouncerTest {
 
     /** When the next notice is due with a forecast fetched five minutes before now and the given lead time. */
     private static Optional<Instant> nextDue(Announcer announcer, List<DayPlan> days, Instant now, int leadMinutes) {
-        return announcer.nextDue(days, List.of(), forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now,
+        return announcer.nextDue(days, forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now,
                 config(leadMinutes));
     }
 
@@ -450,10 +452,10 @@ class AnnouncerTest {
         var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
         var now = at(DAY, 4, 0);
 
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, List.of(), forecast(now, Freshness.FRESH), now,
+        assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, forecast(now, Freshness.FRESH), now,
                 config(15))).contains(at(DAY, 5, 15));
         var withoutWindow = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.empty(), Optional.empty());
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow, List.of(),
+        assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow,
                 forecast(now, Freshness.FRESH), now, config(15))).contains(at(DAY, 5, 45));
     }
 
@@ -461,7 +463,7 @@ class AnnouncerTest {
     void nothingIsDueOnAForecastThatCouldNotBeRefreshed() {
         var now = at(DAY, 7, 0);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), forecast(now, Freshness.STALE), now,
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), forecast(now, Freshness.STALE), now,
                 config(15))).isEmpty();
     }
 
@@ -472,7 +474,7 @@ class AnnouncerTest {
         var now = at(DAY, 7, 0);
         var source = forecast(at(DAY, fetchedHour, fetchedMinute), Freshness.CACHED);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), source, now, config(15)).isPresent())
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), source, now, config(15)).isPresent())
                 .isEqualTo(due);
     }
 
@@ -481,9 +483,9 @@ class AnnouncerTest {
         var now = at(DAY, 7, 0);
         var source = forecast(at(DAY, 6, 0), Freshness.CACHED);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), source, now, config(15)))
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), source, now, config(15)))
                 .contains(at(DAY, 9, 45));
-        assertThat(announcer().nextDue(dayWith(window(13, 14)), List.of(), source, now, config(15))).isEmpty();
+        assertThat(announcer().nextDue(dayWith(window(13, 14)), source, now, config(15))).isEmpty();
     }
 
     /** On the last Sunday of October Brussels turns its clocks back from 03:00 to 02:00. */
@@ -494,12 +496,62 @@ class AnnouncerTest {
         var night = new Window(start, start.plus(Duration.ofHours(2)), 16, 3.7, 0, 7.4);
         var now = day.atStartOfDay(BRUSSELS).toInstant();
 
-        var due = announcer().nextDue(List.of(day(day, night)), List.of(), forecast(now, Freshness.FRESH), now,
+        var due = announcer().nextDue(List.of(day(day, night)), forecast(now, Freshness.FRESH), now,
                 config(90));
 
         // 90 minutes before 02:15 UTC is 00:45 UTC: 02:45 in summer time, before the clocks went back
         assertThat(due).contains(Instant.parse("2026-10-25T00:45:00Z"));
         assertThat(due.orElseThrow().atZone(BRUSSELS).toLocalTime()).isEqualTo(LocalTime.of(2, 45));
         assertThat(due.orElseThrow().atZone(BRUSSELS).getOffset()).isEqualTo(ZoneOffset.ofHours(2));
+    }
+
+    /** A departure with a distance on the day after {@link #DAY}, from the given hour until 20:00. */
+    private static Departure departure(int hour) {
+        var away = new OneOffAwayPeriod(at(DAY.plusDays(1), hour, 0), at(DAY.plusDays(1), 20, 0)).withDistance(300);
+        return new Departure(away, 90, 120, new Percent(50));
+    }
+
+    /** The departures the announcer asks a battery check for at each moment, in turn. */
+    private List<List<Instant>> asked(List<Departure> departures, Optional<Instant> entered, Instant... moments) {
+        var asked = new ArrayList<List<Instant>>();
+        var notices = new ArrayList<Notice>();
+        var announcer = new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), notices::add);
+        for (var now : moments) {
+            notices.clear();
+            announcer.askBatteryCheckDue(departures, new PlanLevel(new Percent(50), entered),
+                    forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now, config(15));
+            asked.add(notices.stream().map(notice -> ((BatteryCheck) notice).departure().start()).toList());
+        }
+        return asked;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 18, 59, false", "0, 19, 0, true", "0, 23, 59, true", "1, 0, 0, false", "1, 7, 0, false"})
+    void theBatteryCheckIsAskedFromTheEveningBeforeADepartureUntilMidnight(int dayAfter, int hour, int minute,
+            boolean expected) {
+        var asked = asked(List.of(departure(9)), Optional.empty(), at(DAY.plusDays(dayAfter), hour, minute));
+
+        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, 23, 59, true", "0, 0, 0, false", "0, 18, 0, false"})
+    void onlyALevelEnteredOnTheDayOfTheCheckSkipsIt(int day, int hour, int minute, boolean expected) {
+        var entered = at(DAY.plusDays(day), hour, minute);
+
+        var asked = asked(List.of(departure(9)), Optional.of(entered), at(DAY, 19, 0));
+
+        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
+    }
+
+    @Test
+    void twoDeparturesOnOneDayAreEachAskedAboutOnce() {
+        var early = departure(7);
+        var late = departure(15);
+
+        var asked = asked(List.of(early, late), Optional.empty(), at(DAY, 19, 0), at(DAY, 21, 0));
+
+        assertThat(asked).containsExactly(List.of(early.away().start(), late.away().start()), List.of());
     }
 }

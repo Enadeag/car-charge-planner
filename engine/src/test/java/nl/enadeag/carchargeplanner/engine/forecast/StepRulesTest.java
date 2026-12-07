@@ -3,7 +3,7 @@ package nl.enadeag.carchargeplanner.engine.forecast;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -78,7 +78,7 @@ class StepRulesTest {
 
     @Test
     void aStepMayStartAtTheEarliestMomentButNotBefore() {
-        var earliest = Trip.EARLIEST_INSTANT;
+        var earliest = Moments.EARLIEST;
 
         assertThat(StepRules.problems(List.of(new ForecastStep(earliest, earliest.plusSeconds(3600), 1)))).isEmpty();
         assertThat(StepRules.problems(List.of(new ForecastStep(earliest.minusNanos(1), earliest.plusSeconds(3600), 1))))
@@ -87,7 +87,7 @@ class StepRulesTest {
 
     @Test
     void aStepMustEndBeforeTheYearTenThousand() {
-        var end = Trip.INSTANTS_END;
+        var end = Moments.END;
 
         assertThat(StepRules.problems(List.of(new ForecastStep(end.minusSeconds(3600), end.minusNanos(1), 1))))
                 .isEmpty();

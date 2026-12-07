@@ -20,11 +20,7 @@ public record UnsavedChange(Kind kind, RuntimeException failure) {
         /** A one-off away period, added. */
         AWAY_PERIOD(TextKey.NOT_SAVED_AWAY_PERIOD),
         /** A one-off away period, removed. */
-        AWAY_PERIOD_REMOVAL(TextKey.NOT_REMOVED_AWAY_PERIOD),
-        /** A trip, added or changed. */
-        TRIP(TextKey.NOT_SAVED_TRIP),
-        /** A trip, removed. */
-        TRIP_REMOVAL(TextKey.NOT_REMOVED_TRIP);
+        AWAY_PERIOD_REMOVAL(TextKey.NOT_REMOVED_AWAY_PERIOD);
 
         private final TextKey sentence;
 

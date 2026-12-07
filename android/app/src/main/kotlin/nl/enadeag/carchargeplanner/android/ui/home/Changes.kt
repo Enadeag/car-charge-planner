@@ -18,7 +18,7 @@ import nl.enadeag.carchargeplanner.android.ui.components.FailureVisuals
 import nl.enadeag.carchargeplanner.android.ui.components.makeRoom
 
 /**
- * The row whose Remove was pressed, a one-off away period or a trip, and the rows as they were then, which drawing
+ * The row whose Remove was pressed, a one-off away period, and the rows as they were then, which drawing
  * never reads, so the focus moves on once the list no longer has it; a Remove that failed forgets it, as its row stays
  * in the list.
  *
@@ -28,7 +28,7 @@ import nl.enadeag.carchargeplanner.android.ui.components.makeRoom
 internal class Going<K>(var row: K? = null, var rows: List<K> = listOf())
 
 /**
- * The row an Undo is adding back, a one-off away period or a trip, which drawing never reads: the list on the page in
+ * The row an Undo is adding back, a one-off away period, which drawing never reads: the list on the page in
  * view puts the focus on it once it shows; an Undo that failed forgets it.
  *
  * @property row the row; null when no Undo is under way
@@ -66,7 +66,7 @@ internal sealed interface Said<out K> {
 }
 
 /**
- * What the changes to a list of the dashboard came to, the one-off away periods' or the trips', each said once in a
+ * What the changes to a list of the dashboard came to, the one-off away periods', each said once in a
  * snackbar: an added or changed row; a removed one, with Undo, which adds it back; a Remove or another change that
  * failed, with the English details and a button to close it.
  *
@@ -120,7 +120,7 @@ internal fun <K, N : Any> ChangeOutcome(notices: StateFlow<N?>, shown: () -> Uni
  * of that kind is open, the notice stays.
  *
  * @param failed the entry's failed store
- * @param message what failed, such as "Not saved: the trip could not be written."
+ * @param message what failed, such as "Not saved: the away period could not be written."
  * @param edit opens the entry on what the failed store kept; false when it did not open
  * @param close forgets the failed store
  * @param shown called as a failed store is shown

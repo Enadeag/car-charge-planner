@@ -7,7 +7,7 @@ import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.engine.store.Stored;
 import nl.enadeag.carchargeplanner.engine.store.StoredFile;
 import nl.enadeag.carchargeplanner.engine.store.StoredJson;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -28,7 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
  * The last good forecast of each provider, the end of its cool-down and whether it failed when it was last asked, in a
  * file per provider, so they survive a restart and reach another process, such as one woken only to plan from the
  * stored forecast. A file that cannot be read, or holds a forecast for another system, is not used; a part of it that
- * is damaged, such as a moment outside a trip's range or steps that break {@link StepRules}, counts as missing, so a
+ * is damaged, such as a moment outside the engine's range of moments or steps that break {@link StepRules}, counts as missing, so a
  * forecast is fetched again. A folder that cannot be written does not stop planning. Each file is kept in memory
  * until it changes on disk.
  */
@@ -230,11 +230,11 @@ public final class ForecastCache {
         }
     }
 
-    /** A moment in a trip's range, from {@link Trip#EARLIEST_INSTANT} to before {@link Trip#INSTANTS_END}. */
+    /** A moment in the engine's range of moments, from {@link Moments#EARLIEST} to before {@link Moments#END}. */
     private static Optional<Instant> instant(JsonNode stamp) {
         try {
             return stamp.isString() ? Optional.of(Instant.parse(stamp.stringValue()))
-                    .filter(moment -> !moment.isBefore(Trip.EARLIEST_INSTANT) && moment.isBefore(Trip.INSTANTS_END))
+                    .filter(moment -> !moment.isBefore(Moments.EARLIEST) && moment.isBefore(Moments.END))
                     : Optional.empty();
         } catch (DateTimeException ignored) {
             return Optional.empty();

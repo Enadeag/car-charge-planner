@@ -29,3 +29,5 @@ Decided with the maintainer on 2026-12-07, when the project went back to the bas
 - ADR 0009 layer 1 is replaced by this record; layer 2 was withdrawn by ADR 0010 already.
 - `engine/plan` loses `TripGridCharge`, `TripAdvice` and the trip notices; the grid advice gains a deadline. This is the heaviest change of the rework and gets the separate Test and Security reviews.
 - The trip entries, the Trips card and the departure-day wordings of both apps go; the away entry gains a distance field.
+
+Note, 2026-12-07: a trip that was not with this car is dropped in the conversion, not turned into an away period: away means the car is not at home.

@@ -156,7 +156,7 @@ final class SetUpView extends BorderPane {
                 (provider, text) -> stores.searchPlaces(provider, text, messages.language().code()),
                 stores::hasPlaceSearch, background, messages);
         var solar = new SolarPage(stores::thisYear, true, messages);
-        var car = new CarCard(messages, false);
+        var car = new CarCard(messages);
         var charger = new ChargerPage(true, messages);
         // a provider's own Test asks for the system as it was when the owner reached the forecast step
         var system = new AtomicReference<HomeSystem>();

@@ -6,7 +6,6 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.UnsavedChange.Kind;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.function.Consumer;
@@ -52,24 +51,6 @@ final class DashboardChanges {
      */
     void removeAwayPeriod(OneOffAwayPeriod period) {
         save("the removal of the away period", Kind.AWAY_PERIOD_REMOVAL, () -> engine.removeAwayPeriod(period));
-    }
-
-    void addTrip(Trip trip) {
-        save("the trip", Kind.TRIP, () -> engine.addTrip(trip));
-    }
-
-    /** The trip is as the dashboard showed it, changed is as the owner changed it. */
-    void changeTrip(Trip trip, Trip changed) {
-        save("the change to the trip", Kind.TRIP, () -> engine.changeTrip(trip, changed));
-    }
-
-    /**
-     * Forgets a trip the owner removed.
-     *
-     * @param trip the trip as the dashboard showed it
-     */
-    void removeTrip(Trip trip) {
-        save("the removal of the trip", Kind.TRIP_REMOVAL, () -> engine.removeTrip(trip));
     }
 
     private void save(String what, Kind kind, Change change) {

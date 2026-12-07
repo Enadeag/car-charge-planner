@@ -79,9 +79,9 @@ It needs Android 10 or newer. It is an APK on the release page, `car-charge-plan
 3. Play Protect may warn about an app it does not know. Once the checks above match, choose to install anyway.
 4. Open the app. The first start opens set-up, which [the guide](guide.md#the-android-app) walks through.
 
-**Update:** the app does not update itself and does not look for a new release. Download the next release's APK and install it the same way, over the old one: it keeps your settings, trips and API keys. Android only accepts the update when it is signed with the same key, which every release is. After an update the app sets up its alarm for the next notice again by itself.
+**Update:** the app does not update itself and does not look for a new release. Download the next release's APK and install it the same way, over the old one: it keeps your settings, away periods and API keys. Android only accepts the update when it is signed with the same key, which every release is. After an update the app sets up its alarm for the next notice again by itself.
 
-**Uninstall:** in Settings, Apps, Car charge planner, **Uninstall**. This removes the app and what it kept on the phone: your settings, trips, battery level, forecast cache and API keys, as [Data and privacy](privacy.md#what-is-kept-and-where) lists them. The app has no account, and Android does not back its files up to the cloud, so nothing is kept elsewhere.
+**Uninstall:** in Settings, Apps, Car charge planner, **Uninstall**. This removes the app and what it kept on the phone: your settings, away periods, battery level, forecast cache and API keys, as [Data and privacy](privacy.md#what-is-kept-and-where) lists them. The app has no account, and Android does not back its files up to the cloud, so nothing is kept elsewhere.
 
 ### Notifications
 
@@ -89,7 +89,7 @@ The app tells you before each charge window starts, with what to set in your cha
 
 - **When it asks.** Not at the first start. After set-up the dashboard shows a card, **Get a notice before each charge window**, that says why, with **Turn on notifications**. Only that button makes Android ask. On Android 10 to 12 notifications are on already, and the card shows only when you have blocked them for the app.
 - **If you refuse,** or have blocked them in Android's settings, the app shows no notices and does nothing in the background: it does not ask the forecast provider while it is closed. The dashboard and the plan work as before, with the forecast fetched when you open the app. The card then offers **Open notification settings**, as Android does not ask again; turn notifications on there, and the app takes it up again when you come back to it. **×** on the card closes it for good; Settings has a **Notifications** row that opens Android's settings for the app at any time.
-- **What you can set there.** The app has three channels in Android's settings: **Charge windows**, **Battery and trip checks** and **Problems** ("Forecast not updated", for a settings file the app cannot use or an API key the provider refused). The lock screen shows only "Charge window soon" for a charge window or a planned grid charge, and the title of the other notices.
+- **What you can set there.** The app has three channels in Android's settings: **Charge windows**, **Battery checks** and **Problems** ("Forecast not updated", for a settings file the app cannot use or an API key the provider refused). The lock screen shows only "Charge window soon" for a charge window or a planned grid charge, and the title of the other notices.
 
 ### Notices while the app is closed
 

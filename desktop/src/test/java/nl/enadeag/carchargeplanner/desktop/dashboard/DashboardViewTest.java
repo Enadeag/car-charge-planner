@@ -90,80 +90,6 @@ class DashboardViewTest {
         assertThat(cards).containsExactly("main-card", "advice-card", "solar-card", "battery-card");
     }
 
-    /** What each card of the selected day above the charts shows, its texts joined by a space. */
-    private static List<String> cardsAboveTheCharts(DashboardView view) {
-        return Scenes.all(selectedPage(view)).stream()
-                .filter(node -> node.getStyleClass().contains("card"))
-                .takeWhile(node -> !node.getStyleClass().contains("solar-card"))
-                .map(node -> String.join(" ", Scenes.visibleTexts(node)))
-                .toList();
-    }
-
-    @Test
-    void tripAdviceComesBelowTheDayCardAboveTheGridAdvice() throws Exception {
-        var view = shown(Models.planWithTripAdvice(Optional.of(Models.ADVICE)));
-
-        var today = Fx.call(() -> cardsAboveTheCharts(view));
-
-        assertThat(today).hasSize(3);
-        assertThat(today.get(1)).startsWith("Trip advice Trip tomorrow at 07:30");
-        assertThat(today.get(2)).startsWith("Grid advice");
-    }
-
-    @Test
-    void eachTabShowsTheTripAdviceItsDayCarries() throws Exception {
-        var view = shown(Models.planWithTripAdvice(Optional.of(Models.ADVICE)));
-
-        var saturday = Fx.call(() -> {
-            tabs(view).getSelectionModel().select(1);
-            return cardsAboveTheCharts(view);
-        });
-        var sunday = Fx.call(() -> {
-            tabs(view).getSelectionModel().select(2);
-            return cardsAboveTheCharts(view);
-        });
-
-        assertThat(saturday).hasSize(2);
-        assertThat(saturday.get(1)).startsWith("Trip advice Trip Saturday at 07:30");
-        assertThat(sunday).hasSize(2);
-        assertThat(sunday.get(1)).startsWith("Trip advice Trip Sunday at 17:00, 120 km there and back. The plan "
-                + "charges enough for it: the battery is at 62% when you leave. Assuming a battery level of 50%.");
-    }
-
-    @Test
-    void adjustOnATripsAdviceOpensTodaysBatteryEntryAndItsLevelReachesTheHandler() throws Exception {
-        var view = shown(Models.planWithTripAdvice(Optional.empty()));
-        var levels = new ArrayList<Integer>();
-        Fx.run(() -> {
-            view.onBatteryEntered(levels::add);
-            tabs(view).getSelectionModel().select(1);
-        });
-        var adjust = Fx.call(() -> (Button) selectedPage(view).lookup(".trip-advice").lookupAll(".button").stream()
-                .filter(node -> "Adjust".equals(((Button) node).getText())).findFirst().orElseThrow());
-
-        Fx.run(adjust::fire);
-        var field = Fx.call(() -> (Spinner<?>) selectedPage(view).lookup(".battery-level-field"));
-        assertThat(Fx.call(() -> tabs(view).getSelectionModel().getSelectedIndex())).isZero();
-        assertThat(Fx.call(() -> Scenes.reallyVisible(field))).isTrue();
-        assertThat(Fx.call(() -> view.getScene().getFocusOwner())).isIn(field, field.getEditor());
-        Fx.run(() -> {
-            field.getEditor().setText("63");
-            selectedPage(view).lookup(".battery-editor").lookupAll(".button").stream().map(Button.class::cast)
-                    .filter(button -> "Save".equals(button.getText())).findFirst().orElseThrow().fire();
-        });
-
-        assertThat(levels).containsExactly(63);
-    }
-
-    @Test
-    void withoutAPlaceToSendTheLevelATripsAdviceHasNoAdjust() throws Exception {
-        var view = shown(Models.planWithTripAdvice(Optional.empty()));
-
-        var texts = Fx.call(() -> Scenes.visibleTexts(selectedPage(view).lookup(".trip-advice")));
-
-        assertThat(texts).contains("Assuming a battery level of 50%.").doesNotContain("Adjust");
-    }
-
     @Test
     void theChartsFollowTheSelectedDay() throws Exception {
         var view = shown(Models.plan(Optional.empty()));
@@ -198,7 +124,7 @@ class DashboardViewTest {
     @Test
     void gridAdviceShowsOnTheTabWhoseDayCarriesItAndNoOther() throws Exception {
         var view = shown(Models.plan(Models.SUNNY_TODAY,
-                Models.with(Models.CLOUDY_TOMORROW, List.of(), Optional.of(Models.ADVICE)), Models.GRID_SUNDAY));
+                Models.with(Models.CLOUDY_TOMORROW, Optional.of(Models.ADVICE)), Models.GRID_SUNDAY));
 
         var onTabs = Fx.call(() -> {
             var shown = new ArrayList<Boolean>();
@@ -261,8 +187,7 @@ class DashboardViewTest {
     void aDayTallerThanTheSpaceScrollsBelowHeaderAndTabsThatStayInView() throws Exception {
         var busy = new DayModel(Models.TODAY.plusDays(1), "Sat", "Tomorrow", DayKind.SOLAR, "Charge window", "06:00 – 06:10",
                 Models.SUNNY_TODAY.facts(), Models.SUNNY_TODAY.chips(), "Also 06:15 – 06:25 at 6 A. ".repeat(80),
-                Models.SUNNY_TODAY.curve(), Models.CLOUDY_TOMORROW.battery(), List.of(), Optional.empty(),
-                List.of(Models.LISTED_SATURDAY));
+                Models.SUNNY_TODAY.curve(), Models.CLOUDY_TOMORROW.battery(), Optional.empty());
         var plan = Models.plan(Models.CLOUDY_TOMORROW, busy);
         var view = Fx.call(() -> {
             var it = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION,
@@ -342,14 +267,13 @@ class DashboardViewTest {
     }
 
     @Test
-    void theDayTripAdviceAndGridAdviceCardsAreNoTabStops() throws Exception {
-        var view = shown(Models.planWithTripAdvice(Optional.of(Models.ADVICE)));
+    void theDayAndGridAdviceCardsAreNoTabStops() throws Exception {
+        var view = shown(Models.plan(Optional.of(Models.ADVICE)));
 
-        var stops = Fx.call(() -> List.of(view.lookup(".main-card"), view.lookup(".trip-advice"),
-                        view.lookup(".grid.advice-card")).stream()
+        var stops = Fx.call(() -> List.of(view.lookup(".main-card"), view.lookup(".grid.advice-card")).stream()
                 .map(card -> card == null ? "missing" : String.valueOf(card.isFocusTraversable())).toList());
 
-        assertThat(stops).containsExactly("false", "false", "false");
+        assertThat(stops).containsExactly("false", "false");
     }
 
     @Test

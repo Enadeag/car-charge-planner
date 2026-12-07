@@ -202,7 +202,7 @@ public final class DesktopApp {
         // only now: on Windows the first announcement needs the tray icon to show it
         planning.start(() -> {
             var outlook = engine.round(ForecastUse.ASK_PROVIDERS);
-            dashboard.show(outlook, engine.awayPeriods(), engine.trips());
+            dashboard.show(outlook, engine.awayPeriods());
             trayPresenter.show(outlook);
             windows.setUpOffer().follow(outlook);
         });
@@ -240,7 +240,7 @@ public final class DesktopApp {
         // a change can only fail after the owner made it on the dashboard, which is made by then
         var changes = new DashboardChanges(engine, saving, unsaved -> dashboardMade.join().changeNotSaved(unsaved));
         var actions = new DashboardActions(changes::setBatteryLevel, changes::addAwayPeriod,
-                changes::removeAwayPeriod, changes::addTrip, changes::changeTrip, changes::removeTrip,
+                changes::removeAwayPeriod,
                 () -> setUpOffer.openSettingsOrSetUp(Category.AWAY),
                 () -> setUpOffer.openSettingsOrSetUp(Category.SOLAR), setUp::open, this::quit);
         var dashboard = makeOnFx(() -> new Dashboard(icon, AppName.TITLE,

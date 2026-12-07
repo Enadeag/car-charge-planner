@@ -14,17 +14,17 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 ### Notifications
 
-- Each of the five notices is posted with the tag `<kind>:<epoch second>`: the window kinds by the window's start, a trip's grid charge, battery check and short trip by the departure (#361).
-- The window kinds and a trip's grid charge go to the channel `charge_windows`, time out at the window's end and alert once. The battery check and the short trip go to `battery_trip_checks` and time out at the departure; a battery check asked again replaces the first and alerts again. A notice whose timeout has come is not posted (#361).
+- Each notice is posted with the tag `<kind>:<epoch second>`: the window kinds by the window's start, the battery check by the departure (#361).
+- The window kinds go to the channel `charge_windows`, time out at the window's end and alert once. The battery check goes to `battery_trip_checks`, named "Battery checks" since trips went (the id stays, as Android keeps the owner's choices under it), and times out at the departure; a battery check asked again replaces the first and alerts again. A notice whose timeout has come is not posted (#361).
 - Both channels have default importance and category reminder; `problems` is low, without sound, its notification of category error with the fixed tag `problems`. The channels' names are put in the app's language at every start (#361).
-- Every notification is `VISIBILITY_PRIVATE`: the lock screen shows "Charge window soon" for the window kinds and a trip's planned grid charge, and the title for the rest (#361).
+- Every notification is `VISIBILITY_PRIVATE`: the lock screen shows "Charge window soon" for the window kinds, and the title for the battery check (#361).
 - Taps go through an explicit, immutable `PendingIntent` to the non-exported alias `.NoticeTap`, so only the app's own intents can take a notification away or open the battery entry (#382).
 - A tap, also on an action, takes the notification away (its tag is the intent's data, `notice:<tag>`), but not for an intent from the recent apps (#361).
 - The battery check's tap and its action "Enter battery level" open the battery entry, only on the home or the home that comes next at a start; in set-up or Settings the tap only brings the app forward. `MainActivity` is `singleTop`, and the intent is followed in `onCreate` without saved state and in `onNewIntent` (#361).
 - The words are the desktop's facts with "Tap" and a window's times in words ("11:15 to 14:30"), as the chart's sentence has them, made when posted, in the app's language and the phone's 12- or 24-hour clock, the weekday in the home's zone, a distance in whole km rounded up until #311 (#361).
 - Nothing is posted while notifications are not allowed; a notification that cannot be posted is logged at warn with its kind only (#361).
 - The small icon `ic_stat_charge` is the launcher icon's car and sun scaled to 24 dp, in one colour, with the launcher background as accent (#361, #486).
-- Trip and window times are logged at DEBUG only (#382).
+- Away and window times are logged at DEBUG only (#382).
 
 ### Problems notification
 
@@ -56,7 +56,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 - The hourly work (`hourly-round`, 60 minutes with 15 of flex, `UPDATE`) and the round now (`round-now`) wait for a network, unmetered with "Wi-Fi only", never for the battery, and end as a success. Their names never change after a release, or old work is orphaned on phones (#362).
 - While a round now only waits, asking again adds nothing; while one runs, exactly one more waits after it (`APPEND_OR_REPLACE`) (#362).
-- The schedule is refreshed at every `onStart`, when notifications are allowed through the card, and after each change the engine tells its change listener of: the settings file written or set aside, the API keys, the battery level, an away period or a trip, also after one that failed (#392). With ready settings and notifications allowed it schedules both; without either it cancels both with the alarm; an unusable file leaves them (#362).
+- The schedule is refreshed at every `onStart`, when notifications are allowed through the card, and after each change the engine tells its change listener of: the settings file written or set aside, the API keys, the battery level or an away period, also after one that failed (#392). With ready settings and notifications allowed it schedules both; without either it cancels both with the alarm; an unusable file leaves them (#362).
 - A "Wi-Fi only" change moves the hourly work and a waiting round now to the new network; a running one is left alone (#362).
 - WorkManager's database lies in `no_backup/`, which Android never backs up or transfers, and no backup rule names it (#362, #397).
 

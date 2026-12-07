@@ -98,9 +98,7 @@
   <string name="car_consumption">Verbruik</string>
   <string name="car_consumption_hint">kWh per 100 km, meestal 14 tot 22.</string>
   <string name="car_daily_distance">Dagelijkse afstand</string>
-  <string name="car_daily_distance_hint">Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport. Ritten die je apart invoert, tellen niet mee.</string>
-  <string name="car_trip_surcharge">Ritopslag</string>
-  <string name="car_trip_surcharge_hint">Procent dat bij het verbruik komt voor de energie van een rit.</string>
+  <string name="car_daily_distance_hint">Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport.</string>
 
   <string name="setup_charger_title">Je laadpaal</string>
   <string name="charge_power">Laadvermogen thuis</string>
@@ -205,13 +203,8 @@
   <string name="day_solar_share">%1$s%% zonnestroom</string>
   <string name="day_from_grid">%1$s kWh uit het net</string>
   <string name="day_battery">Accu %1$s → %2$s%%</string>
-  <string name="day_battery_trip">Accu %1$s → %2$s%% na de rit</string>
-  <string name="day_battery_charge_trip">Accu %1$s → %2$s%%, %3$s%% na de rit</string>
-  <string name="day_battery_return">Accu %1$s%%, %2$s%% na terugkomst</string>
-  <string name="day_battery_charge_return">Accu %1$s → %2$s%%, %3$s%% na terugkomst</string>
   <string name="day_grid_why">Zonnestroom is niet genoeg om boven het minimum te blijven: zie het advies over laden uit het net bij Vandaag.</string>
   <string name="day_too_little_solar">Er is te weinig zonnestroom terwijl de auto thuis is.</string>
-  <string name="day_none_trip">De auto is weg voor een rit, of er is te weinig zonnestroom terwijl hij thuis is.</string>
   <string name="day_later_windows">Ook %1$s.</string>
   <string name="day_later_window">%1$s met %2$d A</string>
   <string name="day_battery_assumed">De planning gaat ervan uit dat de accu op %1$s%% staat. Gebruik Accuniveau bijwerken onder Accu van de auto.</string>
@@ -227,28 +220,6 @@
   <string name="advice_still_runs_empty">Ook dan raakt de accu %1$s leeg: het rijden van die dag is meer dan een volle accu aankan.</string>
   <string name="advice_still_runs_empty_no_reason">Ook dan raakt de accu %1$s leeg.</string>
 
-  <string name="trip_advice_label">Advies voor de rit</string>
-  <string name="trip_advice_title">Rit %1$s om %2$s, %3$s km heen en terug.</string>
-  <string name="trip_advice_enough">De planning laadt genoeg voor deze rit: bij vertrek staat de accu op %1$s%%.</string>
-  <string name="trip_advice_solar">Laad tot %1$s%% op zonnestroom: %2$s.</string>
-  <string name="trip_advice_solar_grid">Laad tot %1$s%%: op zonnestroom %2$s, daarna uit het net.</string>
-  <string name="trip_advice_grid">Laad tot %1$s%% uit het net.</string>
-  <string name="trip_advice_leaves">Bij vertrek staat de accu op %1$s%%.</string>
-  <string name="trip_advice_start_planned">Start het laden %1$s.</string>
-  <string name="trip_advice_start_now">Start het laden %1$s: er is weinig tijd tot het vertrek.</string>
-  <string name="trip_advice_start_outside">Start het laden %1$s, ook al is dat buiten je laaduren: wachten laat te weinig tijd over.</string>
-  <string name="trip_advice_now">nu</string>
-  <string name="trip_advice_at">%1$s om %2$s</string>
-  <string name="trip_advice_tonight">vanavond</string>
-  <string name="trip_advice_beyond_battery">Deze rit kan niet op één lading: met het minimum van %1$s%% vraagt hij %2$s%% en een volle accu heeft %3$s%%.</string>
-  <string name="trip_advice_daily_beyond_battery">Je dagelijkse afstand is alleen al meer dan de accu boven het minimum van %1$s%% geeft, dus geen rit lukt op één lading.</string>
-  <string name="trip_advice_driving_after_charge">Het rijden vóór het vertrek komt na deze lading, dus bij vertrek staat de accu op %1$s%%, onder de %2$s%% die de rit vraagt.</string>
-  <string name="trip_advice_trip_before">De rit ervoor gebruikt de lading, dus bij vertrek staat de accu op %1$s%%, onder de %2$s%% die deze rit vraagt.</string>
-  <string name="trip_advice_short">De accu komt %1$s km tekort voor de rit: plan een laadstop.</string>
-  <string name="trip_advice_assumed">Uitgaande van een accuniveau van %1$s%%.</string>
-  <string name="trip_advice_entered">Uitgaande van het accuniveau van %1$s%% dat je invulde.</string>
-  <string name="trip_advice_adjust">Aanpassen</string>
-
   <string name="chart_heading">Voorspelling</string>
   <string name="chart_legend_solar">Zonnestroom</string>
   <string name="chart_legend_house">Huis</string>
@@ -262,10 +233,6 @@
 
   <string name="battery_heading">Accu van de auto</string>
   <string name="battery_levels">%1$s → %2$s%%</string>
-  <string name="battery_levels_trip">%1$s → %2$s%% na de rit</string>
-  <string name="battery_levels_charge_trip">%1$s → %2$s%%, %3$s%% na de rit</string>
-  <string name="battery_levels_return">%1$s%%, %2$s%% na terugkomst</string>
-  <string name="battery_levels_charge_return">%1$s → %2$s%%, %3$s%% na terugkomst</string>
   <string name="battery_minimum">min. %1$s%%</string>
   <string name="battery_target">doel %1$s%%</string>
 
@@ -302,38 +269,6 @@
   <string name="one_off_not_saved">Niet opgeslagen: de afwezige tijd kon niet worden geschreven.</string>
   <string name="one_off_not_removed">Niet verwijderd: de afwezige tijd kon niet worden geschreven.</string>
   <string name="one_off_discard_text">De afwezige tijd die je invulde is nog niet opgeslagen.</string>
-  <string name="trips_heading">Ritten</string>
-  <string name="trips_none">Geen rit ingevuld voor deze dag.</string>
-  <string name="trip_line">Afwezig %1$s · %2$s</string>
-  <string name="trip_days">%1$s %2$s – %3$s %4$s</string>
-  <string name="trip_distance">%1$s km heen en terug</string>
-  <string name="trip_not_with_this_car">Niet met deze auto</string>
-  <string name="trip_can_charge">Ik kan laden op de bestemming</string>
-  <string name="trip_remove">Verwijderen</string>
-  <string name="trip_saved">Opgeslagen: %1$s.</string>
-  <string name="trip_removed">Verwijderd: %1$s.</string>
-  <string name="trip_not_saved">Niet opgeslagen: de rit kon niet worden geschreven.</string>
-  <string name="trip_not_removed">Niet verwijderd: de rit kon niet worden geschreven.</string>
-  <string name="trip_add">Toevoegen</string>
-  <string name="trip_change">Wijzigen</string>
-  <string name="trip_add_title">Rit toevoegen</string>
-  <string name="trip_change_title">Rit wijzigen</string>
-  <string name="trip_departure_day">Vertrekdag</string>
-  <string name="trip_departure_time">Vertrektijd</string>
-  <string name="trip_return_day">Terugkomstdag</string>
-  <string name="trip_return_time">Terugkomsttijd</string>
-  <string name="trip_distance_field">Afstand heen en terug</string>
-  <string name="trip_return_before_departure">De terugkomst moet na het vertrek liggen.</string>
-  <string name="trip_passed">Die rit is al voorbij.</string>
-  <plurals name="trip_too_long">
-    <item quantity="one">Een rit kan hoogstens %1$d dag duren.</item>
-    <item quantity="other">Een rit kan hoogstens %1$d dagen duren.</item>
-  </plurals>
-  <string name="trip_distance_not_a_number">Typ de afstand als een getal, zoals 120.</string>
-  <string name="trip_distance_not_positive">De afstand moet meer dan 0 zijn.</string>
-  <string name="trip_distance_too_far">De afstand mag hoogstens %1$s km zijn.</string>
-  <string name="trip_discard_text">De rit die je invulde is nog niet opgeslagen.</string>
-  <string name="picker_calendar">Kalender</string>
 
   <string name="footer_fallback">%1$s niet beschikbaar</string>
   <string name="footer_fallback_unknown">de gekozen dienst niet beschikbaar</string>
@@ -469,22 +404,16 @@
   <string name="notice_grid_title">Laden uit het net %1$s</string>
   <string name="notice_grid_body">Ongeveer %1$s kWh, nodig om boven %2$s%% te blijven. Stel de laadlimiet in de auto of de laadpaal in op %3$s%%.</string>
   <string name="notice_grid_full_body">Ongeveer %1$s kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de laadpaal in op %2$s%%.</string>
-  <string name="notice_trip_start_body">Start het laden om %1$s voor je rit van %2$s %3$s, en zet de laadlimiet op %4$s%%.</string>
-  <string name="notice_trip_now_title">Start nu met laden</string>
-  <string name="notice_trip_now_body">Start nu met laden voor je rit van %1$s %2$s, en zet de laadlimiet op %3$s%%: er is weinig tijd tot het vertrek.</string>
-  <string name="notice_trip_now_outside_body">Start nu met laden voor je rit van %1$s %2$s, en zet de laadlimiet op %3$s%%, ook al is dat buiten je laaduren: wachten laat te weinig tijd over.</string>
   <string name="notice_level_title">Controleer het accuniveau</string>
-  <string name="notice_level_body">Je rit van %1$s %2$s vraagt laden. Staat de accu op ongeveer %3$s%%? Tik om het accuniveau in te vullen dat de auto aangeeft.</string>
+  <string name="notice_level_body">Je vertrekt %1$s om %2$s. Staat de accu op ongeveer %3$s%%? Tik om het accuniveau in te vullen dat de auto aangeeft.</string>
   <string name="notice_level_action">Accuniveau invullen</string>
-  <string name="notice_short_title">Plan een laadstop</string>
-  <string name="notice_short_body">Voor je rit van %1$s %2$s kom je %3$s km tekort: plan een laadstop.</string>
   <string name="notice_problems_title">Voorspelling niet vernieuwd</string>
   <string name="notice_problems_body">De voorspelling kon niet worden vernieuwd. Open de app voor details.</string>
   <string name="notice_window_soon">Laadvenster binnenkort</string>
   <string name="channel_charge_windows">Laadvensters</string>
   <string name="channel_charge_windows_description">Een melding kort voordat een laadvenster begint, ook voor laden uit het net, met wat je in de app van je laadpaal instelt.</string>
-  <string name="channel_battery_trip_checks">Controles van accuniveau en ritten</string>
-  <string name="channel_battery_trip_checks_description">Vraagt of het accuniveau klopt voor een rit, en meldt wanneer een rit een laadstop nodig heeft.</string>
+  <string name="channel_battery_checks">Controles van het accuniveau</string>
+  <string name="channel_battery_checks_description">Vraagt de avond voor een vertrek of het accuniveau klopt.</string>
   <string name="channel_problems">Problemen</string>
   <string name="channel_problems_description">Meldt wanneer de voorspelling niet vernieuwd kan worden en alleen jij dat kunt oplossen.</string>
 </resources>

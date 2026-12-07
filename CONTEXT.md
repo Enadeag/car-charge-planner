@@ -12,7 +12,7 @@ _Avoid_: User, customer, driver
 
 **Feed-in**:
 Solar energy that is produced but not used in the home or car, and flows back to the grid. The thing the owner wants to minimise.
-_Avoid_: Return (the end of a trip), export
+_Avoid_: Return, export
 
 **Self-consumption**:
 The share of produced solar energy that is used on-site (home or car) rather than fed in. The primary quantity the tool maximises.
@@ -47,27 +47,19 @@ A span of time on one weekday, every week, when the car is not at home and so ca
 _Avoid_: Recurring away time, absence, trip
 
 **One-off away period**:
-A span of time on specific days, entered on the dashboard, when the car is not at home: all day or between two times.
-_Avoid_: Away day, absence, trip
-
-**Trip**:
-A drive from home and back, with a departure, a return and a distance, for which the battery must hold enough energy before the departure. The car is away from the departure to the return. Entered by hand on the dashboard.
-_Avoid_: Journey, ride, away period (which has no distance)
+A span of time on specific days, entered on the dashboard, when the car is not at home: all day or between two times, with an optional **distance** there and back for a long drive ([ADR 0012](docs/adr/0012-away-with-a-distance.md)).
+_Avoid_: Away day, absence, trip (no longer a concept of its own)
 
 **Departure**:
-The moment the car leaves on a trip; the energy for the trip must be in the battery by then.
-_Avoid_: Deadline, start
+The start of a one-off away period with a distance; the energy for the drive must be in the battery an hour before it, the **deadline** of the grid advice.
+_Avoid_: Trip, start
 
-**Return**:
-The moment the car is back home from a trip; charging after it counts as after the return on the battery's levels of the day the trip leaves.
-_Avoid_: Arrival, back home
-
-**Trip surcharge**:
-The share added to the average consumption for the energy of a trip, as long drives use more (15% unless the owner changes it).
-_Avoid_: Margin, buffer
+**Drive surcharge**:
+The fixed 15% added to the average consumption for the energy of a distance, as long drives use more. Not a setting.
+_Avoid_: Trip surcharge, margin, buffer
 
 **Daily distance**:
-How far the car is driven on a normal day, such as for shopping, school or sport; the trips the owner enters come on top of it.
+How far the car is driven on a normal day, such as for shopping, school or sport; the distance of an away period comes on top of it.
 _Avoid_: Other driving, distance per day, average distance
 
 **Charging hours**:
@@ -75,7 +67,7 @@ The hours in which the owner can start a charge (07:00–22:00 unless the owner 
 _Avoid_: Awake hours, charge times
 
 **Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app. How it is worked out is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#the-charge-limit-and-a-trip-that-leaves-short) for a trip and in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-before-or-after-the-days-driving) for the grid advice.
+The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app. How it is worked out is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-before-or-after-the-days-driving).
 _Avoid_: Target, maximum (the target charge level is the app's setting)
 
 **Battery level**:
@@ -103,27 +95,19 @@ The grid energy a charge window may draw before its charge power is lowered. Tha
 _Avoid_: Grid allowance, import limit
 
 **Announcement**:
-A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app; also for a grid charge, the grid advice's or a trip's. When each is told is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
+A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app; also for the grid advice's grid charge. When each is told is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
 _Avoid_: Reminder, alert
 
 **Battery check**:
-A notification that asks whether the assumed battery level is right, before a trip that depends on it. When it is asked, and what a click on it opens, is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#the-battery-check).
+A notification on the evening before a departure that asks whether the assumed battery level is right. When it is asked, and what a click on it opens, is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
 _Avoid_: Battery question, level reminder
 
 **Notice**:
-Anything the app tells the owner of its own accord, shown as a notification: an announcement (of a trip's grid charge too: the trip start notice), a battery check, a trip short notice, and on Android the problem notice. The engine decides all but the problem notice, the Android app's own, which says that the forecast cannot be updated until the owner fixes a problem ([docs/design/android/notifications.md](docs/design/android/notifications.md#problems-notification)).
+Anything the app tells the owner of its own accord, shown as a notification: an announcement, a battery check, and on Android the problem notice. The engine decides all but the problem notice, the Android app's own, which says that the forecast cannot be updated until the owner fixes a problem ([docs/design/android/notifications.md](docs/design/android/notifications.md#problems-notification)).
 _Avoid_: Alert, message, notification (the way a system shows a notice)
 
-**Trip start notice**:
-The announcement of a trip's grid charge, a part of the announcement and not a notice of its own kind: when to start charging for the trip and the charge limit to set. When it comes is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#trip-notices).
-_Avoid_: Trip reminder, departure alert
-
-**Trip short notice**:
-The notice that the battery will leave short for a trip: how many km are missing, and to plan a charging stop. When it comes is in [docs/design/trips/decisions.md](docs/design/trips/decisions.md#trip-notices).
-_Avoid_: Range warning, low-range alert
-
 **Grid advice**:
-The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level: how much energy, and the charge window to take it in, on that day or a day before it. The charging it asks for is a **grid charge**, announced like any charge window. Which day it is for and how its window and charge are chosen is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-which-day).
+The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level, or not hold what a departure needs by its deadline: how much energy, and the charge window to take it in, on that day or a day before it. The charging it asks for is a **grid charge**, announced like any charge window. Which day it is for and how its window and charge are chosen is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-which-day).
 _Avoid_: Grid warning, top-up, emergency charge
 
 ## Setting up

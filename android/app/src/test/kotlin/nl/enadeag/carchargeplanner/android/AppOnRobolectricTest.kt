@@ -145,7 +145,7 @@ class AppOnRobolectricTest {
 
         assertThat(Thread.getAllStackTraces().keys.map { it.name }).doesNotContain("planner")
         assertThat(File(files, "announced.json")).doesNotExist()
-        assertThat(File(files, "trip-notices.json")).doesNotExist()
+        assertThat(File(files, "battery-checks.json")).doesNotExist()
     }
 
     @Test

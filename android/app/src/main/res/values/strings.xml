@@ -133,9 +133,7 @@
   <string name="car_consumption">Consumption</string>
   <string name="car_consumption_hint">kWh per 100 km, usually 14 to 22.</string>
   <string name="car_daily_distance">Daily distance</string>
-  <string name="car_daily_distance_hint">How far you drive on a normal day, for example for shopping, school or sport. Trips you enter separately do not count.</string>
-  <string name="car_trip_surcharge">Trip surcharge</string>
-  <string name="car_trip_surcharge_hint">Percent added to the consumption for a trip\'s energy.</string>
+  <string name="car_daily_distance_hint">How far you drive on a normal day, for example for shopping, school or sport.</string>
 
   <string name="setup_charger_title">Your charger</string>
   <string name="charge_power">Charge power at home</string>
@@ -263,24 +261,10 @@
   <string name="day_from_grid">%1$s kWh from the grid</string>
   <!-- %1$s the battery level at the start of the day; %2$s after its charging; both written already, such as 50 -->
   <string name="day_battery">Battery %1$s → %2$s%%</string>
-  <!-- on the day a trip leaves: %1$s the battery level at the start of the day; %2$s at its end, after the trip;
-       both written already. Without a charge before the trip or after the return -->
-  <string name="day_battery_trip">Battery %1$s → %2$s%% after the trip</string>
-  <!-- with a charge before the trip: %1$s the level at the start of the day; %2$s at the departure; %3$s at its
-       end, after the trip; all written already. Without a charge after the return -->
-  <string name="day_battery_charge_trip">Battery %1$s → %2$s%%, %3$s%% after the trip</string>
-  <!-- with a charge after the return only: %1$s the level at the start of the day, which the car leaves with; %2$s
-       the highest level after the return; both written already -->
-  <string name="day_battery_return">Battery %1$s%%, %2$s%% after the return</string>
-  <!-- with a charge before the trip and after the return: %1$s the level at the start of the day; %2$s at the
-       departure; %3$s the highest level after the return; all written already -->
-  <string name="day_battery_charge_return">Battery %1$s → %2$s%%, %3$s%% after the return</string>
   <!-- a day's note, after its later windows: why a day has no charge window; "Today" names today's tab, day_today -->
   <string name="day_grid_why">Solar power is not enough to stay above the minimum: see the grid advice on Today.</string>
   <!-- why a day without a charge window has none, on a day the car could use a charge -->
   <string name="day_too_little_solar">There is too little solar power while the car is home.</string>
-  <!-- why a day without a charge window has none, on a day the car is away on a trip -->
-  <string name="day_none_trip">The car is away on a trip, or there is too little solar power while it is home.</string>
   <!-- %1$s the later charge windows, each a day_later_window, joined by commas -->
   <string name="day_later_windows">Also %1$s.</string>
   <!-- %1$s the window's times, a time_span; %2$d its charge current in A -->
@@ -316,51 +300,6 @@
   <!-- after advice_runs_empty when the battery still runs empty for another reason: %1$s the day as in a sentence -->
   <string name="advice_still_runs_empty_no_reason">Even with it, the battery runs empty %1$s.</string>
 
-  <!-- the advice for a trip, on the tab of its departure day and on today's when it asks the owner to act: its
-       heading, drawn in the colours of where the charge comes from -->
-  <string name="trip_advice_label">Trip advice</string>
-  <!-- %1$s the day as in a sentence (today, tomorrow, Saturday); %2$s the departure time; %3$s the distance there
-       and back in whole km, written already -->
-  <string name="trip_advice_title">Trip %1$s at %2$s, %3$s km there and back.</string>
-  <!-- %1$s the battery level at the departure, written already -->
-  <string name="trip_advice_enough">The plan charges enough for it: the battery is at %1$s%% when you leave.</string>
-  <!-- %1$s the level to charge to, written already; %2$s the solar windows, each day named once (today 12:00 – 15:00,
-       16:00 – 17:30, tomorrow 06:30 – 07:15) -->
-  <string name="trip_advice_solar">Charge to %1$s%% on solar power: %2$s.</string>
-  <!-- %1$s the level to charge to, written already; %2$s the solar windows, as in trip_advice_solar -->
-  <string name="trip_advice_solar_grid">Charge to %1$s%%: on solar power %2$s, then from the grid.</string>
-  <!-- %1$s the level to charge to, written already -->
-  <string name="trip_advice_grid">Charge to %1$s%% from the grid.</string>
-  <!-- %1$s the battery level at the departure, written already -->
-  <string name="trip_advice_leaves">The battery is at %1$s%% when you leave.</string>
-  <!-- when to start the grid charge: %1$s trip_advice_now, or trip_advice_at -->
-  <string name="trip_advice_start_planned">Start %1$s.</string>
-  <string name="trip_advice_start_now">Start %1$s: little time is left before the departure.</string>
-  <string name="trip_advice_start_outside">Start %1$s, although that is outside your charging hours: waiting for them would leave too little time.</string>
-  <string name="trip_advice_now">now</string>
-  <!-- %1$s the day as in a sentence (today, tomorrow, Saturday), or trip_advice_tonight; %2$s the time -->
-  <string name="trip_advice_at">%1$s at %2$s</string>
-  <!-- a start later today, at 18:00 or after -->
-  <string name="trip_advice_tonight">tonight</string>
-  <!-- why a trip leaves short, before trip_advice_short: %1$s the minimum charge level, %2$s the level the trip needs,
-       above 100, %3$s a full battery, each written already -->
-  <string name="trip_advice_beyond_battery">This trip cannot be done on one charge: with the minimum of %1$s%% it needs %2$s%%, and a full battery holds %3$s%%.</string>
-  <!-- why a trip leaves short, before trip_advice_short: %1$s the minimum charge level, written already -->
-  <string name="trip_advice_daily_beyond_battery">Your daily distance alone is more than the battery gives above the minimum of %1$s%%, so no trip can be done on one charge.</string>
-  <!-- why a trip leaves short, before trip_advice_short: %1$s the battery level at the departure, %2$s the level the
-       trip needs, each written already -->
-  <string name="trip_advice_driving_after_charge">The driving before the departure comes after this charge, so the battery is at %1$s%% when you leave, under the %2$s%% the trip needs.</string>
-  <!-- why a trip leaves short, before trip_advice_short: %1$s the battery level at the departure, %2$s the level the
-       trip needs, each written already -->
-  <string name="trip_advice_trip_before">The trip before it uses the charge, so the battery is at %1$s%% when you leave, under the %2$s%% this trip needs.</string>
-  <!-- %1$s how many km the battery falls short, rounded up, written already -->
-  <string name="trip_advice_short">The battery is %1$s km short for the trip: plan a charging stop.</string>
-  <!-- the battery level the advice starts from, written already: assumed, or entered by the owner -->
-  <string name="trip_advice_assumed">Assuming a battery level of %1$s%%.</string>
-  <string name="trip_advice_entered">Based on the battery level of %1$s%% you entered.</string>
-  <!-- the button under the advice that moves to today's tab and opens the entry of the battery level -->
-  <string name="trip_advice_adjust">Adjust</string>
-
   <!-- the solar chart's card: its heading, and its legend, the words beside the chart's signs -->
   <string name="chart_heading">Forecast</string>
   <string name="chart_legend_solar">Solar</string>
@@ -385,18 +324,6 @@
        written already, such as 50 -->
   <string name="battery_heading">Car battery</string>
   <string name="battery_levels">%1$s → %2$s%%</string>
-  <!-- on the day a trip leaves: %1$s the level at the start of the day; %2$s at its end, after the trip, without a
-       charge before it or after the return -->
-  <string name="battery_levels_trip">%1$s → %2$s%% after the trip</string>
-  <!-- with a charge before the trip: %1$s the level at the start; %2$s at the departure; %3$s at the end of the day.
-       Without a charge after the return -->
-  <string name="battery_levels_charge_trip">%1$s → %2$s%%, %3$s%% after the trip</string>
-  <!-- with a charge after the return only: %1$s the level at the start, which the car leaves with; %2$s the highest
-       level after the return -->
-  <string name="battery_levels_return">%1$s%%, %2$s%% after the return</string>
-  <!-- with a charge before the trip and after the return: %1$s the level at the start; %2$s at the departure; %3$s
-       the highest level after the return -->
-  <string name="battery_levels_charge_return">%1$s → %2$s%%, %3$s%% after the return</string>
   <!-- the marks on the battery bar; %1$s the minimum or target charge level, written already -->
   <string name="battery_minimum">min %1$s%%</string>
   <string name="battery_target">target %1$s%%</string>
@@ -460,64 +387,6 @@
   <string name="one_off_not_removed">Not removed: the away time could not be written.</string>
   <!-- asked by Back in the entry with the choice or a time changed, under discard_question -->
   <string name="one_off_discard_text">The away time you entered is not saved yet.</string>
-
-  <!-- the Trips card on each day's page: its heading, and the line when no trip takes that day -->
-  <string name="trips_heading">Trips</string>
-  <string name="trips_none">No trip entered for this day.</string>
-  <!-- a trip in the list: %1$s its times, a time_span on the day it leaves and returns, otherwise a trip_days;
-       %2$s its distance, a trip_distance -->
-  <string name="trip_line">Away %1$s · %2$s</string>
-  <!-- a trip's times when it returns on another day: %1$s the day it leaves, as in one_off_all_day; %2$s its
-       departure time; %3$s the day it returns; %4$s its return time -->
-  <string name="trip_days">%1$s %2$s – %3$s %4$s</string>
-  <!-- %1$s the distance of the whole drive in whole km, written already, such as 300 -->
-  <string name="trip_distance">%1$s km there and back</string>
-  <!-- each trip's two choices, each a checkbox row that saves at once -->
-  <string name="trip_not_with_this_car">Not with this car</string>
-  <string name="trip_can_charge">I can charge at the destination</string>
-  <!-- each trip's button, which removes it -->
-  <string name="trip_remove">Remove</string>
-  <!-- after a change, in a snackbar; %1$s the trip as the list shows it, a trip_line; Removed has the action Undo,
-       which adds it back, and Saved follows that Undo or the trip entry's Save -->
-  <string name="trip_saved">Saved: %1$s.</string>
-  <string name="trip_removed">Removed: %1$s.</string>
-  <!-- after a change failed, before the English details, in a snackbar: a choice or an Undo, or the trip entry's
-       Save, with action_edit; a Remove. Not saved also shows at the top of the trip entry that action_edit opened
-       again -->
-  <string name="trip_not_saved">Not saved: the trip could not be written.</string>
-  <string name="trip_not_removed">Not removed: the trip could not be written.</string>
-  <!-- the Trips card's button in its heading row, which opens the entry of a new trip on the page's day -->
-  <string name="trip_add">Add</string>
-  <!-- each trip's button beside Remove, which opens the entry on that trip -->
-  <string name="trip_change">Change</string>
-  <!-- the trip entry's title, in its top app bar, for a new trip and for a change -->
-  <string name="trip_add_title">Add trip</string>
-  <string name="trip_change_title">Change trip</string>
-  <!-- the trip entry's four buttons, each with its day or time under it, which opens the date or time picker; also
-       the picker's title -->
-  <string name="trip_departure_day">Departure day</string>
-  <string name="trip_departure_time">Departure time</string>
-  <string name="trip_return_day">Return day</string>
-  <string name="trip_return_time">Return time</string>
-  <!-- the trip entry's distance field, with the unit after it -->
-  <string name="trip_distance_field">Distance there and back</string>
-  <!-- why the trip entry's Save refused the trip, the desktop's: under the return's buttons, or under the distance -->
-  <string name="trip_return_before_departure">The return must be after the departure.</string>
-  <string name="trip_passed">That trip is over already.</string>
-  <!-- %1$d the most days a trip may last, such as 366 -->
-  <plurals name="trip_too_long">
-    <item quantity="one">A trip can last at most %1$d day.</item>
-    <item quantity="other">A trip can last at most %1$d days.</item>
-  </plurals>
-  <string name="trip_distance_not_a_number">Type the distance as a number, such as 120.</string>
-  <string name="trip_distance_not_positive">The distance must be more than 0.</string>
-  <!-- %1$s the longest distance there and back a trip may have, in km, written already, such as 20000 -->
-  <string name="trip_distance_too_far">The distance must be at most %1$s km.</string>
-  <!-- asked by Back or Close in the trip entry with something changed, under discard_question -->
-  <string name="trip_discard_text">The trip you entered is not saved yet.</string>
-  <!-- the date picker's button under the calendar or the typed date, named for what it switches to, as
-       one_off_keyboard and one_off_clock: one_off_keyboard switches to typing the date, this back to the calendar -->
-  <string name="picker_calendar">Calendar</string>
 
   <!-- the footer's parts, after the provider's own credit; %1$s the primary provider's name, such as Open-Meteo -->
   <string name="footer_fallback">%1$s unavailable</string>
@@ -691,8 +560,7 @@
   <string name="licences_not_read">This text could not be read.</string>
   <string name="licences_list_not_read">The licences could not be read.</string>
 
-  <!-- The notifications. What to set in the charger's app, which ends a charge window's text and a trip's grid
-       charge's: %1$d the charge current in A, %2$s the charge power in kW, such as 2.3 -->
+  <!-- The notifications. What to set in the charger's app, which ends a charge window's text: %1$d the charge current in A, %2$s the charge power in kW, such as 2.3 -->
   <string name="notice_set_one_phase">Set the charge current to %1$d A (%2$s kW) in your charger\'s app.</string>
   <string name="notice_set_three_phases">Set the charge current to %1$d A per phase (%2$s kW) in your charger\'s app.</string>
   <!-- %1$s the window's times in words, a time_span_words -->
@@ -707,26 +575,12 @@
   <!-- instead of notice_grid_body when the grid charge is as much as can be charged for that day, less than it
        needs: %1$s the energy in kWh, such as 55.6; %2$s the charge limit in whole percent -->
   <string name="notice_grid_full_body">About %1$s kWh, as much as can be charged for that day. Set the charge limit in the car or the charger to %2$s%%.</string>
-  <!-- a trip's grid charge as planned, under notice_grid_title: %1$s the time to start, such as 09:00; %2$s the
-       weekday of the departure, as in a sentence, such as Sunday; %3$s its time; %4$s the charge limit in whole
-       percent -->
-  <string name="notice_trip_start_body">Start charging at %1$s for your trip on %2$s at %3$s, and set the charge limit to %4$s%%.</string>
-  <string name="notice_trip_now_title">Start charging now</string>
-  <!-- %1$s the weekday of the departure, as in a sentence, such as Sunday; %2$s its time; %3$s the charge limit in
-       whole percent -->
-  <string name="notice_trip_now_body">Start charging now for your trip on %1$s at %2$s, and set the charge limit to %3$s%%: little time is left before the departure.</string>
-  <!-- as notice_trip_now_body -->
-  <string name="notice_trip_now_outside_body">Start charging now for your trip on %1$s at %2$s, and set the charge limit to %3$s%%, although that is outside your charging hours: waiting for them would leave too little time.</string>
   <string name="notice_level_title">Check the battery level</string>
   <!-- %1$s the weekday of the departure, as in a sentence, such as Sunday; %2$s its time; %3$s the battery level the
        plan assumes, in whole percent; "Tap" opens the battery level's entry -->
-  <string name="notice_level_body">Your trip on %1$s at %2$s needs charging. Is the battery at about %3$s%%? Tap to enter the level the car shows.</string>
+  <string name="notice_level_body">You leave on %1$s at %2$s. Is the battery at about %3$s%%? Tap to enter the level the car shows.</string>
   <!-- the battery check's action button, which opens the battery level's entry -->
   <string name="notice_level_action">Enter battery level</string>
-  <string name="notice_short_title">Plan a charging stop</string>
-  <!-- %1$s the weekday of the departure, as in a sentence, such as Sunday; %2$s its time; %3$s the distance short in
-       whole km, rounded up -->
-  <string name="notice_short_body">For your trip on %1$s at %2$s you are %3$s km short: plan a charging stop.</string>
   <!-- the Problems notification: the forecast cannot be updated until the owner fixes the settings or the API key -->
   <string name="notice_problems_title">Forecast not updated</string>
   <string name="notice_problems_body">The forecast could not be updated. Open the app for details.</string>
@@ -735,8 +589,8 @@
   <!-- the channels' names and descriptions, which Android's settings of the app's notifications show -->
   <string name="channel_charge_windows">Charge windows</string>
   <string name="channel_charge_windows_description">A notice shortly before a charge window starts, also for a grid charge, with what to set in your charger\'s app.</string>
-  <string name="channel_battery_trip_checks">Battery and trip checks</string>
-  <string name="channel_battery_trip_checks_description">Asks whether the battery level is right for a trip, and tells you when a trip needs a charging stop.</string>
+  <string name="channel_battery_checks">Battery checks</string>
+  <string name="channel_battery_checks_description">Asks the evening before a departure whether the battery level is right.</string>
   <string name="channel_problems">Problems</string>
   <string name="channel_problems_description">Tells you when the forecast cannot be updated and only you can fix it.</string>
 </resources>

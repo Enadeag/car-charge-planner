@@ -167,8 +167,8 @@ internal fun LocationPage(session: SettingsSession, edits: Edits, problems: Prob
 }
 
 /**
- * The car as in set-up, with the house's use and its own "I don't know" after the trip surcharge under the car's "More
- * settings"; a problem in the house's use opens the fold as one in the trip surcharge does.
+ * The car as in set-up, with the house's use and its own "I don't know" under the car's "More settings"; a problem in
+ * the house's use opens the fold.
  *
  * @param problems the page's fields in order, for the focus after Save
  */
@@ -197,7 +197,7 @@ internal fun ChargerPage(charger: ChargerForm, edits: Edits, problems: ProblemFo
 }
 
 /**
- * The weekly away periods, as in set-up; one-off away periods and trips have screens of their own (#276, #278).
+ * The weekly away periods, as in set-up; one-off away periods have a screen of their own (#276).
  *
  * @param problems the page's fields in order, for the focus after Save
  */

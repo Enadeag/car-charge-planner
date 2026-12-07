@@ -38,8 +38,7 @@ final class Forecasts {
             PlanningFixtures.withChargingHours(PREFERENCES, new ChargingHours(LocalTime.of(20, 0), LocalTime.of(6, 0)));
     /** The example's weekly away period: Thursdays from 06:00 to 19:00. */
     static final AwayTimes WEEKLY_AWAY = new AwayTimes(
-            List.of(new WeeklyAwayPeriod(DayOfWeek.THURSDAY, LocalTime.of(6, 0), LocalTime.of(19, 0))), List.of(),
-            List.of());
+            List.of(new WeeklyAwayPeriod(DayOfWeek.THURSDAY, LocalTime.of(6, 0), LocalTime.of(19, 0))), List.of());
 
     private Forecasts() {
     }

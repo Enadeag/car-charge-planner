@@ -47,4 +47,22 @@ class OneOffAwayPeriodTest {
         var moment = DAY.atStartOfDay(TZ).toInstant();
         assertThatThrownBy(() -> new OneOffAwayPeriod(moment, moment)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aDistanceIsAtMost20000Km() {
+        var day = OneOffAwayPeriod.allDay(DAY, TZ);
+        assertThat(day.withDistance(20_000).distanceKm()).hasValue(20_000);
+        assertThatThrownBy(() -> day.withDistance(20_001)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aPeriodWithADistanceLastsAtMost366Days() {
+        var start = DAY.atStartOfDay(TZ).toInstant();
+        var longest = new OneOffAwayPeriod(start, start.plus(Duration.ofDays(366)));
+        var longer = new OneOffAwayPeriod(start, longest.end().plusNanos(1));
+
+        assertThat(longest.withDistance(300).distanceKm()).hasValue(300);
+        assertThatThrownBy(() -> longer.withDistance(300)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(longer.distanceKm()).isEmpty();
+    }
 }

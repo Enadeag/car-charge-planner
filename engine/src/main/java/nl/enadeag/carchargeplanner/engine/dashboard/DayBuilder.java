@@ -3,17 +3,12 @@ package nl.enadeag.carchargeplanner.engine.dashboard;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The days of one plan as their cards and battery bars show them, in the home's time zone: the windows and figures,
@@ -30,26 +25,17 @@ final class DayBuilder {
     private final Percent assumed;
     /** The day the grid advice is about; null when the plan gives none. */
     private final LocalDate gridDay;
-    private final Set<LocalDate> departures;
-    /** The days a grid charge starts on, a trip's or the grid advice's, by the start of its window in the home's time zone. */
-    private final Set<LocalDate> gridStartDays;
-    /** The trips made with this car, which keep it away on the days from their departure to their return. */
-    private final List<Trip> trips;
+    /** The day the grid advice's charge starts on, by the start of its window in the home's time zone; or null. */
+    private final LocalDate gridStartDay;
 
     DayBuilder(PlanParts parts) {
         this.zone = parts.zone();
         this.today = parts.today();
         this.assumed = parts.batteryAssumed() ? parts.batteryLevelPct() : null;
         this.gridDay = parts.gridAdvice().map(GridAdvice::day).orElse(null);
-        this.departures = parts.tripAdvice().stream()
-                .map(advice -> advice.trip().firstDay(zone))
-                .collect(Collectors.toSet());
-        this.gridStartDays = Stream.concat(
-                        parts.tripAdvice().stream().flatMap(advice -> advice.grid().stream()).map(TripGridCharge::window),
-                        parts.gridAdvice().stream().flatMap(advice -> advice.window().stream()))
+        this.gridStartDay = parts.gridAdvice().flatMap(GridAdvice::window)
                 .map(window -> window.start().atZone(zone).toLocalDate())
-                .collect(Collectors.toSet());
-        this.trips = parts.trips().stream().filter(trip -> !trip.notWithThisCar()).toList();
+                .orElse(null);
     }
 
     /**
@@ -75,23 +61,16 @@ final class DayBuilder {
     }
 
     /**
-     * The grid advice's day says so whatever the trips; the departure comes before being away on the trip. A day a grid
-     * charge starts on is left to the advice beside it, as the level it starts from may reach what a trip needs before
-     * the day's own driving. Any other day needs no charging when the level it starts from, rounded half up as it is
-     * shown, reaches the level the plan charges up to, so the card never contradicts the number the owner sees.
+     * The grid advice's day says so. A day its grid charge starts on is left to the advice beside it. Any other day
+     * needs no charging when the level it starts from, rounded half up as it is shown, reaches the level the plan
+     * charges up to, so the card never contradicts the number the owner sees.
      */
     private NoWindowReason noWindow(DayPlan day) {
         var date = day.date();
         if (date.equals(gridDay)) {
             return NoWindowReason.GRID;
         }
-        if (departures.contains(date)) {
-            return NoWindowReason.DEPARTURE;
-        }
-        if (trips.stream().anyMatch(trip -> trip.covers(date, zone))) {
-            return NoWindowReason.AWAY;
-        }
-        if (gridStartDays.contains(date)) {
+        if (date.equals(gridStartDay)) {
             return NoWindowReason.GRID_CHARGE_STARTS;
         }
         if (Math.round(day.startLevelPct().value()) >= day.wholeChargeToPct().value()) {
@@ -100,13 +79,9 @@ final class DayBuilder {
         return NoWindowReason.TOO_LITTLE_SOLAR;
     }
 
-    /**
-     * The level at the first departure and after the trip come from the plan's day, which has departures exactly on
-     * the days its trip advice leaves.
-     */
+    /** The level at the first departure with a distance comes from the plan's day. */
     private static BatteryLevels battery(DayPlan day) {
-        var departure = day.departureLevelPcts().stream().findFirst();
-        return new BatteryLevels(day.startLevelPct(), day.levelAfterChargingPct(), departure,
-                departure.map(ignored -> day.endLevelPct()));
+        return new BatteryLevels(day.startLevelPct(), day.levelAfterChargingPct(),
+                day.departureLevelPcts().stream().findFirst());
     }
 }

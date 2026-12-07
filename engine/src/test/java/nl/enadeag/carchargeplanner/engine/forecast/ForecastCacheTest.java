@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -47,10 +47,10 @@ class ForecastCacheTest {
     }
 
     static Stream<Arguments> theRangeOfMoments() {
-        return Stream.of(Arguments.of(Trip.EARLIEST_INSTANT, true),
-                Arguments.of(Trip.EARLIEST_INSTANT.minusNanos(1), false),
-                Arguments.of(Trip.INSTANTS_END.minusNanos(1), true),
-                Arguments.of(Trip.INSTANTS_END, false));
+        return Stream.of(Arguments.of(Moments.EARLIEST, true),
+                Arguments.of(Moments.EARLIEST.minusNanos(1), false),
+                Arguments.of(Moments.END.minusNanos(1), true),
+                Arguments.of(Moments.END, false));
     }
 
     @ParameterizedTest
@@ -58,7 +58,7 @@ class ForecastCacheTest {
     void aForecastIsUsedOnlyWhenItWasFetchedWithinTheRangeOfMoments(Instant fetchedAt, boolean used) {
         cache().saveForecast(MAIN, key(), fetchedAt, hourAt(NOW));
 
-        assertThat(cache().forecast(MAIN, key(), Trip.INSTANTS_END)).isEqualTo(
+        assertThat(cache().forecast(MAIN, key(), Moments.END)).isEqualTo(
                 used ? Optional.of(new ForecastCache.Cached(fetchedAt, hourAt(NOW))) : Optional.empty());
     }
 
@@ -73,7 +73,7 @@ class ForecastCacheTest {
 
     @Test
     void aForecastWhoseStepsBreakTheRulesIsNotUsed() {
-        cache().saveForecast(MAIN, key(), NOW, hourAt(Trip.EARLIEST_INSTANT.minusNanos(1)));
+        cache().saveForecast(MAIN, key(), NOW, hourAt(Moments.EARLIEST.minusNanos(1)));
         assertThat(cache().forecast(MAIN, key(), NOW)).isEmpty();
 
         var tooLong = List.of(new ForecastStep(NOW, NOW.plus(StepRules.MAX_SPAN).plusNanos(1), 2.5));

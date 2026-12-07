@@ -21,7 +21,7 @@ class SourceFigureTest {
 
     private fun day(windows: List<Window>): DashboardDay {
         val planned = Plans.planned(today.atTime(8, 0).atZone(amsterdam), listOf(windows))
-        return planned.dashboard(listOf(), listOf()).days().single()
+        return planned.dashboard(listOf()).days().single()
     }
 
     @Test
@@ -31,7 +31,7 @@ class SourceFigureTest {
         assertThat(SourceFigure.of(day).map { it.source to it }).containsExactly(
             EnergySource.SOLAR to SourceFigure.SolarShare(day.main().orElseThrow().window().solarSharePct()),
             EnergySource.CAR to
-                SourceFigure.Battery(BatteryLevels(Percent(40.0), Percent(50.0), Optional.empty(), Optional.empty())),
+                SourceFigure.Battery(BatteryLevels(Percent(40.0), Percent(50.0), Optional.empty())),
             EnergySource.GRID to SourceFigure.FromGrid(0.69))
     }
 
@@ -44,16 +44,15 @@ class SourceFigureTest {
 
     /** A day without a charge window, for a reason. */
     private fun withoutWindow(why: NoWindowReason) = DashboardDay(DayName.Tomorrow(today.plusDays(1)), Optional.empty(),
-        listOf(), Optional.of(why), BatteryLevels(Percent(40.0), Percent(40.0), Optional.empty(), Optional.empty()),
+        listOf(), Optional.of(why), BatteryLevels(Percent(40.0), Percent(40.0), Optional.empty()),
         Optional.empty(), day(listOf()).chart())
 
     @Test
-    fun aDayWithoutAWindowForTheGridAdviceADepartureATripOrAGridChargeThatStartsShowsOnlyItsBattery() {
+    fun aDayWithoutAWindowForTheGridAdviceOrAGridChargeThatStartsShowsOnlyItsBattery() {
         val battery =
-            SourceFigure.Battery(BatteryLevels(Percent(40.0), Percent(40.0), Optional.empty(), Optional.empty()))
+            SourceFigure.Battery(BatteryLevels(Percent(40.0), Percent(40.0), Optional.empty()))
 
-        for (why in listOf(NoWindowReason.GRID, NoWindowReason.DEPARTURE, NoWindowReason.AWAY,
-            NoWindowReason.GRID_CHARGE_STARTS)) {
+        for (why in listOf(NoWindowReason.GRID, NoWindowReason.GRID_CHARGE_STARTS)) {
             assertThat(SourceFigure.of(withoutWindow(why))).`as`(why.name).containsExactly(battery)
         }
     }

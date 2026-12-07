@@ -148,23 +148,21 @@ internal fun tiltName(tilt: TiltChoice): Int = when (tilt) {
 
 /**
  * The car, the same in set-up and Settings: its usable battery, consumption and daily distance with "I don't know",
- * which fills in those three, then the trip surcharge folded under "More settings", with what the page adds there. The
- * fold starts closed; a problem in one of its fields opens it and keeps it open, also after the problem is put right,
- * while a press on its row does nothing meanwhile. Only the page's last field has the keyboard's Done: the daily
- * distance while the fold is closed, else the fold's last field.
+ * which fills in those three, then what the page adds, folded under "More settings". The fold starts closed; a problem
+ * in one of its fields opens it and keeps it open, also after the problem is put right, while a press on its row does
+ * nothing meanwhile. Only the page's last field has the keyboard's Done: the daily distance while there is no fold or
+ * it is closed, else the fold's last field.
  *
  * @param problems the page's fields in order, for the focus after Next or Save
  * @param foldedProblem whether a field that [more] adds shows a problem
- * @param more what the page adds under the fold after the trip surcharge, ending in the page's last field; null for
- *     nothing
+ * @param more what the page adds under the fold, ending in the page's last field; null for no fold
  */
 @Composable
 internal fun CarStep(car: CarForm, edits: Edits, problems: ProblemFocus, foldedProblem: Boolean = false,
     more: (@Composable () -> Unit)? = null) {
     val shown by car.problems.collectAsStateWithLifecycle()
-    val problem = CarForm.Field.TRIP_SURCHARGE in shown || foldedProblem
-    val fold = rememberProblemFold(problem)
-    val open = fold.open
+    val fold = rememberProblemFold(foldedProblem)
+    val open = more != null && fold.open
     @Composable
     fun typed(field: CarForm.Field, label: Int, hint: Int, order: Int, imeAction: ImeAction, suffix: String? = null) {
         NumberField(stringResource(label), stringResource(hint), edits.shown { car.text(field) },
@@ -176,10 +174,8 @@ internal fun CarStep(car: CarForm, edits: Edits, problems: ProblemFocus, foldedP
     typed(CarForm.Field.DAILY_DISTANCE, R.string.car_daily_distance, R.string.car_daily_distance_hint, 2,
         if (open) ImeAction.Next else ImeAction.Done, DISTANCE_UNIT)
     UseTypical { edits.make { car.useTypical() } }
-    Fold(stringResource(R.string.more_settings), fold) {
-        typed(CarForm.Field.TRIP_SURCHARGE, R.string.car_trip_surcharge, R.string.car_trip_surcharge_hint, 3,
-            if (more == null) ImeAction.Done else ImeAction.Next)
-        more?.invoke()
+    if (more != null) {
+        Fold(stringResource(R.string.more_settings), fold) { more() }
     }
 }
 

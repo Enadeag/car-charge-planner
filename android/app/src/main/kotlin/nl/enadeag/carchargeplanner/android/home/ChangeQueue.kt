@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The dashboard's changes of one kind, such as the one-off away periods' or the trips', in the order they came, one
+ * The dashboard's changes of one kind, such as the one-off away periods', in the order they came, one
  * at a time, with what the last one came to until the screen said it. No change is ignored: one that comes while
  * another runs, or while the screen has not yet said what the one before came to, waits its turn, so no change is lost
  * and no notice is said over another. A change cut off as the home ends may or may not have stored what it was to

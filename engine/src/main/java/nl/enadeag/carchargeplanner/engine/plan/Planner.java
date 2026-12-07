@@ -1,11 +1,12 @@
 package nl.enadeag.carchargeplanner.engine.plan;
 
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
+import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
-import java.time.Duration;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -13,12 +14,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Plans the charge windows for each day of the forecast, outside the times the car is away, and makes sure the car can
- * make each trip: the trip comes first, then solar power, and the grid only for the shortfall.
+ * Plans the solar charge windows for each day of the forecast, outside the times the car is away, and the level at
+ * each departure with a distance; the {@link GridAdvisor} advises the grid for what that leaves short.
  */
 public final class Planner {
 
@@ -30,27 +30,26 @@ public final class Planner {
      */
     public static final int MAX_DAYS = 16;
 
-    /** A shortfall smaller than this, in percentage points, is forecast noise: no grid charge and no km short for it. */
-    private static final double MIN_SHORTFALL_PCT = 1.0;
-    /** A trip's grid charge is done this long before the departure, so an early departure still finds it done. */
-    static final Duration GRID_DONE_BEFORE_DEPARTURE = Duration.ofHours(1);
-    private static final double EPS = 1e-9;
+    /**
+     * What a drive with a distance uses above the car's consumption, in percent: long drives on motorways and in
+     * winter use more (ADR 0012).
+     */
+    public static final double DRIVE_SURCHARGE_PCT = 15;
 
     private final HomeSystem system;
     private final PlanningPreferences preferences;
     private final AwayTimes away;
     private final ZoneId zone;
     private final WindowFinder finder;
-    private final GridPlacements placements;
 
     /**
      * Makes a planner for one home, one set of preferences and the times the car is away.
      *
-     * @param system the home and equipment, with the car's trip surcharge
+     * @param system the home and equipment
      * @param preferences the owner's choices the plan follows: the minimum and target level, the margin on the surplus,
      *     the shortest window and the grid energy a window may take
-     * @param away when the car is not at home, with the trips it plans for; no window is planned in that time,
-     *     {@link AwayTimes#NONE} for none
+     * @param away when the car is not at home, with the departures with a distance it plans for; no window is planned
+     *     in that time, {@link AwayTimes#NONE} for none
      */
     public Planner(HomeSystem system, PlanningPreferences preferences, AwayTimes away) {
         this.system = system;
@@ -58,11 +57,10 @@ public final class Planner {
         this.away = away;
         this.zone = system.timezone();
         this.finder = new WindowFinder(system, preferences);
-        this.placements = new GridPlacements(system, preferences);
     }
 
     /**
-     * Day by day from today, assuming the owner follows the plan, the trips' grid charges included.
+     * Day by day from today, assuming the owner follows the plan.
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
@@ -70,26 +68,22 @@ public final class Planner {
      * @param announced the windows the owner has been told about, possibly none
      * @return one plan for each day from today to the last day of the forecast, at most {@link #MAX_DAYS}, in date
      *     order
-     * @see #planWithTrips(List, Percent, Instant, List)
+     * @see #planWithDepartures(List, Percent, Instant, List)
      */
     public List<DayPlan> plan(List<ForecastStep> forecast, Percent levelPct, Instant now, List<Window> announced) {
-        return planWithTrips(forecast, levelPct, now, announced).days();
+        return planWithDepartures(forecast, levelPct, now, announced).days();
     }
 
     /**
-     * Day by day from today, assuming the owner follows the plan, and the advice for each trip.
+     * Day by day from today, assuming the owner follows the plan, and the level at each departure with a distance.
      *
      * <p>Driving is taken off at the end of each day, so a day's charging starts from the level the day before left.
-     * Today only loses the part of a day's driving that is still ahead. A trip's energy is taken off at its departure,
-     * on top of the daily distance.
+     * Today only loses the part of a day's driving that is still ahead. The daily distance counts on every day, away or
+     * not; a drive with a distance is taken off at its departure, on top of it, with the {@link #DRIVE_SURCHARGE_PCT}.
      *
-     * <p>At a departure the battery must hold the trip's energy, the daily distance of the days the trip lasts, and the
-     * minimum charge level. Solar power before the departure comes first, above the target level when the trip needs
-     * it, from the latest days that give the most; only the shortfall comes from the grid, starting within the charging
-     * hours as late as possible and done an hour before the departure, or at once when there is less time. When the
-     * time between two trips cannot charge enough for the later one, the earlier one charges for both, up to a full
-     * battery; working back over the trips, so a chain of them charges as early as it must. Only what cannot fit at all
-     * leaves the later trip short.
+     * <p>Solar power charges up to the target charge level; on a departure's day and the day before, up to what the
+     * departure needs when that is more, at most 100%. Grid charging is the {@link GridAdvisor}'s, which takes the
+     * departure as a deadline.
      *
      * <p>An announced window that is running now is kept as it was announced, so the advice does not change while the
      * owner charges. Its remaining grid charge counts in full, so the same dip is not advised again; its sun only up
@@ -98,15 +92,15 @@ public final class Planner {
      *
      * @param forecast the forecast to plan on, in any order; empty gives an empty plan
      * @param levelPct the battery level now
-     * @param now the current moment; nothing is planned before it; a moment outside a trip's range
-     *     ({@link Trip#EARLIEST_INSTANT} to before {@link Trip#INSTANTS_END}) gives an empty plan, as a date cannot
-     *     always be made from it
+     * @param now the current moment; nothing is planned before it; a moment outside the engine's
+     *     {@linkplain Moments range of moments} gives an empty plan, as a date cannot always be made from it
      * @param announced the windows the owner has been told about, possibly none
-     * @return the days from today to the last day of the forecast, at most {@link #MAX_DAYS}, and the advice for each
-     *     trip that departs after now and before the last of those days ends
+     * @return the days from today to the last day of the forecast, at most {@link #MAX_DAYS}, and each departure with a
+     *     distance after now and before the last of those days ends
      */
-    public Plan planWithTrips(List<ForecastStep> forecast, Percent levelPct, Instant now, List<Window> announced) {
-        if (forecast.isEmpty() || now.isBefore(Trip.EARLIEST_INSTANT) || !now.isBefore(Trip.INSTANTS_END)) {
+    public Plan planWithDepartures(List<ForecastStep> forecast, Percent levelPct, Instant now,
+            List<Window> announced) {
+        if (forecast.isEmpty() || !Moments.within(now)) {
             return new Plan(List.of(), List.of());
         }
         var end = planEnd(forecast, now);
@@ -125,37 +119,21 @@ public final class Planner {
         var input = new Input(steps, startPct, now, running,
                 WindowFinder.byDay(runsBeside(steps, now, running), zone), stepsByDay(steps),
                 end.minusNanos(1).atZone(zone).toLocalDate());
-        var trips = tripsAhead(end, now);
-        var forNextTrips = new double[trips.size()];
-        var charges = settle(trips, forNextTrips, input);
-        var projection = project(input, charges);
-        // from the last trip back, so what a trip passes on to the one before it is known when that one is settled
-        for (int i = trips.size() - 1; i > 0; i--) {
-            double shortPct = charges.get(i).neededPct() - projection.departures().get(i).departurePct();
-            // the trip before must leave with this much more than it does now, which may be more than it needs
-            double forNextPct = projection.departures().get(i - 1).departurePct() + shortPct
-                    - charges.get(i - 1).requiredPct();
-            if (shortPct > MIN_SHORTFALL_PCT && forNextPct > 0) {
-                forNextTrips[i - 1] = forNextPct;
-                charges = settle(trips, forNextTrips, input);
-                projection = project(input, charges);
-            }
+        var ahead = departuresAhead(end, now);
+        var days = new ArrayList<DayPlan>();
+        var levels = new ArrayList<Percent>();
+        double level = input.levelPct();
+        for (var date = today(now); !date.isAfter(input.lastDay()); date = date.plusDays(1)) {
+            var day = planDay(date, level, input, ahead, levels);
+            days.add(day);
+            level = day.endLevelPct().value();
         }
-        return new Plan(projection.days(), advice(projection, charges, now), carried);
-    }
-
-    /**
-     * The charging for each trip in turn, each one after the trips before it are settled.
-     *
-     * @param forNextTrips per trip, the part of the battery it also charges for the trips after it, as their own legs
-     *     cannot
-     */
-    private List<TripCharge> settle(List<Trip> trips, double[] forNextTrips, Input input) {
-        var charges = new ArrayList<TripCharge>();
-        for (int i = 0; i < trips.size(); i++) {
-            charges.add(chargeFor(trips.get(i), forNextTrips[i], charges, input));
+        var departures = new ArrayList<Departure>();
+        for (int i = 0; i < ahead.size(); i++) {
+            var leaving = ahead.get(i);
+            departures.add(new Departure(leaving.away(), leaving.drivePct(), leaving.requiredPct(), levels.get(i)));
         }
-        return charges;
+        return new Plan(days, departures, carried);
     }
 
     private record Input(List<ForecastStep> forecast, double levelPct, Instant now, List<Window> running,
@@ -164,217 +142,30 @@ public final class Planner {
     }
 
     /**
-     * @param tripPct the part of the battery the trip takes, there and back or only there
-     * @param requiredPct the level the trip needs at its departure; above 100 when even a full battery is not enough
-     * @param forNextTripsPct the part of the battery charged on top for the trips after it, whose legs cannot
-     * @param boostFrom the first day whose solar power may charge above the target level for the trip
-     * @param grid the grid charge, none or one
+     * A departure the plan charges for, before its level is known.
+     *
+     * @param drivePct the part of the battery the drive there and back takes
+     * @param requiredPct the level it needs at its departure; above 100 when even a full battery is not enough
      */
-    private record TripCharge(Trip trip, double tripPct, double requiredPct, double forNextTripsPct,
-            LocalDate boostFrom, List<TripGridCharge> grid) {
+    private record Leaving(OneOffAwayPeriod away, double drivePct, double requiredPct) {
 
-        double neededPct() {
-            return Math.min(100, requiredPct + forNextTripsPct);
+        Instant departure() {
+            return away.start();
         }
     }
 
-    private record Departure(double solarPct, double departurePct, double returnPct) {
-    }
-
-    /** The days of a projection, and its levels around each departure, in the order of the charges. */
-    private record Projection(List<DayPlan> days, List<Departure> departures) {
-    }
-
-    /** The trips the plan can charge for: those that depart after now and before the plan ends. */
-    private List<Trip> tripsAhead(Instant end, Instant now) {
-        return away.trips().stream()
-                .filter(trip -> trip.departure().isAfter(now) && trip.departure().isBefore(end))
-                .sorted(Comparator.comparing(Trip::departure))
+    /** The away periods with a distance that depart after now and before the plan ends, in time order. */
+    private List<Leaving> departuresAhead(Instant end, Instant now) {
+        return away.oneOff().stream()
+                .filter(period -> period.distanceKm().isPresent())
+                .filter(period -> period.start().isAfter(now) && period.start().isBefore(end))
+                .sorted(Comparator.comparing(OneOffAwayPeriod::start))
+                .map(period -> {
+                    double drivePct = drivePct(period.distanceKm().getAsInt());
+                    return new Leaving(period, drivePct,
+                            preferences.minimumPct().value() + drivePct + daysAwayDrivingPct(period, now));
+                })
                 .toList();
-    }
-
-    /**
-     * The charging for one trip, after the trips before it are settled: first the days of solar power above the
-     * target, then the grid charge for what they leave short.
-     */
-    private TripCharge chargeFor(Trip trip, double forNextTripsPct, List<TripCharge> before, Input input) {
-        double tripPct = tripPct(trip);
-        double requiredPct = preferences.minimumPct().value() + tripPct + otherDrivingPct(trip, input.now());
-        var departureDay = trip.firstDay(zone);
-        var charge = new TripCharge(trip, tripPct, requiredPct, forNextTripsPct, departureDay, List.of());
-        if (charge.neededPct() > preferences.targetPct().value()) {
-            charge = new TripCharge(trip, tripPct, requiredPct, forNextTripsPct, latestBoost(charge, before, input),
-                    List.of());
-        }
-        var departures = project(input, with(before, charge)).departures();
-        var departure = departures.get(departures.size() - 1);
-        double shortPct = charge.neededPct() - departure.solarPct();
-        if (shortPct <= MIN_SHORTFALL_PCT) {
-            return charge;
-        }
-        var grid = gridCharge(charge, before, input, shortPct);
-        return new TripCharge(trip, tripPct, requiredPct, forNextTripsPct, charge.boostFrom(), grid);
-    }
-
-    /**
-     * The latest first day of charging above the target that brings the most solar power by the departure, so the
-     * battery stands full for as short as it can.
-     */
-    private LocalDate latestBoost(TripCharge charge, List<TripCharge> before, Input input) {
-        var departureDay = charge.boostFrom();
-        var firstDay = legStart(before, input.now()).atZone(zone).toLocalDate();
-        var best = departureDay;
-        double bestPct = Double.NEGATIVE_INFINITY;
-        for (var day = departureDay; !day.isBefore(firstDay) && bestPct < charge.neededPct() - EPS;
-                day = day.minusDays(1)) {
-            var boosted = new TripCharge(charge.trip(), charge.tripPct(), charge.requiredPct(),
-                    charge.forNextTripsPct(), day, List.of());
-            var departures = project(input, with(before, boosted)).departures();
-            double pct = departures.get(departures.size() - 1).solarPct();
-            if (pct > bestPct + EPS) {
-                best = day;
-                bestPct = pct;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * The grid charge for a trip's shortfall: the stretch that takes the least from the grid and starts the latest
-     * within the charging hours, done an hour before the departure and not before the day of the last solar window,
-     * whose charging it does not change; when no stretch is done in time, at the full current from now.
-     */
-    private List<TripGridCharge> gridCharge(TripCharge charge, List<TripCharge> before, Input input,
-            double shortPct) {
-        double energyKwh = shortPct / 100 * system.car().usableBatteryKwh() / system.charger().efficiency();
-        var projection = project(input, with(before, charge));
-        var legStart = legStart(before, input.now());
-        var departure = charge.trip().departure();
-        // the trips before this one charge before its leg starts, so their grid charges are out of the way already
-        var unavailable = new ArrayList<>(away.during(input.forecast(), zone));
-        input.running().forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end())));
-        projection.days().forEach(day -> day.windows()
-                .forEach(window -> unavailable.add(new BlockedTime(window.start(), window.end()))));
-        var quarters = placements.quarterHours(legStart.atZone(zone).toLocalDate(),
-                departure.atZone(zone).toLocalDate(), input.forecast(), unavailable);
-        var notBefore = projection.days().stream()
-                .flatMap(day -> day.windows().stream())
-                .filter(window -> window.end().isAfter(legStart) && window.start().isBefore(departure))
-                .map(window -> window.start().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
-                .reduce(legStart, Hours::latest);
-        var doneBy = departure.minus(GRID_DONE_BEFORE_DEPARTURE);
-        var charger = system.charger();
-        Window best = null;
-        for (int amps = charger.minAmps(); amps <= charger.maxAmps(); amps++) {
-            for (var candidate : placements.placements(quarters, energyKwh, amps, notBefore)) {
-                if (!candidate.end().isAfter(doneBy) && (best == null || isBetterGrid(candidate, best))) {
-                    best = candidate;
-                }
-            }
-        }
-        if (best != null) {
-            return List.of(new TripGridCharge(best, TripGridCharge.Start.PLANNED));
-        }
-        return placements.now(quarters, energyKwh, charger.maxAmps(), legStart, departure).stream().toList();
-    }
-
-    /** Less from the grid first, as earlier solar power counts first; then the later start. */
-    private static boolean isBetterGrid(Window candidate, Window best) {
-        double imported = Charging.roundKwh(candidate.importKwh());
-        double bestImported = Charging.roundKwh(best.importKwh());
-        return imported < bestImported || imported == bestImported && candidate.start().isAfter(best.start());
-    }
-
-    private static List<TripCharge> with(List<TripCharge> before, TripCharge charge) {
-        var charges = new ArrayList<>(before);
-        charges.add(charge);
-        return charges;
-    }
-
-    /** From when the car can charge for the next trip: now, or the return of the trips before it. */
-    private static Instant legStart(List<TripCharge> before, Instant now) {
-        return before.stream().map(charge -> charge.trip().returnTime()).reduce(now, Hours::latest);
-    }
-
-    private List<TripAdvice> advice(Projection projection, List<TripCharge> charges, Instant now) {
-        var windows = projection.days().stream().flatMap(day -> day.windows().stream()).toList();
-        var advice = new ArrayList<TripAdvice>();
-        for (int i = 0; i < charges.size(); i++) {
-            var charge = charges.get(i);
-            var departure = projection.departures().get(i);
-            var legStart = legStart(charges.subList(0, i), now);
-            var trip = charge.trip();
-            var solar = windows.stream()
-                    .filter(window -> window.end().isAfter(legStart) && window.start().isBefore(trip.departure()))
-                    .toList();
-            double shortPct = charge.requiredPct() - departure.departurePct();
-            boolean isShort = shortPct > MIN_SHORTFALL_PCT;
-            double chargeEndPct = charge.neededPct() + drivingAfterGridPct(charge, now);
-            boolean chargedBefore = i > 0 && charges.get(i - 1).forNextTripsPct() > 0;
-            var shortfall = isShort ? shortfall(charge, chargedBefore, chargeEndPct)
-                    : Optional.<TripAdvice.Shortfall>empty();
-            advice.add(new TripAdvice(trip, new Percent(charge.neededPct()), solar, new Percent(departure.solarPct()),
-                    charge.grid().stream().findFirst(), new Percent(departure.departurePct()),
-                    isShort ? kmFor(shortPct) : 0, new Percent(departure.returnPct()), charge.requiredPct(),
-                    Charging.chargeLimit(chargeEndPct), shortfall));
-        }
-        return advice;
-    }
-
-    /**
-     * Why a trip leaves short when charging in time is not the reason: it needs more than a full battery, the driving
-     * after its grid charge would take that charge above a full battery, or the trip before it charges for it too.
-     * A level counts as above a full battery only when it is more than 1 percentage point above it, so a figure that
-     * rounds to 100 % never reads as more.
-     *
-     * @param chargedBefore whether the trip before it also charges for this one
-     * @param chargeEndPct the level the trip's charge must end at, possibly above 100
-     */
-    private Optional<TripAdvice.Shortfall> shortfall(TripCharge charge, boolean chargedBefore, double chargeEndPct) {
-        double minimumPct = preferences.minimumPct().value();
-        if (charge.requiredPct() - 100 > MIN_SHORTFALL_PCT) {
-            return Optional.of(dailyDrivingPct() > 100 - minimumPct
-                    ? TripAdvice.Shortfall.DAILY_DISTANCE_BEYOND_THE_BATTERY
-                    : TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY);
-        }
-        if (chargeEndPct - 100 > MIN_SHORTFALL_PCT) {
-            return Optional.of(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE);
-        }
-        if (chargedBefore) {
-            return Optional.of(TripAdvice.Shortfall.TRIP_BEFORE_USES_THE_CHARGE);
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * The daily distance of the days between a trip's grid charge on an earlier day and its departure day: the grid
-     * charge runs after its own day's driving, and the departure day's driving is part of what the trip needs.
-     *
-     * @return 0 without a grid charge or with one on the departure day
-     */
-    private double drivingAfterGridPct(TripCharge charge, Instant now) {
-        var gridDay = gridDate(charge);
-        double pct = 0;
-        if (gridDay.isPresent()) {
-            var departureDay = charge.trip().firstDay(zone);
-            for (var date = gridDay.get().plusDays(1); date.isBefore(departureDay); date = date.plusDays(1)) {
-                pct += otherDrivingPct(date, now);
-            }
-        }
-        return pct;
-    }
-
-    /** Day by day, the trips' departures and grid charges included. */
-    private Projection project(Input input, List<TripCharge> charges) {
-        var days = new ArrayList<DayPlan>();
-        var departures = new ArrayList<Departure>();
-        double level = input.levelPct();
-        for (var date = today(input.now()); !date.isAfter(input.lastDay()); date = date.plusDays(1)) {
-            var day = planDay(date, level, input, charges, departures);
-            days.add(day);
-            level = day.endLevelPct().value();
-        }
-        return new Projection(days, departures);
     }
 
     /**
@@ -401,13 +192,12 @@ public final class Planner {
 
     /**
      * One day, in parts cut at its departures. Each part charges on solar power up to the target level, or up to what
-     * the next trip needs from its first day of charging above the target. A trip's grid charge on its departure day is
-     * counted before the departure; one on an earlier day after that day's driving, as it runs in the evening or the
-     * night. The day's solar charging aims at the highest of its parts' levels. The level after charging is the one
-     * {@link DayPlan#levelAfterChargingPct()} describes.
+     * the next departure needs on its day and the day before. The day's solar charging aims at the highest of its
+     * parts' levels. The level after charging is the one {@link DayPlan#levelAfterChargingPct()} describes.
+     *
+     * @param levels the level at each departure, in the order of {@code ahead}, to which this day's are added
      */
-    private DayPlan planDay(LocalDate date, double startPct, Input input, List<TripCharge> charges,
-            List<Departure> departures) {
+    private DayPlan planDay(LocalDate date, double startPct, Input input, List<Leaving> ahead, List<Percent> levels) {
         var dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
         var runs = input.runsByDay().getOrDefault(date, List.of());
         var windows = new ArrayList<Window>();
@@ -416,45 +206,36 @@ public final class Planner {
         // charging only raises the level, so the first departure's level, or without one the level after the day's
         // charging, is at least the start
         double highestPct = 0;
-        double tripsPct = 0;
+        double drivesPct = 0;
         double shortPct = 0;
-        double laterGridPct = 0;
         double chargeToPct = 0;
         var partStart = date.atStartOfDay(zone).toInstant();
-        for (var charge : charges) {
-            if (gridDate(charge).filter(date::equals).isPresent()
-                    && charge.trip().firstDay(zone).isAfter(date)) {
-                laterGridPct += gridPct(charge);
-            }
-            var departure = charge.trip().departure();
+        for (var leaving : ahead) {
+            var departure = leaving.departure();
             if (!departure.atZone(zone).toLocalDate().equals(date)) {
                 continue;
             }
-            double capPct = capPct(date, departure, charges);
+            double capPct = capPct(date, departure, ahead);
             chargeToPct = Math.max(chargeToPct, capPct);
             level = chargePart(partStart, departure, level, capPct, runs, input.running(), windows);
-            if (gridDate(charge).filter(date::equals).isPresent()) {
-                level = Math.min(100, level + gridPct(charge));
-            }
             highestPct = Math.max(highestPct, level);
             departureLevels.add(new Percent(level));
-            double returned = Math.max(0, level - charge.tripPct());
-            departures.add(new Departure(Math.max(0, level - gridPct(charge)), level, returned));
-            shortPct += Math.max(0, charge.tripPct() - level);
-            tripsPct += charge.tripPct();
-            level = returned;
+            levels.add(new Percent(level));
+            shortPct += Math.max(0, leaving.drivePct() - level);
+            drivesPct += leaving.drivePct();
+            level = Math.max(0, level - leaving.drivePct());
             partStart = departure;
         }
-        double capPct = capPct(date, dayEnd, charges);
+        double capPct = capPct(date, dayEnd, ahead);
         chargeToPct = Math.max(chargeToPct, capPct);
         level = chargePart(partStart, dayEnd, level, capPct, runs, input.running(), windows);
 
         double otherPct = otherDrivingPct(date, input.now());
         shortPct += Math.max(0, otherPct - level);
-        double end = Math.min(100, Math.max(0, level - otherPct) + laterGridPct);
+        double end = Math.max(0, level - otherPct);
         double after = Math.max(Math.max(highestPct, level), end);
         return new DayPlan(date, new Percent(startPct), departureLevels, windows, new Percent(after),
-                new Percent(chargeToPct), new Percent(end), otherPct + tripsPct, shortPct,
+                new Percent(chargeToPct), new Percent(end), otherPct + drivesPct, shortPct,
                 input.stepsByDay().getOrDefault(date, List.of()));
     }
 
@@ -491,25 +272,18 @@ public final class Planner {
         return !moment.isBefore(from) && moment.isBefore(to);
     }
 
-    /** The target level, or what the next trip needs on the days it may charge above the target. */
-    private double capPct(LocalDate date, Instant partEnd, List<TripCharge> charges) {
+    /**
+     * The target level, or what the next departure needs, at most 100, on its day and the day before when that is
+     * more.
+     */
+    private double capPct(LocalDate date, Instant partEnd, List<Leaving> ahead) {
         double targetPct = preferences.targetPct().value();
-        return charges.stream()
-                .filter(charge -> !charge.trip().departure().isBefore(partEnd))
+        return ahead.stream()
+                .filter(leaving -> !leaving.departure().isBefore(partEnd))
                 .findFirst()
-                .filter(charge -> !date.isBefore(charge.boostFrom()))
-                .map(charge -> Math.max(targetPct, charge.neededPct()))
+                .filter(leaving -> !date.isBefore(leaving.departure().atZone(zone).toLocalDate().minusDays(1)))
+                .map(leaving -> Math.max(targetPct, Math.min(100, leaving.requiredPct())))
                 .orElse(targetPct);
-    }
-
-    private Optional<LocalDate> gridDate(TripCharge charge) {
-        return charge.grid().stream().findFirst().map(grid -> grid.window().start().atZone(zone).toLocalDate());
-    }
-
-    private double gridPct(TripCharge charge) {
-        return charge.grid().stream()
-                .mapToDouble(grid -> grid.window().energyKwh())
-                .sum() * system.charger().efficiency() / system.car().usableBatteryKwh() * 100;
     }
 
     /**
@@ -525,26 +299,27 @@ public final class Planner {
         return batteryKwh / system.charger().efficiency();
     }
 
-    /** The part of the battery a trip takes: only the way there when the owner can charge at the destination. */
-    private double tripPct(Trip trip) {
-        double km = trip.canChargeAtDestination() ? trip.distanceKm() / 2 : trip.distanceKm();
-        return km * tripKwhPerKm() / system.car().usableBatteryKwh() * 100;
+    /** The part of the battery a drive takes, with the drive surcharge. */
+    private double drivePct(int km) {
+        return km * driveKwhPerKm(system.car()) / system.car().usableBatteryKwh() * 100;
     }
 
-    private double kmFor(double pct) {
-        return pct / 100 * system.car().usableBatteryKwh() / tripKwhPerKm();
+    /**
+     * The energy a km of a drive with a distance takes from the battery: the consumption with the
+     * {@link #DRIVE_SURCHARGE_PCT}.
+     *
+     * @param car the car
+     * @return kWh per km, more than 0
+     */
+    static double driveKwhPerKm(Car car) {
+        return car.consumptionKwhPer100km() / 100 * (1 + DRIVE_SURCHARGE_PCT / 100);
     }
 
-    private double tripKwhPerKm() {
-        var car = system.car();
-        return car.consumptionKwhPer100km() / 100 * (1 + car.tripSurcharge().value() / 100);
-    }
-
-    /** The daily distance of the days a trip lasts, from the day of its departure to the day of its return. */
-    private double otherDrivingPct(Trip trip, Instant now) {
+    /** The daily distance of the days an away period lasts, from the day it starts to the day it ends. */
+    private double daysAwayDrivingPct(OneOffAwayPeriod period, Instant now) {
+        var last = period.end().minusNanos(1).atZone(zone).toLocalDate();
         double pct = 0;
-        for (var date = trip.firstDay(zone); trip.covers(date, zone);
-                date = date.plusDays(1)) {
+        for (var date = period.start().atZone(zone).toLocalDate(); !date.isAfter(last); date = date.plusDays(1)) {
             pct += otherDrivingPct(date, now);
         }
         return pct;

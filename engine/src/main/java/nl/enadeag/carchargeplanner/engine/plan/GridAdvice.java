@@ -5,7 +5,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 /**
- * Advice to charge from the grid: the battery would end a day below the minimum charge level.
+ * Advice to charge from the grid: the battery would end a day below the minimum charge level, or would not hold what a
+ * departure with a distance needs by its deadline.
  *
  * @param day the day that would end furthest below the minimum, on a tie the earlier, of the days from the first that
  *     would up to the first after it that keeps nothing of an earlier charge, and up to and including the first whose
@@ -27,20 +28,35 @@ import java.util.Optional;
  *     driving runs the car out, on that day itself before its driving and after its solar charging; empty when no day
  *     has room
  * @param chargeLimitPct the charge limit to set in the car or the charger, so the charge stops when the window's energy
- *     is in: the level the window starts from plus its charge, rounded up to a whole percentage; present exactly when
- *     the window is
+ *     is in: the level the window starts from plus its charge, rounded up to a whole percentage; for a departure, what
+ *     it needs plus the daily distance of the days between the window's day and the departure's, at most 100; present
+ *     exactly when the window is
+ * @param departure the departure with a distance whose deadline the advice is for; empty for a day's advice. For a
+ *     departure's advice {@code day} is the departure's day, {@code endLevelPct} the level the car would be back with
+ *     without the charge (the departure level less the drive and the daily distance of the days away), so it is below
+ *     the minimum, and {@code deficitPct} how far, so the charged end level is below the minimum exactly when the
+ *     battery cannot hold the drive
+ * @param kmShort how many km of the departure's drive the battery cannot hold even with the charge, more than 0 when
+ *     it leaves more than 1 percentage point short, as when the departure needs more than a full battery; 0 otherwise
+ *     and for a day's advice
  */
 public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, double energyKwh,
-        double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct) {
+        double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct,
+        Optional<Departure> departure, double kmShort) {
 
     /**
-     * Checks that the charge limit goes with the window, and that the charged end level lies between the end level and
-     * the minimum.
+     * Checks that the charge limit goes with the window, that the charged end level lies between the end level and
+     * the minimum, and that only a departure's advice has km short.
      *
      * @throws IllegalArgumentException when there is a window without a charge limit, or a charge limit without one,
-     *     or when the charged end level is NaN, below the end level or above the end level plus the deficit
+     *     when the charged end level is NaN, below the end level or above the end level plus the deficit, or when the
+     *     km short are negative, not finite, or more than 0 without a departure
      */
     public GridAdvice {
+        if (!(kmShort >= 0) || Double.isInfinite(kmShort) || kmShort > 0 && departure.isEmpty()) {
+            throw new IllegalArgumentException("only a departure's advice has km short, finite and 0 or more, not "
+                    + kmShort);
+        }
         if (window.isPresent() != chargeLimitPct.isPresent()) {
             throw new IllegalArgumentException("a grid advice has a charge limit exactly when it has a window");
         }
@@ -48,6 +64,23 @@ public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, d
             throw new IllegalArgumentException("the charged end level must be from the end level of " + endLevelPct
                     + "% up by at most the deficit of " + deficitPct + "%, not " + chargedEndLevelPct + "%");
         }
+    }
+
+    /**
+     * A day's advice, without a departure.
+     *
+     * @param day the day that would end furthest below the minimum, as the record describes it
+     * @param endLevelPct the level at the end of that day without the grid charge
+     * @param deficitPct how far that is below the minimum
+     * @param energyKwh the wall-side energy to charge
+     * @param chargedEndLevelPct the level at the end of that day with the grid charge
+     * @param window the window to charge in; empty when no day has room
+     * @param chargeLimitPct the charge limit to set, present exactly when the window is
+     * @throws IllegalArgumentException as the record's checks
+     */
+    public GridAdvice(LocalDate day, double endLevelPct, double deficitPct, double energyKwh,
+            double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct) {
+        this(day, endLevelPct, deficitPct, energyKwh, chargedEndLevelPct, window, chargeLimitPct, Optional.empty(), 0);
     }
 
     /**

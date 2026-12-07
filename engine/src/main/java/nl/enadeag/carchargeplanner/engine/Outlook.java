@@ -10,9 +10,8 @@ import nl.enadeag.carchargeplanner.engine.dashboard.PlanParts;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
+import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,8 +33,8 @@ public sealed interface Outlook {
      * @param batteryAssumed true while the battery level is a placeholder, not a reading
      * @param gridAdvice present when the battery would end a day below the minimum charge level and a grid charge can
      *     help
-     * @param tripAdvice what the plan does for each trip that departs before the forecast ends, in order of departure;
-     *     possibly none
+     * @param departures each departure with a distance after now and before the plan ends, with its level, in time
+     *     order; possibly none
      * @param forecastSource where the forecast came from
      * @param baseloadKw the power the house uses on its own in kW, 0 or more, as an average over the whole day
      * @param minimumPct the minimum charge level of the battery
@@ -48,14 +47,14 @@ public sealed interface Outlook {
             Percent batteryLevelPct,
             boolean batteryAssumed,
             Optional<GridAdvice> gridAdvice,
-            List<TripAdvice> tripAdvice,
+            List<Departure> departures,
             ForecastSource forecastSource,
             double baseloadKw,
             Percent minimumPct,
             Percent targetPct) implements Outlook {
 
         /**
-         * Copies the days and the trip advice, and checks the baseload.
+         * Copies the days and the departures, and checks the baseload.
          *
          * @throws IllegalArgumentException when the baseload is negative or not a number
          */
@@ -64,7 +63,7 @@ public sealed interface Outlook {
                 throw new IllegalArgumentException("baseloadKw must not be negative, not " + baseloadKw);
             }
             days = List.copyOf(days);
-            tripAdvice = List.copyOf(tripAdvice);
+            departures = List.copyOf(departures);
         }
 
         /**
@@ -94,16 +93,13 @@ public sealed interface Outlook {
          *
          * @param away the stored one-off away periods, in order of their start, also those that ended; may be empty,
          *     never null; those that end after {@code madeAt} are listed
-         * @param trips the stored trips, in order of their departure, also those under way and those made without this
-         *     car; may be empty, never null; all are listed, and a day the car is away on one says so
          * @return the dashboard, with a day for each of the plan's days and the footer
-         * @throws NullPointerException when {@code away} or {@code trips} is null
+         * @throws NullPointerException when {@code away} is null
          */
-        public DashboardView dashboard(List<OneOffAwayPeriod> away, List<Trip> trips) {
+        public DashboardView dashboard(List<OneOffAwayPeriod> away) {
             Objects.requireNonNull(away, "away");
-            Objects.requireNonNull(trips, "trips");
             return DashboardView.of(new PlanParts(madeAt, zone, days, baseloadKw, batteryLevelPct, batteryAssumed,
-                    gridAdvice, tripAdvice, minimumPct, targetPct, away, trips, forecastSource));
+                    gridAdvice, minimumPct, targetPct, away, forecastSource));
         }
 
         /**

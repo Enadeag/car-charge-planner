@@ -33,10 +33,11 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The JSON shape of {@code engine.json}, read and written side by side, as {@code docs/example-engine.json} shows it.
- * Every value must be given, except the {@code away} and {@code typical} sections, the car's {@code tripSurchargePct},
- * which is the {@link Car#STANDARD_TRIP_SURCHARGE} when it is not, and the planning's {@code chargingHours}, such as
- * {@code {"start": "06:30", "end": "23:00"}}, which are the {@link ChargingHours#STANDARD} when they are not; these two
- * are written only when they differ from the standard, so the app versions from before them still read the file. A
+ * Every value must be given, except the {@code away} and {@code typical} sections and the planning's
+ * {@code chargingHours}, such as {@code {"start": "06:30", "end": "23:00"}}, which are the
+ * {@link ChargingHours#STANDARD} when they are not; these are written only when they differ from the standard, so the
+ * app versions from before them still read the file. The car's {@code tripSurchargePct}, which older versions wrote, is
+ * skipped when read and left out by the next save: the drive surcharge is fixed now (ADR 0012). A
  * name the shape does not have is refused. Percentages, charger phases and provider ids are plain numbers and texts;
  * an empty fallback means none; a weekday is its English name in any case and a time is {@code "HH:mm"}; a typical
  * value is its {@link ConfigSetting}'s name. A panel array gives its size either as {@code kwp} or as {@code count}
@@ -170,9 +171,7 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         double battery = car.number("usableBatteryKwh");
         double consumption = car.number("consumptionKwhPer100km");
         double distance = car.number("kmPerDay");
-        var surcharge = car.has("tripSurchargePct")
-                ? percent(car, "tripSurchargePct", ConfigSetting.CAR_TRIP_SURCHARGE) : Car.STANDARD_TRIP_SURCHARGE;
-        return car.make(() -> new Car(battery, consumption, distance, surcharge));
+        return car.make(() -> new Car(battery, consumption, distance));
     }
 
     private static ZoneId zone(ConfigFields system) throws FormatProblem {
@@ -363,14 +362,10 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         });
         node.putObject("house").put("baseloadKw", system.house().baseloadKw());
         var car = system.car();
-        var carNode = node.putObject("car")
+        node.putObject("car")
                 .put("usableBatteryKwh", car.usableBatteryKwh())
                 .put("consumptionKwhPer100km", car.consumptionKwhPer100km())
                 .put("kmPerDay", car.kmPerDay());
-        // left out at the standard, so the app versions from before trips can still read the file
-        if (!car.tripSurcharge().equals(Car.STANDARD_TRIP_SURCHARGE)) {
-            carNode.put("tripSurchargePct", car.tripSurcharge().value());
-        }
         var charger = system.charger();
         node.putObject("charger")
                 .put("phases", charger.phases().count())

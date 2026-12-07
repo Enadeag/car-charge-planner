@@ -14,12 +14,12 @@ import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,7 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The rules every plan keeps, checked on random homes, forecasts, away times and trips. Each case comes from its own
+ * The rules every plan keeps, checked on random homes, forecasts, away times and departures with a distance. Each case comes from its own
  * seed, so a failing seed can be run again on its own.
  */
 class PlannerInvariantsTest {
@@ -53,7 +53,7 @@ class PlannerInvariantsTest {
     void everyPlanKeepsItsRules(long seed) {
         var input = randomCase(new Random(seed));
         var plan = new Planner(input.system(), input.preferences(), input.away())
-                .planWithTrips(input.forecast(), input.soc(), input.now(), List.of());
+                .planWithDepartures(input.forecast(), input.soc(), input.now(), List.of());
         var days = plan.days();
         var advice = new GridAdvisor(input.system(), input.preferences(), input.away())
                 .advise(plan, input.forecast(), input.now());
@@ -92,52 +92,38 @@ class PlannerInvariantsTest {
                 assertThat(day.startLevelPct()).as("%s starts where the day before ended", day.date())
                         .isEqualTo(days.get(i - 1).endLevelPct());
             }
-            // the day's course: its start, the level at each departure, its solar charging after the last return (or
-            // from the start), and its end
-            var departing = plan.trips().stream()
-                    .filter(trip -> trip.trip().departure().atZone(zone).toLocalDate().equals(day.date()))
-                    .toList();
+            // the day's course: its start, the level at each departure, its solar charging, and its end
+            var departing = day.departureLevelPcts();
             if (departing.isEmpty()) {
                 double solarPct = percentOf(input, solarKwh(day.windows()));
                 double solarLevel = Math.min(start + solarPct, Math.max(start, day.chargeToPct().value()));
                 assertThat(after).as("%s is charged to a level on its course", day.date())
                         .isCloseTo(Math.max(solarLevel, end), within(EPS));
-            } else {
-                // the last part's own cap does not show outside the planner, so its solar level is bounded, not known
-                double highest = departing.stream().mapToDouble(trip -> trip.departureLevelPct().value())
-                        .reduce(Math.max(start, end), Math::max);
-                var last = departing.get(departing.size() - 1);
-                double solarAfterPct = percentOf(input, solarKwh(day.windows().stream()
-                        .filter(window -> !window.start().isBefore(last.trip().departure())).toList()));
-                double reachable = last.returnLevelPct().value() + solarAfterPct;
-                assertThat(after).as("%s is charged to a level on its course", day.date())
-                        .isGreaterThanOrEqualTo(highest - EPS)
-                        .isLessThanOrEqualTo(Math.max(highest, reachable) + EPS);
-                if (solarAfterPct == 0) {
-                    assertThat(after).as("%s without charging after its last return", day.date())
-                            .isCloseTo(highest, within(EPS));
-                }
-            }
-            boolean gridStarts = plan.trips().stream().flatMap(trip -> trip.grid().stream())
-                    .anyMatch(grid -> grid.window().start().atZone(zone).toLocalDate().equals(day.date()));
-            // a departure takes the trip off before the day's end, and a trip's grid charge adds after the driving
-            if (departing.isEmpty() && !gridStarts) {
                 assertThat(end - day.drivingShortPct()).as("%s ends by its driving below the level after", day.date())
                         .isCloseTo(after - day.drivingPct(), within(EPS));
+            } else {
+                double highest = departing.stream().mapToDouble(Percent::value).max().orElseThrow();
+                assertThat(after).as("%s is charged to at least its highest departure level", day.date())
+                        .isGreaterThanOrEqualTo(highest - EPS);
             }
         }
 
         double minimum = input.preferences().minimumPct().value();
         if (advice.isEmpty()) {
-            // the days of a trip are left to its advice, as the advisor leaves them
+            // the days of a departure are left to its advice, as the advisor leaves them
             days.stream()
-                    .filter(day -> plan.trips().stream().noneMatch(trip -> trip.trip().covers(day.date(), zone)))
+                    .filter(day -> plan.departures().stream().noneMatch(departure -> covers(departure, day.date(),
+                            zone)))
                     .forEach(day -> assertThat(day.endLevelPct().value() - day.drivingShortPct())
                             .as("no advice: %s ends at most a point under the minimum", day.date())
                             .isGreaterThanOrEqualTo(minimum - 1 - EPS));
             return;
         }
         var given = advice.get();
+        if (given.departure().isPresent()) {
+            given.window().ifPresent(window -> assertThat(window.start()).isAfterOrEqualTo(input.now()));
+            return;
+        }
         double addedPct = given.energyKwh() * input.system().charger().efficiency()
                 / input.system().car().usableBatteryKwh() * 100;
         assertThat(given.chargedEndLevelPct()).as("the end level with the grid charge")
@@ -167,9 +153,6 @@ class PlannerInvariantsTest {
                     .noneMatch(time -> time.overlaps(window.start(), window.end()));
             assertThat(windows).as("%s is clear of the solar windows", window)
                     .noneMatch(solar -> solar.start().isBefore(window.end()) && window.start().isBefore(solar.end()));
-            assertThat(plan.trips().stream().flatMap(trip -> trip.grid().stream()).map(TripGridCharge::window))
-                    .as("%s is clear of the trips' grid charges", window)
-                    .noneMatch(grid -> grid.start().isBefore(window.end()) && window.start().isBefore(grid.end()));
         });
     }
 
@@ -221,15 +204,21 @@ class PlannerInvariantsTest {
 
         var now = from.plus(Duration.ofMinutes(random.nextInt(24 * 60)));
         var soc = new Percent(random.nextInt(101));
-        // drawn last, so the cases without trips stay those of the seeds before trips were drawn
-        var trips = new ArrayList<Trip>();
-        int tripCount = random.nextInt(3);
-        for (int i = 0; i < tripCount; i++) {
+        // drawn last, so the cases without departures stay those of the seeds before departures were drawn
+        int departures = random.nextInt(3);
+        for (int i = 0; i < departures; i++) {
             var departure = from.plus(Duration.ofMinutes(15L * random.nextInt(4 * 24 * days)));
             var back = departure.plus(Duration.ofMinutes(15L + 15L * random.nextInt(4 * 30)));
-            trips.add(new Trip(departure, back, 5 + random.nextInt(400), random.nextBoolean()));
+            oneOff.add(new OneOffAwayPeriod(departure, back).withDistance(5 + random.nextInt(400)));
         }
-        return new Case(system, preferences, new AwayTimes(recurring, oneOff, trips), List.copyOf(forecast), soc, now);
+        return new Case(system, preferences, new AwayTimes(recurring, oneOff), List.copyOf(forecast), soc, now);
+    }
+
+    /** Whether a day is one of a departure's, as the advisor counts them. */
+    private static boolean covers(Departure departure, LocalDate day, ZoneId zone) {
+        var period = departure.away();
+        return !day.isBefore(period.start().atZone(zone).toLocalDate())
+                && !day.isAfter(period.end().minusNanos(1).atZone(zone).toLocalDate());
     }
 
     /** Whether forecast steps cover the whole time, without a gap. */

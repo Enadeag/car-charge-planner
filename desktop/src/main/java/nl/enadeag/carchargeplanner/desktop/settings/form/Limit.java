@@ -96,7 +96,7 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
             case CAR_BATTERY -> fromTo(Car.MIN_USABLE_BATTERY_KWH, Car.MAX_USABLE_BATTERY_KWH);
             case CAR_CONSUMPTION -> fromTo(Car.MIN_CONSUMPTION_KWH_PER_100KM, Car.MAX_CONSUMPTION_KWH_PER_100KM);
             case CAR_DAILY_DISTANCE -> fromTo(Car.MIN_KM_PER_DAY, Car.MAX_KM_PER_DAY);
-            case CAR_TRIP_SURCHARGE, MINIMUM_CHARGE, TARGET_CHARGE -> fromTo(Percent.MIN, Percent.MAX);
+            case MINIMUM_CHARGE, TARGET_CHARGE -> fromTo(Percent.MIN, Percent.MAX);
             case CHARGER_MIN_CURRENT, CHARGER_MAX_CURRENT -> fromTo(Charger.MIN_CURRENT_AMPS, Charger.MAX_CURRENT_AMPS);
             case CHARGER_VOLTAGE -> fromTo(Charger.MIN_VOLTS, Charger.MAX_VOLTS);
             case CHARGER_EFFICIENCY -> fromTo(Charger.MIN_EFFICIENCY, Charger.MAX_EFFICIENCY).scaled(PERCENT_PER_SHARE);

@@ -109,9 +109,9 @@ class EngineRulesTest {
         assertThat(text(view, TextKey.FIELD_CAR_CONSUMPTION)).isEqualTo("100.0");
         assertThat(text(view, TextKey.FIELD_HOUSEHOLD_USE)).isEqualTo("600.0");
         assertThat(Fx.call(view::isChanged)).isFalse();
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_TRIP_SURCHARGE, "20")).isTrue();
+        assertThat(typeAndSave(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "998")).isTrue();
 
-        assertThat(stored().system().car()).isEqualTo(new Car(250, 100, 999, new Percent(20)));
+        assertThat(stored().system().car()).isEqualTo(new Car(250, 100, 998));
         assertThat(stored().system().house()).isEqualTo(new House(25));
     }
 
@@ -274,11 +274,6 @@ class EngineRulesTest {
         assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "-1")).isFalse();
         assertThat(help(view, TextKey.FIELD_HOUSEHOLD_USE)).startsWith("Type a number of 0 or more.");
         assertThat(visible(view, TextKey.FIELD_HOUSEHOLD_USE)).isTrue();
-
-        Fx.run(() -> settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "12"));
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_TRIP_SURCHARGE, "150")).isFalse();
-        assertThat(help(view, TextKey.FIELD_CAR_TRIP_SURCHARGE)).startsWith("Type a number from 0 to 100.");
-        assertThat(visible(view, TextKey.FIELD_CAR_TRIP_SURCHARGE)).isTrue();
     }
 
     @Test

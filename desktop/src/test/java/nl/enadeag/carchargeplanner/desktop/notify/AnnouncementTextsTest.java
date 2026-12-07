@@ -6,25 +6,19 @@ import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.notify.Announcement;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind;
 import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
-import nl.enadeag.carchargeplanner.engine.notify.Notice;
-import nl.enadeag.carchargeplanner.engine.notify.TripChargeStart;
-import nl.enadeag.carchargeplanner.engine.notify.TripShort;
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
-/** What a notification says: what to set on the charger, and when; and what a trip asks of the owner. */
+/** What a notification says: what to set on the charger, and when. */
 class AnnouncementTextsTest {
 
     private static final ZoneId BRUSSELS = ZoneId.of("Europe/Brussels");
@@ -34,10 +28,6 @@ class AnnouncementTextsTest {
         return new Window(DAY.atTime(startHour, 0).atZone(BRUSSELS).toInstant(),
                 DAY.atTime(endHour, 0).atZone(BRUSSELS).toInstant(), amps, powerKw, solarKwh, importKwh);
     }
-
-    /** Sunday 5 July 2026 at 08:30 in Brussels, there and back by 18:00. */
-    private static final Trip TRIP = new Trip(DAY.plusDays(2).atTime(8, 30).atZone(BRUSSELS).toInstant(),
-            DAY.plusDays(2).atTime(18, 0).atZone(BRUSSELS).toInstant(), 420, false);
 
     private AnnouncementTexts english() {
         return new AnnouncementTexts(new LanguageChoice(Language.ENGLISH));
@@ -141,89 +131,24 @@ class AnnouncementTextsTest {
                 "Zo vertelt Car charge planner je dat een laadvenster bijna begint. Klik erop om het dashboard te openen."));
     }
 
-    private static TripChargeStart chargeStart(TripGridCharge.Start start) {
-        var window = new Window(DAY.plusDays(1).atTime(21, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(23, 30).atZone(BRUSSELS).toInstant(), 16, 3.7, 0, 9.2);
-        return new TripChargeStart(TRIP, window, start, BRUSSELS, Phases.ONE, new Percent(94));
-    }
-
     @Test
-    void aTripsGridChargeAsPlannedSaysWhenToStartForWhichTripAndWhatToSet() {
-        var text = english().notification(chargeStart(TripGridCharge.Start.PLANNED));
-
-        assertThat(text).isEqualTo(new NotificationText("Grid charge window 21:00 – 23:30",
-                "Start charging at 21:00 for your trip on Sunday at 08:30, and set the charge limit to 94%. "
-                        + "Set the charge current to 16 A (3.7 kW) in your charger's app."));
-    }
-
-    @Test
-    void aTripsGridChargeThatHasToStartNowSaysSoAndWhy() {
-        var text = english().notification(chargeStart(TripGridCharge.Start.NOW));
-
-        assertThat(text).isEqualTo(new NotificationText("Start charging now",
-                "Start charging now for your trip on Sunday at 08:30, and set the charge limit to 94%: little time is "
-                        + "left before the departure. Set the charge current to 16 A (3.7 kW) in your charger's app."));
-    }
-
-    @Test
-    void aTripsGridChargeOutsideTheChargingHoursSaysWhyItCannotWait() {
-        var text = english().notification(chargeStart(TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS));
-
-        assertThat(text.body()).isEqualTo("Start charging now for your trip on Sunday at 08:30, and set the charge "
-                + "limit to 94%, although that is outside your charging hours: waiting for them would leave too little "
-                + "time. Set the charge current to 16 A (3.7 kW) in your charger's app.");
-    }
-
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-        "PLANNED | Laden uit het net 21:00 – 23:30 | Start het laden om 21:00 voor je rit van zondag 08:30, en zet de "
-                + "laadlimiet op 94%. Stel in de app van je laadpaal de laadstroom in op 16 A (3,7 kW).",
-        "NOW | Start nu met laden | Start nu met laden voor je rit van zondag 08:30, en zet de laadlimiet op 94%: "
-                + "er is weinig tijd tot het vertrek. Stel in de app van je laadpaal de laadstroom in op 16 A "
-                + "(3,7 kW).",
-        "NOW_OUTSIDE_CHARGING_HOURS | Start nu met laden | Start nu met laden voor je rit van zondag 08:30, en zet de "
-                + "laadlimiet op 94%, ook al is dat buiten je laaduren: wachten laat te weinig tijd over. Stel in de "
-                + "app van je laadpaal de laadstroom in op 16 A (3,7 kW)."})
-    void inDutchATripsGridChargeNamesTheRitAndTheLaadlimiet(TripGridCharge.Start start, String title, String body) {
-        assertThat(dutch().notification(chargeStart(start))).isEqualTo(new NotificationText(title, body));
-    }
-
-    @Test
-    void aTripsGridChargeOnThreePhasesGivesTheCurrentPerPhase() {
-        var start = chargeStart(TripGridCharge.Start.PLANNED);
-        var text = english().notification(new TripChargeStart(TRIP, start.window(), start.start(), BRUSSELS,
-                Phases.THREE, new Percent(94)));
-
-        assertThat(text.body()).endsWith("Set the charge current to 16 A per phase (3.7 kW) in your charger's app.");
-    }
-
-    @Test
-    void theBatteryCheckAsksAboutTheLevelThePlanAssumesAndOpensItsEntry() {
-        Notice check = new BatteryCheck(TRIP, new Percent(50), BRUSSELS);
-
-        assertThat(english().notification(check)).isEqualTo(new NotificationText("Check the battery level",
-                "Your trip on Sunday at 08:30 needs charging. Is the battery at about 50%? Click to enter the level "
-                        + "the car shows.", NotificationTarget.BATTERY_LEVEL));
-        assertThat(dutch().notification(check)).isEqualTo(new NotificationText("Controleer het accuniveau",
-                "Je rit van zondag 08:30 vraagt laden. Staat de accu op ongeveer 50%? Klik om het accuniveau in te "
-                        + "vullen dat de auto aangeeft.", NotificationTarget.BATTERY_LEVEL));
-    }
-
-    @Test
-    void aTripThatIsShortSaysHowFarRoundedUpAndToPlanAChargingStop() {
-        Notice tripShort = new TripShort(TRIP, 40.2, BRUSSELS);
-
-        assertThat(english().notification(tripShort)).isEqualTo(new NotificationText("Plan a charging stop",
-                "For your trip on Sunday at 08:30 you are 41 km short: plan a charging stop."));
-        assertThat(dutch().notification(tripShort)).isEqualTo(new NotificationText("Plan een laadstop",
-                "Voor je rit van zondag 08:30 kom je 41 km tekort: plan een laadstop."));
-    }
-
-    @Test
-    void onlyTheBatteryCheckOpensTheBatteryLevel() {
-        assertThat(english().notification(chargeStart(TripGridCharge.Start.NOW)).opens())
-                .isEqualTo(NotificationTarget.DASHBOARD);
+    void anAnnouncementOpensTheDashboard() {
         assertThat(text(AnnouncementKind.GRID_CHARGE, window(21, 23, 13, 3.0, 0, 6.0), Phases.ONE).opens())
                 .isEqualTo(NotificationTarget.DASHBOARD);
+    }
+
+    @Test
+    void theBatteryCheckNamesTheDepartureAndTheLevelAndOpensTheBatteryLevel() {
+        var sunday = DAY.plusDays(2);
+        var departure = new OneOffAwayPeriod(sunday.atTime(8, 30).atZone(BRUSSELS).toInstant(),
+                sunday.atTime(18, 0).atZone(BRUSSELS).toInstant()).withDistance(300);
+        var check = new BatteryCheck(departure, new Percent(50), BRUSSELS);
+
+        assertThat(english().notification(check)).isEqualTo(new NotificationText("Check the battery level",
+                "You leave on Sunday at 08:30. Is the battery at about 50%? Click to enter the level the car shows.",
+                NotificationTarget.BATTERY_LEVEL));
+        assertThat(dutch().notification(check)).isEqualTo(new NotificationText("Controleer het accuniveau",
+                "Je vertrekt zondag om 08:30. Staat de accu op ongeveer 50%? Klik om het accuniveau in te vullen dat "
+                        + "de auto aangeeft.", NotificationTarget.BATTERY_LEVEL));
     }
 }

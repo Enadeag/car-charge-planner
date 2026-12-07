@@ -11,17 +11,11 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayCard;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.DashboardModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.parts.Glyphs;
 import nl.enadeag.carchargeplanner.desktop.dashboard.solar.SolarCard;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceCard;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripCard;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.InstantSource;
 import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import javafx.beans.value.ObservableValue;
@@ -44,15 +38,12 @@ final class DashboardView extends VBox {
     private final SolarCard solar;
     private final BatteryCard battery;
     private final OneOffAwayCard away;
-    private final TripCard trips;
     private List<DayModel> days = List.of();
     /** The warnings that providers refused their API key, above every day of the plan. */
     private List<String> keyRefused = List.of();
     private boolean showsKeyRefused = true;
     /** The away periods for specific days; null until a plan shows. */
     private OneOffAwayModel awayPeriods;
-    /** What the trips are entered in; null until a plan shows. Each day carries its own trips. */
-    private TripsModel enteredTrips;
     private Runnable setUp = () -> { };
     /** True once {@link #onSetUp(Runnable)} was called: only then does a card without a plan offer set-up. */
     private boolean canOpenSetUp;
@@ -73,7 +64,6 @@ final class DashboardView extends VBox {
         this.solar = new SolarCard(reducedMotion, messages);
         this.battery = new BatteryCard(reducedMotion, messages);
         this.away = new OneOffAwayCard(contentChanged, messages);
-        this.trips = new TripCard(contentChanged, messages);
         var title = new Label(appName);
         title.getStyleClass().add("app-title");
         var spacer = new Region();
@@ -107,7 +97,6 @@ final class DashboardView extends VBox {
                 days = plan.days();
                 keyRefused = plan.keyRefused();
                 awayPeriods = plan.away();
-                enteredTrips = plan.trips();
                 tabs.show(days);
                 showDay(tabs.getSelectionModel().getSelectedIndex());
             }
@@ -166,22 +155,6 @@ final class DashboardView extends VBox {
      */
     void onOneOffAwayChange(Consumer<OneOffAwayPeriod> added, Consumer<OneOffAwayPeriod> removed, InstantSource clock) {
         away.onChange(added, removed, clock);
-        if (!days.isEmpty()) {
-            showDay(selectedDay());
-        }
-    }
-
-    /**
-     * Lets the owner add, change and remove trips, on the trip card of each day; without this the card is not shown.
-     *
-     * @param added gets a trip the owner entered, on the JavaFX thread
-     * @param changed gets a trip as the plan listed it and the owner's changed version of it, on the JavaFX thread
-     * @param removed gets a trip the owner removed, as the plan listed it, on the JavaFX thread
-     * @param clock tells the time when the owner saves a trip, which must not have returned by then
-     */
-    void onTripChange(Consumer<Trip> added, BiConsumer<Trip, Trip> changed, Consumer<Trip> removed,
-            InstantSource clock) {
-        trips.onChange(added, changed, removed, clock);
         if (!days.isEmpty()) {
             showDay(selectedDay());
         }
@@ -249,9 +222,8 @@ final class DashboardView extends VBox {
     }
 
     /**
-     * Above the day card come the warnings about refused API keys, if any. Below the day card comes the trip advice
-     * the day carries, then the grid advice it carries. The charts follow, then the day's trips, and the away periods
-     * last.
+     * Above the day card come the warnings about refused API keys, if any. Below the day card comes the grid advice
+     * the day carries. The charts follow, and the away periods last.
      */
     private void showDay(int index) {
         if (days.isEmpty()) {
@@ -261,35 +233,16 @@ final class DashboardView extends VBox {
         }
         var day = days.get(Math.clamp(index, 0, days.size() - 1));
         var page = page(new DayCard(day));
-        for (var trip : day.tripAdvice()) {
-            page.getChildren().add(tripAdviceCard(trip));
-        }
         day.gridAdvice().ifPresent(grid -> page.getChildren().add(new GridAdviceCard(grid)));
         solar.show(day.curve());
         battery.show(day.battery());
         page.getChildren().addAll(solar, battery);
-        if (trips.acceptsChanges() && enteredTrips != null) {
-            trips.show(day.date(), day.title(), day.trips(), enteredTrips);
-            page.getChildren().add(trips);
-        }
         if (away.acceptsChanges() && awayPeriods != null) {
             away.show(day, awayPeriods);
             page.getChildren().add(away);
         }
         body.show(page);
         contentChanged.run();
-    }
-
-    /**
-     * A trip's advice in the words of the tab it shows on, whose Adjust opens the battery level's entry on today's tab,
-     * where it can be entered.
-     */
-    private TripAdviceCard tripAdviceCard(TripAdviceModel trip) {
-        var card = new TripAdviceCard(trip, messages);
-        if (battery.acceptsLevel()) {
-            card.onAdjust(this::enterBatteryLevel);
-        }
-        return card;
     }
 
     /**

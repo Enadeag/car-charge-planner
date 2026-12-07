@@ -31,7 +31,7 @@ class PlannerExtremesTest {
     void aRoundWithTheLargestBatteryAndTheLongestDrivingEndsWithFiniteFigures() {
         var day = LocalDate.of(2026, 7, 1);
         var charger = new Charger(Phases.THREE, 1, 80, 400, 1);
-        var system = system(new House(5), new Car(1000, 200, 1000, new Percent(100)), charger);
+        var system = system(new House(5), new Car(1000, 200, 1000), charger);
         var preferences = new PlanningPreferences(new Percent(0), new Percent(100), 1, 0, Duration.ofMinutes(1),
                 Duration.ofMinutes(15));
         var forecast = new ArrayList<ForecastStep>();
@@ -54,7 +54,7 @@ class PlannerExtremesTest {
     void aWindowAtTheLargestChargerTakesItsWholePower() {
         var zone = ZONE;
         var day = LocalDate.of(2026, 7, 1);
-        var system = system(new House(0), new Car(1000, 1, 0, new Percent(0)),
+        var system = system(new House(0), new Car(1000, 1, 0),
                 new Charger(Phases.THREE, 1, 80, 400, 1));
         var preferences = new PlanningPreferences(new Percent(0), new Percent(100), 1, 0, Duration.ofMinutes(1),
                 Duration.ofMinutes(15));

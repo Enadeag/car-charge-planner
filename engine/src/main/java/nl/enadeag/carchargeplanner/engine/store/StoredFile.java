@@ -154,6 +154,22 @@ public final class StoredFile<T> {
         return aside;
     }
 
+    /**
+     * Keeps a copy of the file as it is now at {@code <name>.damaged-<time>}, as private as the file, before a change
+     * leaves part of it out, such as damaged entries, so the owner can still find what it held. The file itself stays.
+     *
+     * @param why what the change leaves out, for the log
+     * @return where the copy is, in the same folder
+     * @throws IOException when the file could not be read or the copy could not be written
+     */
+    public synchronized Path keepCopy(String why) throws IOException {
+        var text = Files.readString(path);
+        var copy = asidePath();
+        files.write(copy, text);
+        LOG.warn(path + " " + why + ", so it is kept as " + copy + " first");
+        return copy;
+    }
+
     private void moveAsideWhenUnusable(String change) throws IOException {
         // something else in the file's place, such as a folder, is not ours to move: the write then fails
         if (!(read() instanceof Stored.Unusable<T> unusable) || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
@@ -174,14 +190,20 @@ public final class StoredFile<T> {
 
     /** Renames the file to a name beside it that is not taken yet, and forgets what it held. */
     private Path moveAside() throws IOException {
+        var aside = asidePath();
+        Files.move(path, aside);
+        seen = null;
+        remembered = new Stored.Absent<>();
+        return aside;
+    }
+
+    /** A name beside the file that is not taken yet, with the time in it. */
+    private Path asidePath() {
         var name = path.getFileName() + ".damaged-" + ASIDE_TIME.format(clock.instant());
         var aside = path.resolveSibling(name);
         for (int count = 2; Files.exists(aside, LinkOption.NOFOLLOW_LINKS); count++) {
             aside = path.resolveSibling(name + "-" + count);
         }
-        Files.move(path, aside);
-        seen = null;
-        remembered = new Stored.Absent<>();
         return aside;
     }
 

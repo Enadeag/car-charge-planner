@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.android.start
 import androidx.lifecycle.SavedStateHandle
 import java.nio.file.Path
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -39,7 +38,6 @@ import nl.enadeag.carchargeplanner.engine.config.HomeChargePower
 import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.Place
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -511,23 +509,6 @@ class AppFlowTest {
     }
 
     @Test
-    fun aTripRemovedOnTheHomeLeavesTheListAtOnceAndHasANewPlanMade() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val later = Trip(Instant.parse("2096-06-02T06:30:00Z"), Instant.parse("2096-06-02T17:00:00Z"), 300.0, false)
-        access.trips = listOf(later)
-        val home = plannedHome(access, SavedStateHandle())
-        assertThat((home.outlook.state.value as HomeOutlook.State.Planned).dashboard.trips).hasSize(1)
-
-        home.trips.remove(later)
-        runCurrent()
-
-        assertThat(access.trips).isEmpty()
-        assertThat((home.outlook.state.value as HomeOutlook.State.Planned).dashboard.trips).isEmpty()
-        assertThat(access.outlooks).hasSize(2)
-        assertThat(home.outlook.refreshing.value).isTrue()
-    }
-
-    @Test
     fun aHomeThatLeadsToSetUpForgetsItsAwayEntry() = runTest {
         val access = FakeEngineAccess(StartState.Ready(config))
         val handle = SavedStateHandle()
@@ -541,23 +522,6 @@ class AppFlowTest {
 
         assertThat(flow.screen.value).isInstanceOf(AppFlow.Screen.SetUp::class.java)
         assertThat(handle.keys().filter { it.startsWith("oneOffAway") }).isEmpty()
-    }
-
-    @Test
-    fun aHomeThatLeadsToSetUpForgetsItsTripEntry() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val handle = SavedStateHandle()
-        val flow = flow(access, handle = handle)
-        val home = flow.screen.value as AppFlow.Screen.Home
-        home.trips.add(LocalDate.of(2096, 6, 1), ZoneId.of("UTC"))
-        home.trips.distance("120")
-        access.settings = StartState.NotSetUp
-
-        access.outlooks.single().complete(Outlook.NotSetUp(Path.of("engine.json")))
-        runCurrent()
-
-        assertThat(flow.screen.value).isInstanceOf(AppFlow.Screen.SetUp::class.java)
-        assertThat(handle.keys().filter { it.startsWith("tripEntry") }).isEmpty()
     }
 
     @Test

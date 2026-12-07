@@ -50,7 +50,6 @@ class LimitTest {
         assertThat(Limit.of(ConfigSetting.HOUSE_BASELOAD)).isEqualTo(Limit.atLeast(0));
         assertThat(Limit.of(ConfigSetting.CHARGER_EFFICIENCY)).isEqualTo(Limit.fromTo(1, 100));
         assertThat(Limit.of(ConfigSetting.CAR_BATTERY)).isEqualTo(Limit.fromTo(1, 1000));
-        assertThat(Limit.of(ConfigSetting.CAR_TRIP_SURCHARGE)).isEqualTo(Limit.fromTo(0, 100));
         assertThat(Limit.of(ConfigSetting.IMPORT_TOLERANCE)).isEqualTo(Limit.atLeast(0));
     }
 

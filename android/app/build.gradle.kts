@@ -505,7 +505,7 @@ pitest {
         "AppOnRobolectricTest", "AppWiringTest", "MainActivity*Test", "licences.AssetLicenceFilesTest", "ui.*Screen*Test",
         "ui.AppThemeTest", "ui.BarScaffoldTest", "ui.components.FocusOnWindowTest",
         "secrets.AndroidKeystoreKeysOnRobolectricTest",
-        "ui.home.DashboardWordsTest", "ui.home.TripAdviceWordsTest",
+        "ui.home.DashboardWordsTest",
         "ui.home.DrawnShapesTest",
         "ui.notify.NoticeWordsTest", "ui.notify.NotificationsTest", "background.AndroidNoticeAlarmTest",
         "background.WorkManagerRoundsTest", "background.RoundWorkerTest", "background.BackgroundReceiversTest",
