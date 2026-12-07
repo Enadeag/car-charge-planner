@@ -1,16 +1,20 @@
 package nl.enadeag.carchargeplanner.desktop.notify;
 
+import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.notify.Announcement;
+import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
+import nl.enadeag.carchargeplanner.engine.notify.Notice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 
 /**
- * What the engine announces, in words: which window, and what to set in the charger's app. Also the test notification,
- * which shows the owner what an announcement looks like.
+ * What the engine tells the owner, in words: which window, and what to set in the charger's app; and the battery check
+ * before a departure, named by the weekday and time of the departure, as a notification may be read later than it
+ * came. Also the test notification, which shows the owner what an announcement looks like.
  */
 public final class AnnouncementTexts {
 
@@ -26,14 +30,24 @@ public final class AnnouncementTexts {
     }
 
     /**
-     * The notification for a window the engine announces.
+     * The notification for a notice of the engine.
      *
-     * @param announcement the window
-     * @return in the language spoken now: a title with its times and a body with the current, the power and the
-     *     energy, and for a grid charge the charge limit
+     * @param notice the window the engine announces, or the battery check before a departure
+     * @return in the language spoken now: for a window, a title with its times and a body with the current, the power
+     *     and the energy, and for a grid charge the charge limit; for the battery check, the departure and the level
+     *     the plan assumes, opening the battery level's entry when clicked
      */
-    public NotificationText notification(Announcement announcement) {
-        return announcement(announcement, language.messages());
+    public NotificationText notification(Notice notice) {
+        var messages = language.messages();
+        return switch (notice) {
+            case Announcement announcement -> announcement(announcement, messages);
+            case BatteryCheck check -> new NotificationText(messages.text(TextKey.NOTIFY_LEVEL_TITLE),
+                    messages.text(TextKey.NOTIFY_LEVEL_BODY,
+                            messages.weekday(check.departure().start().atZone(check.zone()).toLocalDate()),
+                            messages.time(check.departure().start(), check.zone()),
+                            messages.whole(check.levelPct().value())),
+                    NotificationTarget.BATTERY_LEVEL);
+        };
     }
 
     private static NotificationText announcement(Announcement announcement, Messages messages) {

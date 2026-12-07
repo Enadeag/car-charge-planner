@@ -25,7 +25,6 @@ import nl.enadeag.carchargeplanner.desktop.theme.WindowTheme;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.ForecastUse;
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet;
-import nl.enadeag.carchargeplanner.engine.notify.Announcement;
 import nl.enadeag.carchargeplanner.engine.notify.Notifier;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
@@ -181,12 +180,7 @@ public final class DesktopApp {
         var keychain = parts.keychain();
         closing.add("the keychain", keychain::close);
         var apiKeys = new ApiKeys(keychain, secretsFile, KeyFallback.PRIVATE_FILE, Clock.systemUTC());
-        var engine = engine(http, apiKeys, dataFolder, notice -> {
-            // the battery check before a departure gets its words with the away entry's distance (#606)
-            if (notice instanceof Announcement announcement) {
-                notifications.send(texts.notification(announcement));
-            }
-        });
+        var engine = engine(http, apiKeys, dataFolder, notice -> notifications.send(texts.notification(notice)));
         var planning = PlanSchedule.following(engine,
                 Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("planner").daemon().factory()));
         closing.add("the planning", planning::stop);

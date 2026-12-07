@@ -6,10 +6,12 @@ import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.notify.Announcement;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind;
+import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -133,5 +135,20 @@ class AnnouncementTextsTest {
     void anAnnouncementOpensTheDashboard() {
         assertThat(text(AnnouncementKind.GRID_CHARGE, window(21, 23, 13, 3.0, 0, 6.0), Phases.ONE).opens())
                 .isEqualTo(NotificationTarget.DASHBOARD);
+    }
+
+    @Test
+    void theBatteryCheckNamesTheDepartureAndTheLevelAndOpensTheBatteryLevel() {
+        var sunday = DAY.plusDays(2);
+        var departure = new OneOffAwayPeriod(sunday.atTime(8, 30).atZone(BRUSSELS).toInstant(),
+                sunday.atTime(18, 0).atZone(BRUSSELS).toInstant()).withDistance(300);
+        var check = new BatteryCheck(departure, new Percent(50), BRUSSELS);
+
+        assertThat(english().notification(check)).isEqualTo(new NotificationText("Check the battery level",
+                "You leave on Sunday at 08:30. Is the battery at about 50%? Click to enter the level the car shows.",
+                NotificationTarget.BATTERY_LEVEL));
+        assertThat(dutch().notification(check)).isEqualTo(new NotificationText("Controleer het accuniveau",
+                "Je vertrekt zondag om 08:30. Staat de accu op ongeveer 50%? Klik om het accuniveau in te vullen dat "
+                        + "de auto aangeeft.", NotificationTarget.BATTERY_LEVEL));
     }
 }

@@ -220,6 +220,13 @@ public enum TextKey {
      * needs: {0} kWh, {1} the charge limit to set in the car or the charger in %.
      */
     NOTIFY_GRID_FULL_BODY,
+    /** The title of the notification that asks whether the assumed battery level is right. */
+    NOTIFY_LEVEL_TITLE,
+    /**
+     * The rest of the notification that asks whether the assumed battery level is right: {0} the weekday of the
+     * departure, {1} its time, {2} the battery level the plan starts from in %.
+     */
+    NOTIFY_LEVEL_BODY,
     /** The title of the test notification, which the command line asks for. */
     NOTIFY_TEST_TITLE,
     /** The rest of the test notification: {0} the app's name. */
