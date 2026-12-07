@@ -16,7 +16,7 @@ Download `car-charge-planner-<version>.exe` and `SHA256SUMS`, and [check the dow
 
 ## Linux
 
-There are three Linux downloads with the same app: a `.deb` for Debian and Ubuntu, an `.rpm` for Fedora and openSUSE, and a `tar.gz` for any other distribution. They are for 64-bit Intel and AMD processors (x86-64). None of them updates itself: install the next release yourself, as below. A Flathub version with automatic updates is planned ([ADR 0007](adr/0007-linux-packages.md), #217).
+There are three Linux downloads with the same app: a `.deb` for Debian and Ubuntu, an `.rpm` for Fedora and openSUSE, and a `tar.gz` for any other distribution. They are for 64-bit Intel and AMD processors (x86-64). None of them updates itself: install the next release yourself, as below.
 
 ### Debian and Ubuntu
 
