@@ -19,7 +19,6 @@ import org.freedesktop.dbus.interfaces.DBus;
  * <p>The icon goes to the panel twice: by name from an {@link IconThemeFolder}, which KDE Plasma colours to suit its
  * panel, and as pixels in several sizes for panels that cannot find it by name.
  *
- *
  * <p>When the panel restarts, such as after a crash of Plasma's shell, its new StatusNotifierWatcher knows no items:
  * the tray registers again as soon as the watcher's name has a new owner.
  */

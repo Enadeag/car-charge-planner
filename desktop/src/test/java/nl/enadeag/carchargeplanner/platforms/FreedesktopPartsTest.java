@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.platforms;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.host.AppName;
 import nl.enadeag.carchargeplanner.host.Host;
 import nl.enadeag.carchargeplanner.host.Os;
 import nl.enadeag.carchargeplanner.instance.Owner;

@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+Step 2 (Flathub) was dropped on 2026-12-07: the app is released on GitHub only, see ADR 0008.
+
 # Linux packages: .deb and .rpm now, Flathub next
 
 Until now the app came for Linux only as a tar.gz of the jlink app image, which the user unpacks and adds to the menu with `install-launcher`. Installing and updating should be easier than that. The maintainer decided on two steps:
