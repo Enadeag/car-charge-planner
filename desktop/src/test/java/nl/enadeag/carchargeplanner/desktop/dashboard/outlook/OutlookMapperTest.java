@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.desktop.dashboard.Models;
 import nl.enadeag.carchargeplanner.desktop.dashboard.PlannedDays;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceModel;
@@ -340,18 +339,18 @@ class OutlookMapperTest {
     }
 
     @Test
-    void eachDayCarriesTheTripAdviceTheEngineShowsWithItInTheOwnersUnits() {
-        var trip = new Trip(at(TODAY.plusDays(1), 8, 15), at(TODAY.plusDays(1), 19, 0), 160.9344, false);
+    void eachDayCarriesTheTripAdviceTheEngineShowsWithIt() {
+        var trip = new Trip(at(TODAY.plusDays(1), 8, 15), at(TODAY.plusDays(1), 19, 0), 160, false);
         var advice = new TripAdvice(trip, new Percent(70), List.of(), new Percent(75), Optional.empty(),
                 new Percent(75), 0, new Percent(40), 70, new Percent(70), Optional.empty());
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(day(TODAY), day(TODAY.plusDays(1))),
                 new Percent(50), false, Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30),
                 new Percent(80));
 
-        var plan = (DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip), Units.IMPERIAL);
+        var plan = (DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip));
 
         assertThat(plan.days()).extracting(day -> day.tripAdvice().stream().map(TripAdviceModel::title).toList())
-                .containsExactly(List.of(), List.of("Trip Saturday at 08:15, 100 mi there and back."));
+                .containsExactly(List.of(), List.of("Trip Saturday at 08:15, 160 km there and back."));
     }
 
     /** Saturday from 08:30 to Monday 19:00, 300 km; and one the owner makes without this car on Tuesday. */
@@ -389,7 +388,7 @@ class OutlookMapperTest {
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, days, new Percent(50), false, Optional.empty(),
                 List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
         return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),
-                List.of(LONG_TRIP, OTHER_CAR), Units.METRIC);
+                List.of(LONG_TRIP, OTHER_CAR));
     }
 
     @Test
@@ -491,7 +490,7 @@ class OutlookMapperTest {
         var planned = new Outlook.Planned(at(TODAY, 8, 12), BRUSSELS, List.of(today, saturday), new Percent(80), false,
                 Optional.empty(), List.of(advice), fresh(), 0.4, new Percent(30), new Percent(80));
         return (DashboardModel.Plan) new OutlookMapper(messages, Models.PROVIDERS).map(planned, List.of(),
-                List.of(LONG_TRIP), Units.METRIC);
+                List.of(LONG_TRIP));
     }
 
     @Test
@@ -542,7 +541,7 @@ class OutlookMapperTest {
                 new Percent(50), false, Optional.of(advice), List.of(), fresh(), 0.4, new Percent(30),
                 new Percent(80));
 
-        var today = ((DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip), Units.METRIC)).days().get(0);
+        var today = ((DashboardModel.Plan) MAPPER.map(planned, List.of(), List.of(trip))).days().get(0);
 
         assertThat(today.gridAdvice()).isPresent();
         assertThat(today.trips()).extracting(TripsModel.Listed::trip).containsExactly(trip);
@@ -683,10 +682,10 @@ class OutlookMapperTest {
     }
 
     @Test
-    void thePlanTellsTheTripsInTheHomesZoneAndTheOwnersUnits() {
+    void thePlanTellsTheTripsInTheHomesZone() {
         var plan = withTrip(new Messages(Language.ENGLISH));
 
-        assertThat(plan.trips()).isEqualTo(new TripsModel(BRUSSELS, Units.METRIC));
+        assertThat(plan.trips()).isEqualTo(new TripsModel(BRUSSELS));
     }
 
     @Test
@@ -694,8 +693,7 @@ class OutlookMapperTest {
         var ended = new OneOffAwayPeriod(at(TODAY, 6, 0), at(TODAY, 8, 0));
         var tomorrow = OneOffAwayPeriod.allDay(TODAY.plusDays(1), BRUSSELS);
 
-        var plan = (DashboardModel.Plan) MAPPER.map(planned(false, day(TODAY)), List.of(ended, tomorrow), List.of(),
-                Units.METRIC);
+        var plan = (DashboardModel.Plan) MAPPER.map(planned(false, day(TODAY)), List.of(ended, tomorrow), List.of());
 
         assertThat(plan.away().coming()).containsExactly(
                 new OneOffAwayModel.Listed(tomorrow, "Tomorrow, all day"));

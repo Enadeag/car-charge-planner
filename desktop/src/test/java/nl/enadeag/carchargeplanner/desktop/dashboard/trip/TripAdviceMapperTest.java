@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Outlook;
@@ -86,24 +85,24 @@ class TripAdviceMapperTest {
     }
 
     /** The advice each day's tab shows, today first. */
-    private static List<List<TripAdviceModel>> byDay(Outlook.Planned planned, Language language, Units units) {
+    private static List<List<TripAdviceModel>> byDay(Outlook.Planned planned, Language language) {
         var dashboard = planned.dashboard(List.of(), List.of());
-        var mapper = new TripAdviceMapper(BRUSSELS, units, new Messages(language));
+        var mapper = new TripAdviceMapper(BRUSSELS, new Messages(language));
         return dashboard.days().stream().map(day -> mapper.map(dashboard, day)).toList();
     }
 
     /** The one advice on today's tab, for a trip that asks the owner to act. */
-    private static TripAdviceModel onToday(Language language, Units units, TripAdvice advice) {
-        return byDay(planned(true, advice), language, units).getFirst().getFirst();
+    private static TripAdviceModel onToday(Language language, TripAdvice advice) {
+        return byDay(planned(true, advice), language).getFirst().getFirst();
     }
 
     private static TripAdviceModel onToday(TripAdvice advice) {
-        return onToday(Language.ENGLISH, Units.METRIC, advice);
+        return onToday(Language.ENGLISH, advice);
     }
 
     /** The one advice on tomorrow's tab, the day the trip leaves. */
     private static TripAdviceModel onTomorrow(TripAdvice advice) {
-        return byDay(planned(true, advice), Language.ENGLISH, Units.METRIC).get(1).getFirst();
+        return byDay(planned(true, advice), Language.ENGLISH).get(1).getFirst();
     }
 
     @Test
@@ -111,7 +110,7 @@ class TripAdviceMapperTest {
         var planned = planned(true,
                 advice(84.2, List.of(SOLAR), 60, Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 84.2, 0));
 
-        var tabs = byDay(planned, Language.ENGLISH, Units.METRIC);
+        var tabs = byDay(planned, Language.ENGLISH);
 
         assertThat(tabs).containsExactly(
                 List.of(new TripAdviceModel(EnergySource.GRID, "Trip advice",
@@ -133,7 +132,7 @@ class TripAdviceMapperTest {
     void anotherDaysTabNamesEveryDayByItsWeekdayInTheOwnersLanguage() {
         var tomorrowNight = new Window(at(TOMORROW, 6, 0), at(TOMORROW, 7, 0), 6, 1.4, 0.3, 0.2);
         var tabs = byDay(planned(true, advice(90, List.of(SOLAR, tomorrowNight), 60,
-                Optional.of(grid(at(TODAY, 16, 0), Start.NOW)), 90, 0)), Language.DUTCH, Units.METRIC);
+                Optional.of(grid(at(TODAY, 16, 0), Start.NOW)), 90, 0)), Language.DUTCH);
 
         var saturday = tabs.get(1).getFirst();
         var today = tabs.getFirst().getFirst();
@@ -148,7 +147,7 @@ class TripAdviceMapperTest {
 
     @Test
     void inDutchTheAdviceSpeaksOfRitZonnestroomUitHetNetAndLaadlimiet() {
-        var model = onToday(Language.DUTCH, Units.METRIC,
+        var model = onToday(Language.DUTCH,
                 advice(84.2, List.of(SOLAR), 60, Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 84.2, 0));
 
         assertThat(model.label()).isEqualTo("Advies voor de rit");
@@ -189,23 +188,20 @@ class TripAdviceMapperTest {
     }
 
     @Test
-    void aTripThatEvenAFullBatteryCannotMakeAsksForAChargingStopInTheOwnersUnits() {
+    void aTripThatEvenAFullBatteryCannotMakeAsksForAChargingStop() {
         var advice = advice(100, List.of(SOLAR), 60, Optional.of(grid(at(TODAY, 21, 0), Start.PLANNED)), 100, 40.2);
 
-        var metric = onToday(advice);
-        var imperial = onToday(Language.ENGLISH, Units.IMPERIAL, advice);
+        var model = onToday(advice);
 
-        assertThat(metric.plan())
+        assertThat(model.plan())
                 .startsWith("Charge to 100%: on solar power today 12:00\u00A0–\u00A015:00, then from the grid.")
                 .endsWith("a charge limit of 100% in the car or the charger. "
                         + "The battery is 41 km short for the trip: plan a charging stop.");
-        assertThat(imperial.plan()).endsWith("The battery is 25 mi short for the trip: plan a charging stop.");
-        assertThat(imperial.title()).isEqualTo("Trip tomorrow at 08:15, 93 mi there and back.");
     }
 
     @Test
     void aTripTheCarCannotChargeForBeforeItLeavesSaysTheLevelItLeavesWithAndHowFarItFallsShort() {
-        var model = onToday(Language.DUTCH, Units.METRIC, advice(95, List.of(), 60, Optional.empty(), 60, 120));
+        var model = onToday(Language.DUTCH, advice(95, List.of(), 60, Optional.empty(), 60, 120));
 
         assertThat(model.plan()).isEqualTo("Bij vertrek staat de accu op 60%. "
                 + "De accu komt 120 km tekort voor de rit: plan een laadstop.");
@@ -218,7 +214,7 @@ class TripAdviceMapperTest {
                 new Percent(60), 120, new Percent(7), 123, new Percent(100),
                 Optional.of(TripAdvice.Shortfall.BEYOND_A_FULL_BATTERY));
 
-        assertThat(onToday(Language.ENGLISH, Units.METRIC, beyond).plan()).startsWith("The battery is at 60% when "
+        assertThat(onToday(Language.ENGLISH, beyond).plan()).startsWith("The battery is at 60% when "
                 + "you leave. This trip cannot be done on one charge");
     }
 
@@ -256,8 +252,8 @@ class TripAdviceMapperTest {
     void aLevelTheOwnerEnteredIsNotCalledAssumed() {
         var planned = planned(false, advice(70, List.of(), 75, Optional.empty(), 75, 0));
 
-        var english = byDay(planned, Language.ENGLISH, Units.METRIC).get(1);
-        var dutch = byDay(planned, Language.DUTCH, Units.METRIC).get(1);
+        var english = byDay(planned, Language.ENGLISH).get(1);
+        var dutch = byDay(planned, Language.DUTCH).get(1);
 
         assertThat(english.getFirst().level()).isEqualTo("Based on the battery level of 45% you entered.");
         assertThat(dutch.getFirst().level()).isEqualTo("Uitgaande van het accuniveau van 45% dat je invulde.");
@@ -302,16 +298,7 @@ class TripAdviceMapperTest {
     @MethodSource("shortfalls")
     void aTripThatLeavesShortSaysWhyBeforeHowFarItFallsShort(TripAdvice.Shortfall reason, Language language,
             String plan) {
-        assertThat(onToday(language, Units.METRIC, shortOf(reason)).plan()).isEqualTo(plan);
-    }
-
-    @Test
-    void theReasonForAShortfallNamesLevelsInPercentAndTheDistanceShortInTheOwnersUnits() {
-        var model = onToday(Language.ENGLISH, Units.IMPERIAL, shortOf(TripAdvice.Shortfall.DRIVING_AFTER_THE_CHARGE));
-
-        assertThat(model.plan()).endsWith("The driving before the departure comes after this charge, so the battery "
-                + "is at 91% when you leave, under the 93% the trip needs. The battery is 6 mi short for the trip: "
-                + "plan a charging stop.");
+        assertThat(onToday(language, shortOf(reason)).plan()).isEqualTo(plan);
     }
 
     @Test
@@ -322,7 +309,7 @@ class TripAdviceMapperTest {
                 new Percent(86), 90, new Percent(90), Optional.empty());
         var planned = planned(true, advice(90, List.of(), 45, grid, 90, 0), second);
 
-        var today = byDay(planned, Language.ENGLISH, Units.METRIC).getFirst();
+        var today = byDay(planned, Language.ENGLISH).getFirst();
 
         assertThat(today).extracting(TripAdviceModel::title).containsExactly(
                 "Trip tomorrow at 08:15, 150 km there and back.", "Trip Sunday at 09:00, 40 km there and back.");
@@ -332,7 +319,7 @@ class TripAdviceMapperTest {
     void aTabShowsTheAdviceTheEnginesDashboardShowsWithItsDay() {
         var planned = planned(true, advice(70, List.of(), 75, Optional.empty(), 75, 0));
 
-        var tabs = byDay(planned, Language.ENGLISH, Units.METRIC);
+        var tabs = byDay(planned, Language.ENGLISH);
 
         assertThat(tabs).extracting(List::size).containsExactly(0, 1, 0);
     }

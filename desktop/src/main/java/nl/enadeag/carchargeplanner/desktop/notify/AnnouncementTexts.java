@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.notify;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
@@ -15,7 +14,6 @@ import nl.enadeag.carchargeplanner.engine.notify.TripShort;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.ZoneId;
-import java.util.function.Supplier;
 
 /**
  * What the engine tells the owner, in words: which window, and what to set in the charger's app; and what a trip asks
@@ -25,17 +23,14 @@ import java.util.function.Supplier;
 public final class AnnouncementTexts {
 
     private final LanguageChoice language;
-    private final Supplier<Units> units;
 
     /**
      * Makes the mapper; it keeps nothing between notices.
      *
      * @param language the language the texts are in, read anew for each notice; never null
-     * @param units the units distances are told in, asked anew for each notice; never null
      */
-    public AnnouncementTexts(LanguageChoice language, Supplier<Units> units) {
+    public AnnouncementTexts(LanguageChoice language) {
         this.language = language;
-        this.units = units;
     }
 
     /**
@@ -105,11 +100,10 @@ public final class AnnouncementTexts {
     }
 
     private NotificationText shortTrip(TripShort tripShort, Messages messages) {
-        var chosen = units.get();
         return new NotificationText(messages.text(TextKey.NOTIFY_SHORT_TITLE),
                 messages.text(TextKey.NOTIFY_SHORT_BODY, weekday(tripShort.trip(), tripShort.zone(), messages),
                         messages.time(tripShort.trip().departure(), tripShort.zone()),
-                        messages.whole(Math.ceil(chosen.distance(tripShort.kmShort()))), chosen.distanceUnit()));
+                        messages.whole(Math.ceil(tripShort.kmShort())), "km"));
     }
 
     /** What to set in the charger's app: the current, per phase on three phases, and the power. */

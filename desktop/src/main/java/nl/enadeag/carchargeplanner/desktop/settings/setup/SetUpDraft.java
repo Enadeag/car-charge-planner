@@ -23,6 +23,6 @@ record SetUpDraft(EngineConfig config, Secrets keys, AppSettings app, boolean st
      */
     SetUpDraft withLanguageAndAppearanceOf(AppSettings saved) {
         return new SetUpDraft(config, keys,
-                new AppSettings(saved.language(), app.units(), app.mode(), saved.appearance()), startAtLogin);
+                new AppSettings(saved.language(), app.mode(), saved.appearance()), startAtLogin);
     }
 }

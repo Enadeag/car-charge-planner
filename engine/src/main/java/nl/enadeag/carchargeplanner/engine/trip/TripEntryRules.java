@@ -9,7 +9,7 @@ import java.time.ZoneId;
 /**
  * What both apps hold a trip the owner enters to: the bounds of {@link Trip}, as problems instead of exceptions, and
  * beyond them that the trip must not have returned yet. The record keeps accepting a trip that has, so a stored one
- * still loads. Reading the typed times and distance, miles, and which field shows a problem in which words, stay with
+ * still loads. Reading the typed times and distance, and which field shows a problem in which words, stay with
  * each app.
  */
 public final class TripEntryRules {

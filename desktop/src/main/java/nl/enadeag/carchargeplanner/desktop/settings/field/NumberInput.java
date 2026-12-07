@@ -26,7 +26,7 @@ public final class NumberInput implements NumberField {
     private final Label unit = new Label();
     private final Messages messages;
     private final NumberText text;
-    private NumberRange range;
+    private final NumberRange range;
     private double loaded;
 
     /**
@@ -88,13 +88,6 @@ public final class NumberInput implements NumberField {
     }
 
     /**
-     * Changes how the field shows and steps, such as for other units. The value shown is not changed.
-     */
-    void setRange(NumberRange range) {
-        this.range = range;
-    }
-
-    /**
      * The value now, with what the owner typed but did not confirm yet; the field does not change, see
      * {@link #commitTyped()}.
      *
@@ -130,13 +123,6 @@ public final class NumberInput implements NumberField {
                 && !typed.equals(values.getConverter().toString(values.getValue()))) {
             set(number);
         }
-    }
-
-    /**
-     * @param text the unit, such as "mi"; empty for none
-     */
-    void setUnit(String text) {
-        unit.setText(text);
     }
 
     @Override

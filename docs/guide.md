@@ -12,7 +12,7 @@ Until you have said where your panels are, the app knows nothing about you: it *
 
 Set-up takes a few minutes. It starts with what leaves your computer, then asks for:
 
-- your language and units;
+- your language;
 - the **place** of your panels, searched by name, or typed as coordinates under **Coordinates and time zone**;
 - your panels: their **number, direction, tilt and the year they were placed**, and the power per panel if you know it (more than one array if your panels face different ways);
 - your **car**;
@@ -144,7 +144,7 @@ Open **Settings…** from the tray menu or the dashboard. Settings is a window w
 | Forecast | Which forecast provider to use, an optional fallback, and each one's settings, with a **Test** button. A provider's optional settings are folded under **API key and server** (Open-Meteo) or **API key** (Forecast.Solar): the free services need neither. The fold is open when you stored a key or a server address of your own, or while the keychain is locked, and stays closed while you have Settings open once you close it. API keys are kept in the system keychain. |
 | Away | The weekly away periods: when the car is not at home every week. |
 | Planning | Minimum and target charge level, the hours you can start charging and the notification lead time, chosen from at the start or 5, 10, 15, 30 or 60 minutes ahead (a lead saved before that is none of these stays as it is until you choose another); under **More settings** the planning margin, the import tolerance and the minimum charge window length. |
-| App | Language, light or dark, units (metric or imperial), whether the app shows a tray icon or a window, and start at login. Set-up can be run again from here. |
+| App | Language, light or dark, whether the app shows a tray icon or a window, and start at login. Set-up can be run again from here. |
 | About | The version, the licence, the source, and where your files are kept. |
 
 The power per panel (Wp) is on the invoice or the panel itself. Left empty, the app counts on the usual power of a panel placed in that year, from 220 Wp up to 2010 to 430 Wp from 2024, which may be 30 to 40 Wp off; the field shows it in grey. An array entered in an older version as a size in kWp says "Now set: … kWp" and keeps that size until you enter its number of panels. A tilt or direction entered in degrees shows as the nearest choice and stays as it is until you choose.
@@ -196,11 +196,11 @@ A time field reads either clock whatever the setting: "19:30", "7:30 pm", "7:30P
 
 ## The Android app
 
-The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [trips](#trips), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, with the phone's 12- or 24-hour clock, and it shows distances in kilometres only.
+The Android app makes the same plan as the desktop app, from the same engine, and everything above about the plan holds for it: the [dashboard's cards](#the-tray-icon-and-the-dashboard), [trips](#trips), [charging hours](#charging-hours), the [charge limit](#setting-the-charge-limit) and [how it plans](#how-it-plans-briefly). [Installing](install.md#android) says how to get it. This part says only where the phone differs. The app is in English and Dutch, in the phone's language (English when the phone's language is another), in the phone's light or dark look, and with the phone's 12- or 24-hour clock.
 
 ### Set-up on the phone
 
-Set-up opens by itself the first time, in seven steps: Welcome, Location, Panels, Car, Charger, Away periods and Check; **Next** and **Back** move between them, and **Back** on Welcome closes the app. It does not ask for your language or units, as the phone's are used, and not for the forecast provider: it asks Open-Meteo, the default, and Settings has the other provider and the API keys. Welcome says what leaves your phone, including that the app asks the provider about once an hour while it is closed.
+Set-up opens by itself the first time, in seven steps: Welcome, Location, Panels, Car, Charger, Away periods and Check; **Next** and **Back** move between them, and **Back** on Welcome closes the app. It does not ask for your language, as the phone's is used, and not for the forecast provider: it asks Open-Meteo, the default, and Settings has the other provider and the API keys. Welcome says what leaves your phone, including that the app asks the provider about once an hour while it is closed.
 
 - **Location:** type a place or postcode under **Place or postcode** and choose **Search** (never per keystroke; at most 8 places are shown), or open **Coordinates and time zone** to type the coordinates.
 - **Use the phone's location**, on the same step and on the Location page in Settings, fills in the coordinates roughly from where the phone is, as if you typed them. Android asks you for the approximate location on each press until you allow it, or until it stops asking after you refused; you can refuse and search or type instead. A line under the button says what was filled in, or why nothing was. See the [privacy page](privacy.md) for what happens with the location, and the [decisions](design/android/setup.md#place-search) for the details.
@@ -220,7 +220,7 @@ Each day's page scrolls and holds, in this order, the warnings and the card that
 
 ### Settings on the phone
 
-**Settings** (the gear in the top bar) lists the desktop's pages, Solar panels, Location, Car and house, Charger, Forecast, Away and Planning, then **Notifications**, **Battery optimisation** and **Open source licences**. There are no App and About pages: language, look and units follow the phone (see above), and there is no tray icon or start at login to set. The licences row shows the licence of the app and of the libraries it brings, read in the app, without a network. Each page has its own **Save** and stays open after it; **Back** with unsaved changes asks "Discard changes?".
+**Settings** (the gear in the top bar) lists the desktop's pages, Solar panels, Location, Car and house, Charger, Forecast, Away and Planning, then **Notifications**, **Battery optimisation** and **Open source licences**. There are no App and About pages: language and look follow the phone (see above), and there is no tray icon or start at login to set. The licences row shows the licence of the app and of the libraries it brings, read in the app, without a network. Each page has its own **Save** and stays open after it; **Back** with unsaved changes asks "Discard changes?".
 
 - **Forecast** has **Check connection to** the provider where the desktop has **Test**, and the API keys are masked until you choose **Show**. A server address must start with https://, as the phone connects over https only; an address saved earlier with http:// must be changed before the page can be saved while that provider is chosen. The phone allows no screenshot of the page while it is open. **Wi-Fi only** is a switch that applies at once, without **Save**: the hourly update while the app is closed then waits for Wi-Fi, or another network without a data limit; off, any network will do.
 - **Notifications** opens Android's own settings for the app, where you can set its three channels, **Charge windows**, **Battery and trip checks** and **Problems**.

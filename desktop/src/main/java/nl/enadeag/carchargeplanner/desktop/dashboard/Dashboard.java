@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.DashboardModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.OutlookMapper;
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
@@ -33,7 +32,6 @@ public final class Dashboard {
 
     private final String appName;
     private final ObservableValue<Boolean> reducedMotion;
-    private final ObservableValue<Units> units;
     private final InstantSource clock;
     private final DashboardPopup popup;
     private final DashboardWindow window;
@@ -60,7 +58,6 @@ public final class Dashboard {
      * @param reducedMotion true while the system asks for reduced motion
      *     ({@code Platform.getPreferences().reducedMotionProperty()}); the charts then change without moving; never
      *     null
-     * @param units the units distances are shown and typed in, followed while the app runs; never null
      * @param clock tells when the popup closed, so the click on the tray icon that closed it does not open it again,
      *     and when the owner saves an away period or a trip, which must not have ended by then
      * @param taskbarHiding how this system keeps the popup out of its taskbar
@@ -70,14 +67,13 @@ public final class Dashboard {
      * @param actions what the dashboard's controls do; never null
      */
     public Dashboard(AppIcon icon, String appName, WindowTheme theme,
-            ObservableValue<Boolean> reducedMotion, ObservableValue<Units> units, InstantSource clock,
+            ObservableValue<Boolean> reducedMotion, InstantSource clock,
             TaskbarHiding taskbarHiding,
             LanguageChoice language, List<ProviderInfo> providers, DashboardActions actions) {
         if (actions == null) {
             throw new IllegalArgumentException("the dashboard's actions must not be null");
         }
         this.reducedMotion = reducedMotion;
-        this.units = units;
         this.clock = clock;
         this.actions = actions;
         this.providers = List.copyOf(providers);
@@ -87,7 +83,6 @@ public final class Dashboard {
         this.messages = language.messages();
         this.view = newView();
         language.onChange(chosen -> Platform.runLater(() -> switchLanguage(chosen)));
-        units.subscribe((_, _) -> Platform.runLater(this::showAgain));
     }
 
     /**
@@ -181,7 +176,7 @@ public final class Dashboard {
     }
 
     private DashboardModel model(OutlookMapper mapper) {
-        return outlook == null ? mapper.loading() : mapper.map(outlook, awayPeriods, trips, units.getValue());
+        return outlook == null ? mapper.loading() : mapper.map(outlook, awayPeriods, trips);
     }
 
     private DashboardView newView() {

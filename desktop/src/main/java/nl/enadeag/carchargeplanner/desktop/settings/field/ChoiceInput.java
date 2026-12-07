@@ -8,7 +8,7 @@ import javafx.scene.control.ComboBox;
 import javafx.util.StringConverter;
 
 /**
- * One of a fixed set of choices, such as the units or the language.
+ * One of a fixed set of choices, such as the language or the appearance.
  *
  * @param <T> the type of the choices, such as an enum
  */

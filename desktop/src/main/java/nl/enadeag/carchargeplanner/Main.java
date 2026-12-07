@@ -4,7 +4,6 @@ import nl.enadeag.carchargeplanner.cli.CommandLine;
 import nl.enadeag.carchargeplanner.cli.Commands;
 import nl.enadeag.carchargeplanner.cli.ExitCode;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
@@ -58,8 +57,8 @@ public final class Main {
         var parts = PlatformParts.of(host);
         var defaultConfig = ConfigLocation.defaultPath(host.os(), host.environment(), host.home());
         var files = new PrivateFiles(new PosixFilePrivacy());
-        var appSettingsFile = new AppSettingsFile(defaultConfig.resolveSibling(APP_SETTINGS_FILE),
-                Units.ofCountry(Locale.getDefault(Locale.Category.FORMAT).getCountry()), files, Clock.systemUTC());
+        var appSettingsFile = new AppSettingsFile(defaultConfig.resolveSibling(APP_SETTINGS_FILE), files,
+                Clock.systemUTC());
         // the mode is read once, as the app starts, and applies at the next start; language and appearance follow Settings
         var appSettings = appSettingsFile.read();
         var language = new LanguageChoice(Language.ofSystem(host.environment(), Locale.getDefault(Locale.Category.DISPLAY)));

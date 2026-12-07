@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.dashboard.ListedTrip;
@@ -11,19 +10,16 @@ public final class TripMapper {
 
     private final Messages messages;
     private final ZoneId zone;
-    private final Units units;
 
     /**
      * Makes the mapper for one plan.
      *
      * @param zone the time zone of the owner's home, in which the times are told
-     * @param units the units the distances are told in
      * @param messages the texts, in the owner's language
      */
-    public TripMapper(ZoneId zone, Units units, Messages messages) {
+    public TripMapper(ZoneId zone, Messages messages) {
         this.messages = messages;
         this.zone = zone;
-        this.units = units;
     }
 
     /**
@@ -34,7 +30,7 @@ public final class TripMapper {
      */
     public TripsModel.Listed map(ListedTrip listed) {
         var text = messages.text(TextKey.TRIP_AWAY, times(listed)) + " · " + messages.text(TextKey.TRIP_DISTANCE,
-                messages.whole(units.distance(listed.trip().distanceKm())), units.distanceUnit());
+                messages.whole(listed.trip().distanceKm()), "km");
         var origin = TripOrigin.BY_HAND;
         return new TripsModel.Listed(listed.trip(), origin, text, messages.text(origin.text()));
     }

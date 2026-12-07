@@ -20,9 +20,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The file that keeps the {@link AppSettings}, in JSON, such as
- * {@code {"version": 1, "language": "nl", "units": "metric", "mode": "automatic", "appearance": "dark"}}.
+ * {@code {"version": 1, "language": "nl", "mode": "automatic", "appearance": "dark"}}.
  * {@code "system"}, or no {@code language} at all, follows the system's language; no {@code appearance} follows the
- * system's light or dark; a file without a version is version 1. The app always starts: a value it cannot use is
+ * system's light or dark; a file without a version is version 1. A {@code units} field, which older
+ * versions wrote, is ignored: the app shows metric units only. The app always starts: a value it cannot use is
  * logged and replaced by the one that follows the system, and a file it cannot use at all, such as one that is not
  * JSON, is logged and kept as {@code app.json.damaged-<time>} when the settings are saved. A file of a newer version
  * is read as following the system and never written over: saving the settings then fails.
@@ -42,13 +43,12 @@ public final class AppSettingsFile {
      * Makes the reader and writer for one file; nothing is read yet.
      *
      * @param path where the file is, or would be; it need not exist
-     * @param systemUnits the units of the owner's country, for a file that does not choose any
      * @param files how the file and its folder are written, private, on this system
      * @param clock the time a file that cannot be used is renamed with; never null
      */
-    public AppSettingsFile(Path path, Units systemUnits, PrivateFiles files, Clock clock) {
+    public AppSettingsFile(Path path, PrivateFiles files, Clock clock) {
         this.file = new StoredFile<>(path, new Format(), files, clock);
-        this.system = AppSettings.following(systemUnits);
+        this.system = AppSettings.following();
     }
 
     /**
@@ -89,7 +89,6 @@ public final class AppSettingsFile {
             var language = values.path("language").asString(FOLLOW_SYSTEM);
             return new AppSettings(
                     language.equals(FOLLOW_SYSTEM) ? Optional.empty() : value(values, "language", Language::ofCode),
-                    value(values, "units", Units::ofCode).orElse(system.units()),
                     value(values, "mode", DisplayMode::ofCode).orElse(system.mode()),
                     value(values, "appearance", Appearance::ofCode).orElse(system.appearance()));
         }
@@ -98,7 +97,6 @@ public final class AppSettingsFile {
         public ObjectNode write(AppSettings settings) {
             return VERSION.stamped(StoredJson.object()
                     .put("language", settings.language().map(Language::code).orElse(FOLLOW_SYSTEM))
-                    .put("units", settings.units().code())
                     .put("mode", settings.mode().code())
                     .put("appearance", settings.appearance().code()));
         }

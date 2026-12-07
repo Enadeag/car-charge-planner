@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.battery.BatteryModel;
@@ -88,7 +87,7 @@ public final class Models {
             new OneOffAwayModel.Listed(AWAY_SUNDAY, "Sun 5 Jul, 10:00 – 16:30")));
 
     /** In km. */
-    public static final TripsModel TRIPS = new TripsModel(BRUSSELS, Units.METRIC);
+    public static final TripsModel TRIPS = new TripsModel(BRUSSELS);
 
     /** Saturday's trip, which needs a grid charge tonight, as today's tab tells it. */
     public static final TripAdviceModel ADVICE_SATURDAY_TODAY = new TripAdviceModel(EnergySource.GRID, "Trip advice",

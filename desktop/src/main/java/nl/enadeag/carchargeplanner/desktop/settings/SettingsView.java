@@ -215,7 +215,6 @@ final class SettingsView extends BorderPane {
         var forecast = new ForecastPage(stores.providers(), tester, openLink, facts.keysFile(), background, messages);
         var away = new AwayPage(messages);
         var planning = new PlanningPage(messages);
-        app.onUnitsChanged(carHouse::showIn);
         var about = new AboutPage(facts, openLink, messages);
         List<ConfigPage> configPages = List.of(solar, location, carHouse, charger, forecast, away, planning);
         var form = new SettingsForm(stores, configPages, forecast, app, about);

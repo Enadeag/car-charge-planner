@@ -3,7 +3,8 @@ package nl.enadeag.carchargeplanner.desktop.settings.form;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
+import nl.enadeag.carchargeplanner.desktop.app.Appearance;
+import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
@@ -23,9 +24,9 @@ class SettingsChangesTest {
             PlanningPreferences.RECOMMENDED.minimumPct(), PlanningPreferences.RECOMMENDED.targetPct(), 0.5, 0.2,
             Duration.ofMinutes(45), Duration.ofMinutes(15)));
     private static final Secrets KEY = new Secrets(Map.of(PROVIDER, Map.of("api_key", "abc123")));
-    private static final AppSettings METRIC = AppSettings.following(Units.METRIC);
-    private static final AppSettings IMPERIAL = AppSettings.following(Units.IMPERIAL);
-    private static final AllSettings STORED = new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+    private static final AppSettings FOLLOWING = AppSettings.following();
+    private static final AppSettings DARK = new AppSettings(Optional.empty(), DisplayMode.AUTOMATIC, Appearance.DARK);
+    private static final AllSettings STORED = new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
             Optional.of(false));
     private static final SettingsChanges NONE = new SettingsChanges(Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty());
@@ -37,60 +38,60 @@ class SettingsChangesTest {
 
     @Test
     void eachPartThatDiffersIsWritten() {
-        var entered = new AllSettings(Optional.of(OTHER_CONFIG), KEY, IMPERIAL, Optional.of(true));
+        var entered = new AllSettings(Optional.of(OTHER_CONFIG), KEY, DARK, Optional.of(true));
 
         assertThat(SettingsChanges.between(STORED, entered)).isEqualTo(new SettingsChanges(Optional.of(true),
-                Optional.of(KeyChanges.between(Secrets.NONE, KEY)), Optional.of(OTHER_CONFIG), Optional.of(IMPERIAL)));
+                Optional.of(KeyChanges.between(Secrets.NONE, KEY)), Optional.of(OTHER_CONFIG), Optional.of(DARK)));
     }
 
     @Test
     void onlyThePartThatDiffersIsWritten() {
-        assertThat(SettingsChanges.between(STORED, new AllSettings(Optional.of(CONFIG), Secrets.NONE, IMPERIAL,
+        assertThat(SettingsChanges.between(STORED, new AllSettings(Optional.of(CONFIG), Secrets.NONE, DARK,
                 Optional.of(false)))).isEqualTo(new SettingsChanges(Optional.empty(), Optional.empty(),
-                        Optional.empty(), Optional.of(IMPERIAL)));
-        assertThat(SettingsChanges.between(STORED, new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+                        Optional.empty(), Optional.of(DARK)));
+        assertThat(SettingsChanges.between(STORED, new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
                 Optional.of(true)))).isEqualTo(new SettingsChanges(Optional.of(true), Optional.empty(),
                         Optional.empty(), Optional.empty()));
     }
 
     @Test
     void switchingStartAtLoginOffIsWrittenToo() {
-        var stored = new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC, Optional.of(true));
+        var stored = new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING, Optional.of(true));
 
-        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
                 Optional.of(false))).startAtLogin()).contains(false);
     }
 
     @Test
     void whereThisCopyCannotStartAtLoginItIsNeverWritten() {
-        var stored = new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC, Optional.empty());
+        var stored = new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING, Optional.empty());
 
-        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
                 Optional.of(true)))).isEqualTo(NONE);
     }
 
     @Test
     void aConfigIsAlwaysWrittenWhenNoneWasStored() {
-        var stored = new AllSettings(Optional.empty(), Secrets.NONE, METRIC, Optional.of(false));
+        var stored = new AllSettings(Optional.empty(), Secrets.NONE, FOLLOWING, Optional.of(false));
 
-        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
                 Optional.of(false))).config()).contains(CONFIG);
     }
 
     @Test
     void withoutAConfigEnteredNeitherTheConfigNorTheKeysAreWritten() {
-        var stored = new AllSettings(Optional.empty(), KEY, METRIC, Optional.of(false));
+        var stored = new AllSettings(Optional.empty(), KEY, FOLLOWING, Optional.of(false));
 
-        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.empty(), Secrets.NONE, IMPERIAL,
+        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.empty(), Secrets.NONE, DARK,
                 Optional.of(false)))).isEqualTo(new SettingsChanges(Optional.empty(), Optional.empty(),
-                        Optional.empty(), Optional.of(IMPERIAL)));
+                        Optional.empty(), Optional.of(DARK)));
     }
 
     @Test
     void anEmptiedKeyIsWrittenAsRemoved() {
-        var stored = new AllSettings(Optional.of(CONFIG), KEY, METRIC, Optional.of(false));
+        var stored = new AllSettings(Optional.of(CONFIG), KEY, FOLLOWING, Optional.of(false));
 
-        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, METRIC,
+        assertThat(SettingsChanges.between(stored, new AllSettings(Optional.of(CONFIG), Secrets.NONE, FOLLOWING,
                 Optional.of(false))).keys()).contains(KeyChanges.between(KEY, Secrets.NONE));
     }
 }

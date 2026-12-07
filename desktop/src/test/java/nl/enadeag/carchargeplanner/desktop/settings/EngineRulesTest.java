@@ -1,12 +1,10 @@
 package nl.enadeag.carchargeplanner.desktop.settings;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
@@ -118,17 +116,6 @@ class EngineRulesTest {
     }
 
     @Test
-    void inMilesADistanceNearTheEnginesEndShowsRoundedAndIsKeptAsItWas() throws Exception {
-        var view = openWith(Language.ENGLISH, car(new Car(60, 18, 999), new House(0.5)));
-        Fx.run(() -> settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL));
-
-        assertThat(text(view, TextKey.FIELD_CAR_DAILY_DISTANCE)).isEqualTo("621");
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "61")).isTrue();
-
-        assertThat(stored().system().car()).isEqualTo(new Car(61, 18, 999));
-    }
-
-    @Test
     void planningPreferencesBeyondTheDesktopsOldRangesAreSavedAsTheyAre() throws Exception {
         var planning = new PlanningPreferences(new Percent(30), new Percent(80), 0.005, 150, Duration.ofMinutes(2000),
                 Duration.ofMinutes(15));
@@ -224,25 +211,6 @@ class EngineRulesTest {
         assertThat(typeAndSave(view, TextKey.FIELD_EFFICIENCY, "0,5")).isFalse();
 
         assertThat(help(view, TextKey.FIELD_EFFICIENCY)).startsWith("Typ een getal van 1 tot en met 100.");
-    }
-
-    @Test
-    void inMilesTheLimitIsNamedInMilesRoundedSoTheNamedEndIsAccepted() throws Exception {
-        var view = open();
-        Fx.run(() -> settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL));
-
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "622")).isFalse();
-        assertThat(help(view, TextKey.FIELD_CAR_DAILY_DISTANCE)).startsWith("Type a number from 0 to 621.");
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_CONSUMPTION, "62.14")).isFalse();
-        assertThat(help(view, TextKey.FIELD_CAR_CONSUMPTION)).startsWith("Type a number from 0.32 to 62.13.");
-
-        assertThat(Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "621");
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "62.13");
-            return SettingsFixture.save(view);
-        })).isTrue();
-        assertThat(stored().system().car().kmPerDay()).isCloseTo(999.402_624, within(1e-9));
-        assertThat(stored().system().car().consumptionKwhPer100km()).isCloseTo(1.000_1, within(1e-4));
     }
 
     @Test

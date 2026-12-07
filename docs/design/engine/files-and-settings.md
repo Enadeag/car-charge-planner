@@ -73,7 +73,7 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 - `Percent` stays a value type whose constructor throws `IllegalArgumentException`, as the planner makes percentages too; a percentage the owner sets is made with `Percent.of(setting, value)`, which throws `InvalidSetting` with `OUT_OF_RANGE` for that setting (#317).
 - The file reader uses `Percent.of` for the charge levels and the trip surcharge, as do both apps' forms, and the trip surcharge has its own `ConfigSetting.CAR_TRIP_SURCHARGE`. A file's problem keeps its message, `a percentage must be from 0 to 100, not -1.0` (#317).
 - A duration that is not whole minutes stays an `IllegalArgumentException`: the file reads whole minutes and neither app can make part of one (#317).
-- Each app turns a setting into its field's limit in one place, its `Limit.of`, from these constants: a share in %, the household use in kWh per day, and on the desktop the distance and consumption in the owner's units. The texts that name a limit are the apps' own, in the owner's language (#317).
+- Each app turns a setting into its field's limit in one place, its `Limit.of`, from these constants: a share in %, the household use in kWh per day, and on the desktop the distance and consumption. The texts that name a limit are the apps' own, in the owner's language (#317).
 
 ### The house's use
 

@@ -6,7 +6,6 @@ import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.SettingsFixture;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStorage;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStores;
@@ -122,7 +121,7 @@ final class SetUpFixture {
         this.background = background;
         this.messages = new Messages(language);
         configPath = folder.resolve("engine.json");
-        appSettings = new AppSettingsFile(folder.resolve("app.json"), Units.METRIC, FILES, clock);
+        appSettings = new AppSettingsFile(folder.resolve("app.json"), FILES, clock);
         var providers = new Providers(List.of(provider, new ForecastSolar(offline())));
         var apiKeys = new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, clock),
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());

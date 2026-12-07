@@ -8,7 +8,7 @@ import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
 import nl.enadeag.carchargeplanner.desktop.VisibleNames;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
+import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
 import nl.enadeag.carchargeplanner.desktop.settings.SettingsFixture;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
@@ -130,7 +130,7 @@ class SetUpViewTest {
     void theFirstRunGoesStepByStepAndFinishSavesWhatWasEnteredWithTheTypicalValuesMarked() throws Exception {
         var view = setUp.open();
         next(view, 1);
-        Fx.run(() -> setUp.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL));
+        Fx.run(() -> setUp.choose(view, TextKey.FIELD_MODE, DisplayMode.WINDOW));
         next(view, 1);
         setUp.choosePlace(view);
         next(view, 1);
@@ -181,7 +181,7 @@ class SetUpViewTest {
         assertThat(config.typical().ofPanel(0)).containsExactly(ConfigSetting.PANEL_LOSSES);
         assertThat(config.away().weekly()).containsExactly(
                 new WeeklyAwayPeriod(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)));
-        assertThat(setUp.appSettings.read().units()).isEqualTo(Units.IMPERIAL);
+        assertThat(setUp.appSettings.read().mode()).isEqualTo(DisplayMode.WINDOW);
         assertThat(config.planning().chargingHours()).isEqualTo(ChargingHours.STANDARD);
         assertThat(setUp.configPath).content().doesNotContain("chargingHours").doesNotContain("tripSurcharge");
         assertThat(config.system().car().tripSurcharge()).isEqualTo(Car.STANDARD_TRIP_SURCHARGE);

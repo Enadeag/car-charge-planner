@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.desktop.notify;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
@@ -21,7 +20,6 @@ import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -41,14 +39,12 @@ class AnnouncementTextsTest {
     private static final Trip TRIP = new Trip(DAY.plusDays(2).atTime(8, 30).atZone(BRUSSELS).toInstant(),
             DAY.plusDays(2).atTime(18, 0).atZone(BRUSSELS).toInstant(), 420, false);
 
-    private final AtomicReference<Units> units = new AtomicReference<>(Units.METRIC);
-
     private AnnouncementTexts english() {
-        return new AnnouncementTexts(new LanguageChoice(Language.ENGLISH), units::get);
+        return new AnnouncementTexts(new LanguageChoice(Language.ENGLISH));
     }
 
     private AnnouncementTexts dutch() {
-        return new AnnouncementTexts(new LanguageChoice(Language.DUTCH), units::get);
+        return new AnnouncementTexts(new LanguageChoice(Language.DUTCH));
     }
 
     private NotificationText text(AnnouncementKind kind, Window window, Phases phases) {
@@ -81,7 +77,7 @@ class AnnouncementTextsTest {
     @Test
     void theNextNotificationSpeaksTheLanguageChosenSince() {
         var language = new LanguageChoice(Language.ENGLISH);
-        var texts = new AnnouncementTexts(language, () -> Units.METRIC);
+        var texts = new AnnouncementTexts(language);
         var announcement = new Announcement(AnnouncementKind.SOLAR_WINDOW, window(10, 15, 7, 1.6, 7.5, 0.1), BRUSSELS,
                 Phases.ONE, new Percent(30), Optional.empty(), false);
         assertThat(texts.notification(announcement).title()).isEqualTo("Charge window 10:00 – 15:00");
@@ -135,7 +131,7 @@ class AnnouncementTextsTest {
     @Test
     void theTestNotificationSaysItIsATestInTheLanguageSpokenNow() {
         var language = new LanguageChoice(Language.ENGLISH);
-        var texts = new AnnouncementTexts(language, () -> Units.METRIC);
+        var texts = new AnnouncementTexts(language);
         assertThat(texts.testNotification("Car charge planner")).isEqualTo(new NotificationText("Test notification",
                 "This is how Car charge planner tells you a charge window starts soon. Click it to open the dashboard."));
 
@@ -221,14 +217,6 @@ class AnnouncementTextsTest {
                 "For your trip on Sunday at 08:30 you are 41 km short: plan a charging stop."));
         assertThat(dutch().notification(tripShort)).isEqualTo(new NotificationText("Plan een laadstop",
                 "Voor je rit van zondag 08:30 kom je 41 km tekort: plan een laadstop."));
-    }
-
-    @Test
-    void theDistanceShortIsInTheUnitsChosenNow() {
-        units.set(Units.IMPERIAL);
-
-        assertThat(english().notification(new TripShort(TRIP, 40.2, BRUSSELS)).body())
-                .isEqualTo("For your trip on Sunday at 08:30 you are 25 mi short: plan a charging stop.");
     }
 
     @Test

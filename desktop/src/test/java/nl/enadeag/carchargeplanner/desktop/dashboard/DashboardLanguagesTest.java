@@ -6,7 +6,6 @@ import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
 import nl.enadeag.carchargeplanner.desktop.TextScale;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.OutlookMapper;
 import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.system.TextSize;
@@ -149,7 +148,7 @@ class DashboardLanguagesTest {
             stage = size.map(larger -> Scenes.show(view, ColorScheme.LIGHT, larger))
                     .orElseGet(() -> Scenes.show(view, ColorScheme.LIGHT));
             var found = new ArrayList<String>();
-            var plan = mapper.map(planned(), awayPeriods(), trips(), Units.METRIC);
+            var plan = mapper.map(planned(), awayPeriods(), trips());
             for (int day = 0; day < 3; day++) {
                 view.show(plan);
                 ((TabPane) view.lookup(".day-tabs")).getSelectionModel().select(day);

@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.start;
 import nl.enadeag.carchargeplanner.cli.CommandLine;
 import nl.enadeag.carchargeplanner.cli.ExitCode;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
@@ -83,8 +82,6 @@ public final class DesktopApp {
             new Background(task -> Thread.ofVirtual().name("background").start(task), Platform::runLater);
     // set on the JavaFX thread only, as JavaFX's bindings on it are read there
     private final SimpleObjectProperty<Appearance> appearance;
-    // the units distances are shown in, which the dashboard follows after a Save; set on the JavaFX thread only
-    private final SimpleObjectProperty<Units> units;
 
     /** The windows the app makes once, and what opens set-up or Settings for the owner. */
     private record Windows(Dashboard dashboard, SettingsWindow settings, SetUpOffer setUpOffer) {
@@ -123,7 +120,6 @@ public final class DesktopApp {
         this.language = language;
         this.files = files;
         this.appearance = new SimpleObjectProperty<>(appSettings.appearance());
-        this.units = new SimpleObjectProperty<>(appSettings.units());
         this.claimReport = new ClaimReport(instance, language.messages(), System.err, LOG);
     }
 
@@ -180,8 +176,7 @@ public final class DesktopApp {
                 files, Clock.systemUTC());
         // folders made before the app made its folders private; a folder named with --config= stays as it is
         files.tighten(appSettingsFile.path().toAbsolutePath().getParent());
-        // the planning thread reads the units the JavaFX thread sets: a notice just after a Save may keep the old ones
-        var texts = new AnnouncementTexts(language, units::get);
+        var texts = new AnnouncementTexts(language);
         var keychain = parts.keychain();
         closing.add("the keychain", keychain::close);
         var apiKeys = new ApiKeys(keychain, secretsFile, KeyFallback.PRIVATE_FILE, Clock.systemUTC());
@@ -221,12 +216,11 @@ public final class DesktopApp {
             AppIcon icon, FxPreferences preferences) throws InterruptedException, ExecutionException {
         var dashboardMade = new CompletableFuture<Dashboard>();
         var stores = new SettingsStores(engine, appSettingsFile, parts.startAtLogin(), ZoneId::systemDefault);
-        // a Save may have chosen another language, appearance or units: every part follows at once; a save of the
+        // a Save may have chosen another language or appearance: every part follows at once; a save of the
         // engine's config reaches the planning through the engine's change listener. This runs on the JavaFX thread.
         Consumer<AppSettings> saved = chosen -> {
             chosen.language().ifPresentOrElse(language::choose, language::followSystem);
             appearance.set(chosen.appearance());
-            units.set(chosen.units());
         };
         // after Finish the app plans with what set-up saved, in the language and appearance it chose; the dashboard
         // is made after set-up, as it opens set-up
@@ -251,7 +245,7 @@ public final class DesktopApp {
                 () -> setUpOffer.openSettingsOrSetUp(Category.SOLAR), setUp::open, this::quit);
         var dashboard = makeOnFx(() -> new Dashboard(icon, AppName.TITLE,
                 new WindowTheme(preferences.windows(), preferences.textSize()),
-                preferences.reducedMotion(), units, Clock.systemUTC(), parts.taskbarHiding(), language,
+                preferences.reducedMotion(), Clock.systemUTC(), parts.taskbarHiding(), language,
                 stores.providers(), actions));
         dashboardMade.complete(dashboard);
         return new Windows(dashboard, settings, setUpOffer);

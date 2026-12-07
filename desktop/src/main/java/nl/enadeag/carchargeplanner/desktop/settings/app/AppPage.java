@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.desktop.settings.app;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.field.ChoiceInput;
 import nl.enadeag.carchargeplanner.desktop.settings.field.FieldRow;
 import nl.enadeag.carchargeplanner.desktop.settings.field.Input;
@@ -26,8 +25,8 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 
 /**
- * The desktop app's own settings: how it shows itself, its language and appearance, the units, and whether it starts
- * at login. The first four are kept in the app settings file, start at login by the system.
+ * The desktop app's own settings: how it shows itself, its language and appearance, and whether it starts at login.
+ * The first three are kept in the app settings file, start at login by the system.
  */
 public final class AppPage implements Page {
 
@@ -36,7 +35,6 @@ public final class AppPage implements Page {
     private final ChoiceInput<DisplayMode> mode;
     private final ChoiceInput<Optional<Language>> language;
     private final ChoiceInput<Appearance> appearance;
-    private final ChoiceInput<Units> units;
     private final SwitchInput startAtLogin;
     private final FieldRow startAtLoginRow;
     private final CardView[] cards;
@@ -65,7 +63,6 @@ public final class AppPage implements Page {
         language = new ChoiceInput<>(languages(),
                 choice -> choice.map(names::language).orElseGet(names::systemLanguage));
         appearance = new ChoiceInput<>(List.of(Appearance.values()), names::appearance);
-        units = new ChoiceInput<>(List.of(Units.values()), names::units);
         startAtLogin = new SwitchInput(messages.text(TextKey.FIELD_START_AT_LOGIN));
         startAtLoginRow = new FieldRow("", "", startAtLogin);
         cards = new CardView[] {
@@ -74,8 +71,6 @@ public final class AppPage implements Page {
                         new FieldRow(messages.text(TextKey.FIELD_LANGUAGE), messages.text(TextKey.FIELD_LANGUAGE_HINT),
                                 language),
                         new FieldRow(messages.text(TextKey.FIELD_APPEARANCE), "", appearance)),
-                new CardView(messages.text(TextKey.CARD_UNITS), messages.text(TextKey.CARD_UNITS_HINT),
-                        new FieldRow(messages.text(TextKey.FIELD_UNITS), "", units)),
                 new CardView(messages.text(TextKey.CARD_START_AT_LOGIN),
                         messages.text(TextKey.CARD_START_AT_LOGIN_HINT), startAtLoginRow)};
         view.show(cards);
@@ -113,7 +108,6 @@ public final class AppPage implements Page {
         mode.load(settings.mode());
         language.load(settings.language());
         appearance.load(settings.appearance());
-        units.load(settings.units());
     }
 
     /**
@@ -122,7 +116,7 @@ public final class AppPage implements Page {
      * @return the app settings to keep
      */
     public AppSettings settings() {
-        return new AppSettings(language.value(), units.value(), mode.value(), appearance.value());
+        return new AppSettings(language.value(), mode.value(), appearance.value());
     }
 
     /**
@@ -136,15 +130,6 @@ public final class AppPage implements Page {
         var all = new ArrayList<Node>(List.of(cards));
         all.add(new CardView(messages.text(TextKey.CARD_SET_UP), messages.text(TextKey.CARD_SET_UP_HINT), button));
         view.show(all.toArray(Node[]::new));
-    }
-
-    /**
-     * Calls an action whenever the chosen units change, by the owner or by loading, so distances show in them at once.
-     *
-     * @param action gets the units chosen now, on the JavaFX thread
-     */
-    public void onUnitsChanged(Consumer<Units> action) {
-        units.onChange(() -> action.accept(units.value()));
     }
 
     /**
@@ -197,12 +182,12 @@ public final class AppPage implements Page {
 
     @Override
     public void onChange(Runnable action) {
-        Stream.of(mode, language, appearance, units, startAtLogin).forEach(input -> input.onChange(action));
+        Stream.of(mode, language, appearance, startAtLogin).forEach(input -> input.onChange(action));
     }
 
     @Override
     public boolean isChanged() {
-        return Stream.of(mode, language, appearance, units, startAtLogin).anyMatch(Input::isChanged);
+        return Stream.of(mode, language, appearance, startAtLogin).anyMatch(Input::isChanged);
     }
 
     private static List<Optional<Language>> languages() {

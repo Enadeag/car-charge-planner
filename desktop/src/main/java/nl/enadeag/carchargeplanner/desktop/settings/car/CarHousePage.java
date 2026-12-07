@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.settings.car;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.ConfigPage;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
@@ -18,7 +17,7 @@ import javafx.scene.layout.VBox;
 /**
  * The car, with typical values on request, and under "More settings" the car's trip surcharge and the house's own use,
  * with a typical value of its own. The fold is closed each time the page loads, and opens while one of its fields
- * shows a problem. Distances and consumption show in the units the App page chooses, also before they are saved.
+ * shows a problem.
  */
 public final class CarHousePage implements ConfigPage {
 
@@ -30,7 +29,7 @@ public final class CarHousePage implements ConfigPage {
     private final VBox moreCard;
 
     /**
-     * Makes the page, empty until {@link #load(EngineConfig)}, in metric units until {@link #showIn(Units)}.
+     * Makes the page, empty until {@link #load(EngineConfig)}.
      *
      * @param messages the texts, in the owner's language
      */
@@ -44,15 +43,6 @@ public final class CarHousePage implements ConfigPage {
         more = new Fold(messages.text(TextKey.MORE_SETTINGS), folded.toArray(Node[]::new));
         moreCard = new VBox(more);
         moreCard.getStyleClass().addAll("card", "settings-card");
-    }
-
-    /**
-     * Shows distances and consumption in other units; what they stand for does not change.
-     *
-     * @param units the units to show them in
-     */
-    public void showIn(Units units) {
-        car.showIn(units);
     }
 
     @Override

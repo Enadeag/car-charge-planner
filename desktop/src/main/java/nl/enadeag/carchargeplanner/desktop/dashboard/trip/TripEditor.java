@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.NumberText;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -31,7 +30,7 @@ import javafx.util.StringConverter;
 
 /**
  * Where the owner enters a trip or changes one: the day and time of departure and of return, the distance there and
- * back in the owner's units, and whether the car can charge at the destination, with Save and Cancel; Enter saves and
+ * back in km, and whether the car can charge at the destination, with Save and Cancel; Enter saves and
  * Escape cancels. A trip that is not valid is not saved: the entry says why, stays open and puts the focus where the
  * owner can fix it.
  */
@@ -49,10 +48,8 @@ final class TripEditor extends VBox {
     private final ComboBox<LocalDate> returnDay = new ComboBox<>();
     private final TextField returnTime = new TextField();
     private final TextField distance = new TextField();
-    private final Label unit = Labels.line("", "fact");
+    private final Label unit = Labels.line("km", "fact");
     private final CheckBox canCharge;
-    /** The units the distance is typed in; set again by {@link #prepare}. */
-    private Units units = Units.METRIC;
     private final Label problem = Labels.paragraph("", "field-problem");
     private TripCheck check;
     /** The day "today" and "tomorrow" are told from; set by {@link #prepare}. */
@@ -77,7 +74,7 @@ final class TripEditor extends VBox {
         this.saved = saved;
         this.closed = closed;
         this.resized = resized;
-        this.check = new TripCheck(ZoneId.of("UTC"), InstantSource.fixed(Instant.EPOCH), Units.METRIC, messages);
+        this.check = new TripCheck(ZoneId.of("UTC"), InstantSource.fixed(Instant.EPOCH), messages);
 
         var days = new StringConverter<LocalDate>() {
             @Override
@@ -104,7 +101,6 @@ final class TripEditor extends VBox {
         when.addRow(1, label(TextKey.TRIP_RETURN, returnTime), returnDay, returnTime);
         when.getStyleClass().add("trip-when");
 
-        showIn(units);
         distance.getStyleClass().add("trip-distance");
         distance.setPrefColumnCount(5);
         unit.setMinWidth(USE_PREF_SIZE);
@@ -155,10 +151,9 @@ final class TripEditor extends VBox {
      * @param zone the time zone of the owner's home, in which the days and times are read
      * @param clock tells the time when the owner saves: a trip that has returned by then is refused, also when the
      *     plan shown was made earlier; and which day is today
-     * @param distanceUnits the units the distance is typed in
      */
-    void prepare(LocalDate day, ZoneId zone, InstantSource clock, Units distanceUnits) {
-        start(zone, clock, distanceUnits, day, day);
+    void prepare(LocalDate day, ZoneId zone, InstantSource clock) {
+        start(zone, clock, day, day);
         departureDay.setValue(day);
         departureTime.setText(messages.time(TripEntryRules.FIRST_DEPARTURE));
         returnDay.setValue(day);
@@ -176,17 +171,16 @@ final class TripEditor extends VBox {
      * @param trip the trip as it is stored
      * @param zone the time zone of the owner's home, in which the days and times are read and shown
      * @param clock tells the time when the owner saves, as for a new trip
-     * @param distanceUnits the units the distance is shown and typed in
      */
-    void prepare(Trip trip, ZoneId zone, InstantSource clock, Units distanceUnits) {
+    void prepare(Trip trip, ZoneId zone, InstantSource clock) {
         var leaves = trip.departure().atZone(zone);
         var back = trip.returnTime().atZone(zone);
-        start(zone, clock, distanceUnits, leaves.toLocalDate(), back.toLocalDate());
+        start(zone, clock, leaves.toLocalDate(), back.toLocalDate());
         departureDay.setValue(leaves.toLocalDate());
         departureTime.setText(messages.time(leaves.toLocalTime()));
         returnDay.setValue(back.toLocalDate());
         returnTime.setText(messages.time(back.toLocalTime()));
-        distanceShown = new NumberText(messages).write(units.distance(trip.distanceKm()), 0);
+        distanceShown = new NumberText(messages).write(trip.distanceKm(), 0);
         distanceKm = trip.distanceKm();
         distance.setText(distanceShown);
         canCharge.setSelected(trip.canChargeAtDestination());
@@ -198,7 +192,7 @@ final class TripEditor extends VBox {
     void save() {
         var entered = new TripCheck.Entered(departureDay.getValue(), departureTime.getText(), returnDay.getValue(),
                 returnTime.getText(), distance.getText(), canCharge.isSelected(), notWithThisCar);
-        // a distance shown rounded, or in miles, stays as it was unless the owner typed another
+        // a distance shown rounded stays as it was unless the owner typed another
         var kept = !distanceShown.isEmpty() && distanceShown.equals(distance.getText().strip());
         switch (kept ? check.check(entered, distanceKm) : check.check(entered)) {
             case TripCheck.Checked.Valid(var trip) -> {
@@ -242,14 +236,10 @@ final class TripEditor extends VBox {
     }
 
     /**
-     * Offers the days from today, and those of the trip, and reads the times in the home's zone and the distance in
-     * these units from now on.
+     * Offers the days from today, and those of the trip, and reads the times in the home's zone from now on.
      */
-    private void start(ZoneId zone, InstantSource clock, Units distanceUnits, LocalDate first, LocalDate last) {
-        if (distanceUnits != units) {
-            showIn(distanceUnits);
-        }
-        check = new TripCheck(zone, clock, units, messages);
+    private void start(ZoneId zone, InstantSource clock, LocalDate first, LocalDate last) {
+        check = new TripCheck(zone, clock, messages);
         today = clock.instant().atZone(zone).toLocalDate();
         var from = first.isBefore(today) ? first : today;
         var offeredUntil = today.plusDays(DAYS_OFFERED - 1L);
@@ -258,11 +248,6 @@ final class TripEditor extends VBox {
         departureDay.getItems().setAll(days);
         returnDay.getItems().setAll(days);
         showProblem("");
-    }
-
-    private void showIn(Units distanceUnits) {
-        units = distanceUnits;
-        unit.setText(units.distanceUnit());
     }
 
     private Node field(TripCheck.Field where) {

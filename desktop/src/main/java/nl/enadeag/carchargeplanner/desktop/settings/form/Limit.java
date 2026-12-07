@@ -13,7 +13,6 @@ import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.function.DoubleUnaryOperator;
 
 /**
  * What the engine allows for a typed setting, in the unit its field shows, so the field can say it and its arrows can
@@ -121,23 +120,6 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
         var times = BigDecimal.valueOf(factor);
         var newHigh = Double.isInfinite(high) ? high : BigDecimal.valueOf(high).multiply(times).doubleValue();
         return new Limit(BigDecimal.valueOf(low).multiply(times).doubleValue(), lowIncluded, newHigh, highIncluded);
-    }
-
-    /**
-     * The same limit in another unit, such as miles for km, whose conversion may turn the ends round, as miles per
-     * kWh does to kWh per 100 km.
-     *
-     * @param convert turns a value of this unit into the other unit; it keeps the order of values or reverses it
-     * @return the limit in the other unit
-     * @throws IllegalStateException when an end is open or not allowed itself, which a conversion does not keep
-     */
-    public Limit converted(DoubleUnaryOperator convert) {
-        if (!lowIncluded || !highIncluded) {
-            throw new IllegalStateException("only a limit with both ends allowed is converted");
-        }
-        var one = convert.applyAsDouble(low);
-        var other = convert.applyAsDouble(high);
-        return fromTo(Math.min(one, other), Math.max(one, other));
     }
 
     /**
