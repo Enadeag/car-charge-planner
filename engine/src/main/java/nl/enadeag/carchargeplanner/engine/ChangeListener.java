@@ -2,7 +2,7 @@ package nl.enadeag.carchargeplanner.engine;
 
 /**
  * Told by the {@link Engine} after each change of what it stores that the plan depends on: the config, the API keys,
- * the battery level, the away periods and the trips. It carries nothing: something changed, so whoever listens reads
+ * the battery level and the away periods. It carries nothing: something changed, so whoever listens reads
  * what is stored now. Each app adds its listeners once, where it puts its parts together.
  */
 @FunctionalInterface

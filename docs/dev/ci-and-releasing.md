@@ -65,7 +65,7 @@ A run that fails leaves nothing to clean up but a draft it may have made: a fail
 
 The tests show what the app draws, not what a person sees. Before each Android release (step 2 above) the maintainer checks these on a real phone, in light and dark, at the largest font size, and with a keyboard:
 
-- **Large fonts:** the set-up, the dashboard, the trip entry, the dialogs and Settings at the largest font size and on a small phone (320 dp), also on its side and with the keyboard open: nothing is cut off, the date and time pickers reach all their parts, and the keyboard does not cover the field being typed in.
+- **Large fonts:** the set-up, the dashboard, the dialogs and Settings at the largest font size and on a small phone (320 dp), also on its side and with the keyboard open: nothing is cut off, the date and time pickers reach all their parts, and the keyboard does not cover the field being typed in.
 - **Contrast and colour:** the cards, the chart, the battery bar, the chip's colours and the icons of Settings' list on the wallpaper's colours, in light and in dark; every colour comes with a word or sign.
 - **Keyboard:** with a keyboard, Tab reaches every control, a held or busy control keeps the focus through a save, and Enter and Escape do what the buttons do.
 - **A notification's tap** (a tap goes through the app's own alias, `.NoticeTap`, so a forged intent opens nothing): tap a battery check and its "Enter battery level" action with the app open on the dashboard, in the background, and from the recent apps; each reaches the one open app, not a second copy of it (one Back leaves the app), opens the entry of the battery level with the focus on its field, and takes the notification away.

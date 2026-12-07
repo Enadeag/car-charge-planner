@@ -11,7 +11,7 @@ import java.util.Optional;
 record NoticeSpan(Instant from, Instant until) {
 
     /**
-     * How long after its start something whose start is fixed, such as a trip's planned grid charge, is still told when
+     * How long after its start something whose start is fixed, such as a grid charge's window, is still told when
      * the notification lead time is 0: a round or the phone's alarm may come late. A running solar window begins at
      * each round's moment, so it is told when a round first sees it.
      */

@@ -20,11 +20,8 @@ Each term in `CONTEXT.md` has one word per language, used everywhere the app sho
 | Solar share | zonnestroom | as in "92% zonnestroom" | Sun share, sun (for solar power) |
 | Baseload | verbruik van het huis | shown as "Household use" ("Verbruik van het huis"), asked in kWh per day ("kWh per dag"), in both apps; "basisverbruik" is not shown | House use, standby use |
 | Weekly away period | wekelijkse afwezigheid |  | Recurring away time, absence, trip |
-| One-off away period | afwezig |  | Away day, absence, trip |
-| Trip | rit |  | Journey, ride, away period (which has no distance) |
-| Departure | vertrek |  | Deadline, start |
-| Return | terugkomst | the car coming back from a trip, as in "after the return" ("na terugkomst") on the battery's levels of the day a trip leaves | Arrival, back home |
-| Trip surcharge | ritopslag |  | Margin, buffer |
+| One-off away period | afwezig | with an optional distance there and back (afstand heen en terug) | Away day, absence, trip |
+| Departure | vertrek | the start of an away period with a distance | Trip, start |
 | Daily distance | dagelijkse afstand | the car's field, without a unit in its name; its hint "How far you drive on a normal day, for example for shopping, school or sport. Trips you enter separately do not count." ("Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport. Ritten die je apart invoert, tellen niet mee.") | Other driving, distance per day, average distance |
 | Charging hours | laaduren |  | Awake hours, charge times |
 | Notification lead time | melding vooraf | the Planning page's drop-down: At the start, 5 minutes ahead, 10, 15, 30 or 60 minutes ahead (Bij het begin, 5 minuten ervoor, …); a stored lead that is none of them is a choice of its own as long as it is chosen, such as "20 minutes ahead" ("20 minuten ervoor"); its hint "How long before a charge window starts you are told." ("Hoe lang voordat een laadvenster begint je een melding krijgt.") |  |
@@ -39,8 +36,6 @@ Each term in `CONTEXT.md` has one word per language, used everywhere the app sho
 | Battery check | controle van het accuniveau | as in "Controleer het accuniveau" | Battery question, level reminder |
 | Enter battery level | Accuniveau invullen | the battery check's notification action only; the dashboard's button is Update battery level (Accuniveau bijwerken) | Update battery level (in a notification), set level |
 | Notice | melding | the same word as for an announcement, as in "Get a notice before each charge window" ("Krijg een melding vóór elk laadvenster") | Alert, message, notification (the way a system shows a notice) |
-| Trip start notice | – | not shown as a word: its title is the grid charge's, or Start charging now (Start nu met laden) | Trip reminder, departure alert |
-| Trip short notice | – | not shown as a word: its title is Plan a charging stop (Plan een laadstop) | Range warning, low-range alert |
 | Grid advice | advies: laden uit het net | a grid charge is laden uit het net | Grid warning, top-up, emergency charge |
 | Set-up | instelhulp |  | Onboarding, configuration, wizard (the wizard is only the form set-up takes) |
 | Not set up | niet ingesteld |  | Unconfigured, first run (first run is the moment, not the state) |
@@ -54,7 +49,7 @@ Each term in `CONTEXT.md` has one word per language, used everywhere the app sho
 | Tilt | helling | a panel array's drop-down: Flat, Pitched, Steep, Upright (Plat, Schuin, Steil, Rechtop) |  |
 | Together about 3.6 kWp | Samen ongeveer 3,6 kWp | below a panel array's fields: the size its panels give |  |
 | Now set: 4.2 kWp. Enter the number of panels to replace this. | Nu ingesteld: 4,2 kWp. Vul het aantal panelen in om dit te vervangen. | above the fields of an array entered before as a size in kWp |  |
-| More settings | Meer instellingen | the row that folds the seldom changed settings away, such as a panel array's losses and name, the trip surcharge and the household use on the Car and house page, the charger's phases, currents, voltage and efficiency, and the planning margin, the import tolerance and the minimum charge window length on the Planning page; on the Forecast page the fold of a provider's optional settings when they are not one of the two below |  |
+| More settings | Meer instellingen | the row that folds the seldom changed settings away, such as a panel array's losses and name, the household use on the Car and house page, the charger's phases, currents, voltage and efficiency, and the planning margin, the import tolerance and the minimum charge window length on the Planning page; on the Forecast page the fold of a provider's optional settings when they are not one of the two below |  |
 | API key and server | API-sleutel en server | on the Forecast page, the fold of a provider's optional server address and API key; a provider with only an optional API key names its fold "API key" ("API-sleutel"), the same text as the field |  |
 | Charge power at home | laadvermogen thuis | the Charger page's drop-down: 3.7 kW, 7.4 kW, 11 kW, 22 kW, Other (3,7 kW, 7,4 kW, 11 kW, 22 kW, Anders), each one text of its own; its hint "The power the car charges with at home: the lower of what the charger and the car can take." ("Het vermogen waarmee de auto thuis laadt: het laagste van wat de laadpaal en de auto aankunnen.") | Charger power, charger size, wallbox rating |
 | Choose… | Kies… | what a drop-down shows before a choice |  |
@@ -128,8 +123,6 @@ The dashboard's warning that a change could not be stored uses the Android app's
 | Not saved: the battery level could not be written. | Niet opgeslagen: het accuniveau kon niet worden geschreven. | at the top of the dashboard, above the English details, with Close |
 | Not saved: the away time could not be written. | Niet opgeslagen: de afwezige tijd kon niet worden geschreven. | the same, for a one-off away period added |
 | Not removed: the away time could not be written. | Niet verwijderd: de afwezige tijd kon niet worden geschreven. | the same, for a one-off away period removed |
-| Not saved: the trip could not be written. | Niet opgeslagen: de rit kon niet worden geschreven. | the same, for a trip added or changed |
-| Not removed: the trip could not be written. | Niet verwijderd: de rit kon niet worden geschreven. | the same, for a trip removed |
 | Details: {0} | Details (in het Engels): {0} | the line under it, with the system's reason |
 | Close | Sluiten | the button that closes it |
 

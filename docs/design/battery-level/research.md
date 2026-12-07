@@ -7,7 +7,7 @@ Home Assistant is out of scope: ADR 0006 keeps it an optional integration, never
 ## How the level works today
 
 - The owner types a whole percentage. The engine stores it with the moment it was entered, in `battery.json` (`BatteryFile`, `BatteryReading`: `levelPct` and `enteredAt`).
-- Every plan starts from the stored level **as the level now**, however old it is (`Engine.planned`: the reading's level goes to `Planner.planWithTrips` as "the battery level now"). The `enteredAt` moment is only used by the battery check, which skips a trip when a level was entered in the last 12 hours ([trips/decisions.md](../trips/decisions.md#the-battery-check)).
+- Every plan starts from the stored level **as the level now**, however old it is (`Engine.planned`: the reading's level goes to `Planner.planWithTrips` as "the battery level now"). The `enteredAt` moment is only used by the battery check, which skips a trip when a level was entered in the last 12 hours ([engine/rounds-and-notices.md](../engine/rounds-and-notices.md#notices)).
 - Without any entry the plan starts from an assumed 50 % and says so (`Engine.ASSUMED_BATTERY_PCT`).
 - So a level typed on Monday is still Monday's level on Thursday. The plan in between has charged and driven the car several times in its own projection, but the next round forgets that and starts from Monday's number again.
 

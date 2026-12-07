@@ -10,7 +10,7 @@ Decisions about the engine's planning rounds and what they tell: the stored fore
 - [Telling of a change](#telling-of-a-change)
 - [Fetching from the web](#fetching-from-the-web)
 
-The trip notices and the battery check have their own rules in [trips/decisions.md](../trips/decisions.md#the-battery-check); how the Android app posts the notices and wakes for them is in [android/notifications.md](../android/notifications.md).
+How the Android app posts the notices and wakes for them is in [android/notifications.md](../android/notifications.md).
 
 ### Rounds
 
@@ -24,7 +24,7 @@ The trip notices and the battery check have their own rules in [trips/decisions.
 
 ### A forecast's moments and a provider's wait
 
-- `StepRules` holds a forecast to a trip's range of moments, every step from 1970-01-01T00:00Z on and ending before 10000-01-01T00:00Z, and to a span of at most 16 days from the start of its first step to the end of its last, 16 days included (`StepRules.MAX_SPAN`) (#408).
+- `StepRules` holds a forecast to the range of moments (`store.Moments`), every step from 1970-01-01T00:00Z on and ending before 10000-01-01T00:00Z, and to a span of at most 16 days from the start of its first step to the end of its last, 16 days included (`StepRules.MAX_SPAN`) (#408).
 - So the planner never goes through more than 16 days and a moment can always be turned into a date. The app asks Open-Meteo for 4 days and Forecast.Solar gives 2, so no real answer is refused (#408).
 - A provider's answer that breaks these rules is a bad answer, with the rule in English as its reason, as for the other rules of a step. In the forecast cache, steps that break them or a fetch moment outside the range make the stored forecast missing, so it is fetched again; a cool-down outside the range is ignored and leaves the stored forecast as it is (#408).
 - A provider's time to wait before it is asked again counts for at most 24 hours from now (`ProviderError.RateLimited.MAX_RETRY_AFTER`), whether it comes in an answer or from the cache, so the provider is asked again after a day at the latest. A later one is cut to that, not refused (#408).
@@ -42,18 +42,20 @@ The trip notices and the battery check have their own rules in [trips/decisions.
 
 ### Notices
 
-- No notice the engine decides is told while the forecast is stale or more than 6 hours old (`Announcer.MAX_FORECAST_AGE`): not an announcement, a trip start notice, a battery check nor a trip short notice, as the owner would act on a plan that may be wrong (#231, #359).
+- No notice the engine decides is told while the forecast is stale or more than 6 hours old (`Announcer.MAX_FORECAST_AGE`): not an announcement nor a battery check, as the owner would act on a plan that may be wrong (#231, #359).
 - A charge window, the grid advice's window among them, is announced once, the notification lead time before it starts, with what to set in the charger's app. A window that overlaps one announced before counts as announced, as a newer forecast can move a start by a few minutes. A click on an announcement, a tap on Android, opens the dashboard (settled before the issue tracker).
-- `Engine.nextNoticeDue(Outlook)` gives the earliest moment at which a window not announced yet (its start minus the lead time) or a trip's grid charge start is due, by the rules a round tells them, leaving out a moment at which the forecast would be too old by the rule above (#359).
-- The battery check and a short trip are not part of `nextNoticeDue`, as they wait for the rounds that come anyway. Only the Android app calls it, to set its alarm (#359).
+- `Engine.nextNoticeDue(Outlook)` gives the earliest moment at which a window not announced yet (its start minus the lead time) is due, by the rules a round tells them, leaving out a moment at which the forecast would be too old by the rule above (#359).
+- The battery check is not part of `nextNoticeDue`, as they wait for the rounds that come anyway. Only the Android app calls it, to set its alarm (#359).
 - A notification lead time of 0 tells a window when a round first sees it begun: a running solar window begins at each round's moment, so it is told as soon as it is seen, also after a while (#360).
-- Where the start is fixed, a trip's planned grid charge, a lead of 0 tells it from the start for 10 minutes at most (`AT_START_GRACE`: a round or Android's alarm may be late), never past the window's end. `nextNoticeDue` gives the start while it is to come and now inside that time; leads above 0 get no grace (#360).
-- A window in `announced.json` is read only when its figures are finite and not negative, its power at most 96 kW, its energy within what that power delivers over its length (plus the small allowance for the planner's rounding), its moments within a trip's range, its end not before its start and its length at most `StepRules.MAX_SPAN` (#408).
+- Where the start is fixed, a grid charge's window, a lead of 0 tells it from the start for 10 minutes at most (`AT_START_GRACE`: a round or Android's alarm may be late), never past the window's end. `nextNoticeDue` gives the start while it is to come and now inside that time; leads above 0 get no grace (#360).
+- A window in `announced.json` is read only when its figures are finite and not negative, its power at most 96 kW, its energy within what that power delivers over its length (plus the small allowance for the planner's rounding), its moments within the range of moments, its end not before its start and its length at most `StepRules.MAX_SPAN` (#408).
 - Otherwise the file is unusable, as for a row that cannot be read, and the app never writes such a window (#408).
+- The battery check is asked once per departure with a distance, from 19:00 (`Announcer.EVENING`) on the day before it until that day ends, when no battery level was entered that day; a departure asked about is kept in `battery-checks.json` until it leaves, so a restart asks nothing again (ADR 0012).
+- A click on the battery check opens the entry of today's battery level; on Android a tap or its action **Enter battery level** does ([android/notifications.md](../android/notifications.md#notifications)) (#231, #361).
 
 ### Telling of a change
 
-- The engine tells its `ChangeListener`s after each change of what the plan depends on: `saveConfig`, `setConfigAside`, `setBatteryLevel`, the changes to the away periods and the trips, `saveApiKeys` and `applyKeyChanges`, also after one that failed, as a failed write may have left part of it (#392).
+- The engine tells its `ChangeListener`s after each change of what the plan depends on: `saveConfig`, `setConfigAside`, `setBatteryLevel`, the changes to the away periods, `saveApiKeys` and `applyKeyChanges`, also after one that failed, as a failed write may have left part of it (#392).
 - A listener carries nothing: something changed, read what is stored. Both apps do the same for every kind of change, so a kind would be a second list to keep (#392).
 - It runs on the caller's thread right after the change and must not block: the desktop hands a round to its planning thread, Android a refresh of the work in the background to the app's scope (#392).
 - A listener that throws an exception (not an `Error`) is logged by the engine through slf4j, by its class only, and neither fails the change nor keeps the others from being told (#392).

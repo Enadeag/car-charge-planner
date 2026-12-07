@@ -17,7 +17,7 @@ Decisions that hold on every screen of the app: the top app bar, buttons, snackb
 
 ### Times
 
-- Every time the owner sets is chosen on Material's time picker (`TimeDialog`, from #338), on the phone's 12- or 24-hour clock, with a text button under it that switches between the dial and typing ("Keyboard", "Clock"): in the one-off away period's entry, the trip entry, the weekly away periods and the charging hours. On a page a time is a `TimeButton` with its name and the time, written by the same formatter as the dashboard's times (`clockOf`), and its problem under it (`TimeChoice`); the focus comes back to the button when the picker closes (#338, #452).
+- Every time the owner sets is chosen on Material's time picker (`TimeDialog`, from #338), on the phone's 12- or 24-hour clock, with a text button under it that switches between the dial and typing ("Keyboard", "Clock"): in the one-off away period's entry, the weekly away periods and the charging hours. On a page a time is a `TimeButton` with its name and the time, written by the same formatter as the dashboard's times (`clockOf`), and its problem under it (`TimeChoice`); the focus comes back to the button when the picker closes (#338, #452).
 
 ### Snackbars
 
@@ -26,8 +26,7 @@ Decisions that hold on every screen of the app: the top app bar, buttons, snackb
 
 ### Dialogs
 
-- An entry dialog has its title at the top; a valid Save closes it at once, and a failed store shows, with the English details, in the entry that Edit reopened: at the top of the trip entry, under the battery level, under the away entry's end time or all-day choice. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
-- The trip entry never closes on a tap beside it; Back is its Close (#376).
+- An entry dialog has its title at the top; a valid Save closes it at once, and a failed store shows, with the English details, in the entry that Edit reopened: under the battery level, under the away entry's end time or all-day choice. In the battery and away dialogs Back or a tap beside, with something changed, asks "Discard changes?" and Cancel closes without asking; when a dialog closes the focus goes back to the button that opened it, when that button is on the page in view (#338, #435).
 
 ### Saved state
 
