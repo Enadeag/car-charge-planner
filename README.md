@@ -30,6 +30,10 @@ The pictures are of an example home; a real desktop theme looks a little differe
 
 **Current state:** all of this works, in the desktop app (Java with JavaFX, [ADR 0005](docs/adr/0005-java-with-javafx.md)), released for Linux and Windows, and in the Android app ([ADR 0010](docs/adr/0010-android-app.md)), released since its 0.1.0. This page describes the code on `main`; where the latest desktop release does something else, the Unreleased part of the [changelog](CHANGELOG.md) says what. Mind the [limits](docs/guide.md#limits-to-know-about).
 
+## Scope
+
+Car charge planner is made for its maintainer and a handful of owners like them: an electric car, solar panels at home, no home automation system, and a set-up done without help. It runs on the desktop (Linux and Windows) and on Android, and both get the same features. It is released on GitHub only; there is no app store or Flathub listing. New work comes from what owners run into in real use.
+
 ## Supported systems
 
 | System | Status |
