@@ -39,6 +39,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 
 ### Away list
 
+- The entry's distance field is the last, on a number keyboard with the unit km; empty is no distance, and 0 or more than the engine's longest (`OneOffAwayPeriod.MAX_DISTANCE_KM`) says so under the field. A period is changed by removing it and adding it again (#606).
 - The "Car away" row ends with **Add**; each coming period has **Remove** beside it (#338).
 - Add opens a dialog for the page's day, named in its title ("Car away on Thursday, November 5"), on **All day**, with **Part of the day** ready at 09:00 to 17:00 (#338).
 - A time opens Material's `TimePicker` on the phone's 12- or 24-hour clock, with a text button "Keyboard"/"Clock" ("Toetsenbord"/"Klok") in its content to switch to typing and back, the mode kept when the phone turns, because the `modeToggleButton` slot cannot hold it beside Cancel and OK at 200% or in Dutch (#338).

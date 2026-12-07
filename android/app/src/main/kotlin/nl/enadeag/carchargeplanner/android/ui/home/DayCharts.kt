@@ -94,7 +94,8 @@ internal class BatteryAction(val open: () -> Unit, val focus: FocusRequester)
 /**
  * A day's battery, as the desktop's bar: the level at the start, the level after charging outlined beyond it, and
  * marks at the minimum and target charge levels with their words under them; the levels in words above it. Today's
- * card ends with the button that opens the entry of the level the car shows.
+ * card has one more line on a day with a departure with a distance, the level at the departure, and today's one ends
+ * with the button that opens the entry of the level the car shows.
  *
  * @param update the button that opens the entry of the level; null on a day whose level cannot be entered, any but
  *     today
@@ -107,6 +108,10 @@ internal fun BatteryCard(day: DashboardDay, levels: ChargeLevels, words: Dashboa
         Text(stringResource(R.string.battery_heading), style = MaterialTheme.typography.titleMedium)
         Text(words.batteryLevels(day.battery()), style = MaterialTheme.typography.titleMedium, color = colours.carText)
         BatteryBar(day, levels, words, colours)
+        val departure = words.departure(day.battery())
+        if (departure.isNotEmpty()) {
+            Text(departure, style = MaterialTheme.typography.bodyMedium)
+        }
         if (update != null) {
             // filled, so its words stand on Material's own button colours, whatever the card's fixed ground; it may
             // take the focus also in touch mode, where a button takes none, so the focus comes back to it when the

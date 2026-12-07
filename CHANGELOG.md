@@ -23,6 +23,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A battery level or away time that could not be stored, for example on a full disk, no longer goes unnoticed: the dashboard shows "Not saved: …" (or "Not removed: …") with the system's reason, until you close it (#590).
 
 ### Android
+- The away entry has an optional distance there and back; the list shows it, the battery card says the level at the departure, and the grid advice names its deadline and, when even a full battery is not enough, the km short, as on the desktop ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #606).
 
 ## [Android 0.3.0] - 2026-12-02
 

@@ -207,6 +207,8 @@
   <string name="problem_server_address">Use an address that starts with https://, without a user name, ? or #.</string>
   <string name="problem_letters_and_digits">Use only letters and digits, at most 64: that is what the provider\'s API keys look like.</string>
   <string name="problem_one_line">Use one line, without line breaks or other control characters.</string>
+  <!-- the distance of an away period that is 0 or too long; %1$s the longest distance, written already, such as 20000 -->
+  <string name="problem_distance_out_of_range">The distance must be more than 0 km and at most %1$s km.</string>
   <string name="problem_no_place">Choose where your home is: search for it, or enter its coordinates.</string>
   <string name="problem_panel_count">Type the number of panels: a whole number from 1 to 200.</string>
   <string name="problem_panel_power">Type the power per panel in Wp: a whole number from 50 to 1000.</string>
@@ -283,6 +285,17 @@
   <string name="advice_title_no_window">Charge %1$s kWh from the grid before %2$s.</string>
   <!-- %1$d the charge current in A; %2$s the charge power in kW, written already; %3$s the charge limit in percent,
        written already -->
+  <!-- the advice for a departure with a distance, with a charge window: %1$s the charge limit in percent, written
+       already; %2$s the day of the deadline as in a sentence; %3$s the deadline's time, an hour before the departure -->
+  <string name="advice_deadline_title">Charge to %1$s%% before %2$s %3$s.</string>
+  <!-- the same without a charge window: %1$s the day of the deadline as in a sentence; %2$s its time -->
+  <string name="advice_deadline_title_nothing">No charge fits before %1$s %2$s.</string>
+  <!-- what that charge takes: %1$s the energy in kWh; %2$s the window's day as in a sentence; %3$s its times, a
+       time_span -->
+  <string name="advice_deadline_window">That is %1$s kWh from the grid: %2$s %3$s.</string>
+  <!-- what the drive is still short, after a window and without one; %1$s the km, rounded up -->
+  <string name="advice_deadline_short">Even then the drive is %1$s km short. Plan a charging stop.</string>
+  <string name="advice_deadline_short_no_window">The drive is %1$s km short. Plan a charging stop.</string>
   <string name="advice_set">Set %1$d A (%2$s kW), and a charge limit of %3$s%% in the car or the charger.</string>
   <string name="advice_no_room">No day before it has room for a grid charge.</string>
   <!-- %1$s the day as in a sentence (today, tomorrow, Sunday); %2$s the minimum charge level, written already -->
@@ -325,6 +338,8 @@
   <string name="battery_heading">Car battery</string>
   <string name="battery_levels">%1$s → %2$s%%</string>
   <!-- the marks on the battery bar; %1$s the minimum or target charge level, written already -->
+  <!-- one more line on the card of a day with a departure with a distance; %1$s the level there, written already -->
+  <string name="battery_departure">%1$s%% at the departure</string>
   <string name="battery_minimum">min %1$s%%</string>
   <string name="battery_target">target %1$s%%</string>
 
@@ -347,6 +362,11 @@
   <string name="one_off_none">None entered for the coming days.</string>
   <!-- %1$s the day: Today, Tomorrow, or its short weekday and date such as Sat 17 Oct -->
   <string name="one_off_all_day">%1$s, all day</string>
+  <!-- a period with a distance in the list: %1$s the period as above; %2$s the km, written already -->
+  <string name="one_off_listed_with_distance">%1$s · %2$s km there and back</string>
+  <!-- the entry's optional field for the distance, and what it takes -->
+  <string name="one_off_distance">Distance there and back</string>
+  <string name="one_off_distance_hint">A whole number of km, such as 300, or leave it empty.</string>
   <!-- %1$s the day, as in one_off_all_day; %2$s the times, a time_span -->
   <string name="one_off_part">%1$s, %2$s</string>
   <!-- %1$s the day it starts, as in one_off_all_day; %2$s the start time; %3$s the day it ends; %4$s the end time -->

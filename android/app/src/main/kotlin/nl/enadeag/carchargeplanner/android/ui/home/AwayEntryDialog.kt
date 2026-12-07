@@ -28,12 +28,16 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
 import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.DiscardChangesDialog
+import nl.enadeag.carchargeplanner.android.ui.components.DISTANCE_UNIT
+import nl.enadeag.carchargeplanner.android.ui.components.EntryField
+import nl.enadeag.carchargeplanner.android.ui.components.FieldKind
 import nl.enadeag.carchargeplanner.android.ui.components.FocusOnWindow
 import nl.enadeag.carchargeplanner.android.ui.components.SaveFailure
 import nl.enadeag.carchargeplanner.android.ui.components.TimeButton
@@ -54,7 +58,8 @@ private enum class Picked {
  * day or part of it, and for part of the day the two times, each a button that opens Material's time picker on the
  * phone's 12- or 24-hour clock, as a dial or typed; then Save and Cancel. The choice takes the focus when the entry
  * opens, a time's button when its picker closes, and what had it before when the question over the entry closes. Why
- * Save refused the period shows under the end time, or under the choice for all day; a period Save takes closes the
+ * Save refused the period shows under the end time, or under the choice for all day, then the optional distance there
+ * and back in km on a number keyboard, with its own problem under it; a period Save takes closes the
  * entry at once. Opened again by Edit after its store failed, the entry says so, with the English details. The content
  * scrolls, so it stays reachable at a large font size. Back, or a tap beside the dialog, asks "Discard changes?" when
  * the choice or a time changed.
@@ -65,6 +70,7 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
     val shown by entry.draft.collectAsStateWithLifecycle()
     val draft = shown ?: return
     val problem by entry.problem.collectAsStateWithLifecycle()
+    val distanceProblem by entry.distanceProblem.collectAsStateWithLifecycle()
     val reason by entry.reason.collectAsStateWithLifecycle()
     val asked by entry.discardAsked.collectAsStateWithLifecycle()
     val words = dashboardWords(draft.zone)
@@ -73,6 +79,7 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
     val choice = remember { FocusRequester() }
     val from = remember { FocusRequester() }
     val until = remember { FocusRequester() }
+    val distance = remember { FocusRequester() }
     val problemText = problem?.let { stringResource(problemId(it)) }
     AlertDialog(
         onDismissRequest = { entry.back() },
@@ -109,6 +116,9 @@ internal fun AwayEntryDialog(entry: AwayEntry) {
                 problemText?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+                EntryField(stringResource(R.string.one_off_distance), stringResource(R.string.one_off_distance_hint),
+                    draft.distance, { entry.distance(it) }, FieldKind.WHOLE, distanceProblem, distance,
+                    imeAction = ImeAction.Done, onAction = { entry.save() }, suffix = DISTANCE_UNIT)
                 SaveFailure(stringResource(R.string.one_off_not_saved), reason)
             }
         },

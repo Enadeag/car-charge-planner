@@ -9,7 +9,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import java.util.Optional
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.Percent
+import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels
+import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway
+import nl.enadeag.carchargeplanner.engine.dashboard.Deadline
 import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName
 import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
@@ -46,6 +50,53 @@ class DashboardWordsTest {
     @Test
     fun theScaleSaysThePowerAtTheTopOfTheChartInWholeKilowatts() {
         assertThat(words("en").scale(4.0)).isEqualTo("4 kW")
+    }
+
+    /** The deadline an hour before a departure at 08:00 on Monday 8 June in Amsterdam, with the km short. */
+    private fun deadline(kmShort: Double) = Optional.of(Deadline(DayName.Tomorrow(today.plusDays(1)),
+        Instant.parse("2026-06-08T05:00:00Z"), kmShort))
+
+    @Test
+    fun gridAdviceForADepartureNamesTheDeadlineTheWindowAndTheKmShortAfterAWindow() {
+        val advice = GridAdviceView(DayName.Tomorrow(today.plusDays(1)), 20.0, -10.0, 5.0, true, false, window,
+            deadline(40.2))
+
+        assertThat(words("en").adviceTitle(advice)).isEqualTo("Charge to 100% before tomorrow 07:00.")
+        assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("That is 20.0 kWh from the grid: today " +
+            "07:00 – 23:10. Set 15 A (3.5 kW), and a charge limit of 100% in the car or the charger. Even then the " +
+            "drive is 41 km short. Plan a charging stop.")
+        assertThat(words("nl").adviceTitle(advice)).isEqualTo("Laad tot 100% vóór morgen 07:00.")
+        assertThat(words("nl").adviceDetail(advice, levels)).endsWith("Zelfs dan komt de rit 41 km tekort. " +
+            "Plan een laadstop.")
+    }
+
+    @Test
+    fun gridAdviceForADepartureWithoutAWindowSaysNothingFitsAndTheDriveIsShortWithoutEvenThen() {
+        val advice = GridAdviceView(DayName.Tomorrow(today.plusDays(1)), 20.0, -10.0, -10.0, true, false,
+            Optional.empty(), deadline(12.0))
+
+        assertThat(words("en").adviceTitle(advice)).isEqualTo("No charge fits before tomorrow 07:00.")
+        assertThat(words("en").adviceDetail(advice, levels)).isEqualTo("The drive is 12 km short. Plan a charging stop.")
+        assertThat(words("nl").adviceTitle(advice)).isEqualTo("Laden lukt niet meer vóór morgen 07:00.")
+        assertThat(words("nl").adviceDetail(advice, levels)).isEqualTo("De rit komt 12 km tekort. Plan een laadstop.")
+    }
+
+    @Test
+    fun theBatteryCardSaysTheLevelAtTheDepartureOnlyOnADayWithOne() {
+        val departure = BatteryLevels(Percent(50.0), Percent(90.0), Optional.of(Percent(85.0)))
+
+        assertThat(words("en").departure(departure)).isEqualTo("85% at the departure")
+        assertThat(words("nl").departure(departure)).isEqualTo("85% bij vertrek")
+        assertThat(words("en").departure(BatteryLevels(Percent(50.0), Percent(90.0), Optional.empty()))).isEmpty()
+    }
+
+    @Test
+    fun aComingAwayPeriodWithADistanceIsListedWithIt() {
+        val period = OneOffAwayPeriod.allDay(today.plusDays(1), amsterdam).withDistance(300)
+        val away = ComingAway.AllDay(DayName.Tomorrow(today.plusDays(1)), period)
+
+        assertThat(words("en").away(away)).isEqualTo("Tomorrow, all day · 300 km there and back")
+        assertThat(words("nl").away(away)).isEqualTo("Morgen, hele dag · 300 km heen en terug")
     }
 
     @Test

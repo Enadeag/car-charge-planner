@@ -49,6 +49,9 @@ sealed interface FieldProblem {
     /** A drop-down without a choice, such as a new panel array's direction. */
     data object NotChosen : FieldProblem
 
+    /** A distance of an away period that is 0 or above the engine's longest, whole as it may be. */
+    data object DistanceOutOfRange : FieldProblem
+
     /** Set-up's location step without a place chosen; set-up does not go on without one. */
     data object NoPlaceChosen : FieldProblem
 }
