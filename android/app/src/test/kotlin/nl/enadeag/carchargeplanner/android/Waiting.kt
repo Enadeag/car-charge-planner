@@ -3,9 +3,8 @@ package nl.enadeag.carchargeplanner.android
 import java.time.Duration
 
 /**
- * The one place of the tests that sleeps (`AppArchitectureTest` forbids `Thread.sleep` in every other test class): a
- * test that waits for work on another thread polls here, and one that must give another thread time to do the wrong
- * thing pauses here. Tests of Compose screens wait with the rule's own `waitUntil` instead.
+ * The one place of the tests that sleeps: a test that waits for work on another thread polls here, and one that must
+ * give another thread time to do the wrong thing pauses here. Tests of Compose screens wait with the rule's own `waitUntil` instead.
  */
 object Waiting {
 

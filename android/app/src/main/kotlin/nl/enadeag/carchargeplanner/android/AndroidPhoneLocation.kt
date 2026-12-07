@@ -16,9 +16,9 @@ import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.engine.config.Coordinates
 
 /**
- * The phone's location from Android's network provider, the one class of the app that uses `android.location`: coarse, from the mobile and Wi-Fi networks around the phone, as the app asks only for
- * `ACCESS_COARSE_LOCATION`; never satellites, which need the fine location, and not Google's fused provider, as the
- * app needs no Play services (ADR 0010). It keeps and logs nothing of what it finds.
+ * The phone's location from Android's network provider: coarse, from the mobile and Wi-Fi networks around the phone,
+ * as the app asks only for `ACCESS_COARSE_LOCATION`; never satellites, which need the fine location, and not Google's
+ * fused provider, as the app needs no Play services (ADR 0010). It keeps and logs nothing of what it finds.
  *
  * The permission is the screen's to ask before; a [SecurityException] when the owner took it back meanwhile goes up,
  * where it counts as refused, which is why the lint check for the permission is suppressed here.
