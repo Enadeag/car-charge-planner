@@ -91,7 +91,7 @@ public final class TripCard extends VBox {
      * @param selected the selected day, on which Add enters a trip; never null
      * @param title the selected day's name, which Add's hint tells: "Today", "Tomorrow" or the weekday
      * @param onTheDay the trips the car is away for on the selected day, in their order; never null, may be empty
-     * @param trips the time zone and the units the trips are entered in, and the time of the plan
+     * @param trips the time zone the trips are entered in, and the time of the plan
      */
     public void show(LocalDate selected, String title, List<TripsModel.Listed> onTheDay, TripsModel trips) {
         boolean sameDay = selected.equals(day);
@@ -232,9 +232,9 @@ public final class TripCard extends VBox {
         changing = trip;
         showEditor(true);
         if (trip == null) {
-            editor.prepare(day, model.zone(), clock, model.units());
+            editor.prepare(day, model.zone(), clock);
         } else {
-            editor.prepare(trip, model.zone(), clock, model.units());
+            editor.prepare(trip, model.zone(), clock);
         }
     }
 

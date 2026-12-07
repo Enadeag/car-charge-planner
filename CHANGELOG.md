@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 - The Flatpak is no longer built; install from the GitHub release.
+- The desktop app shows metric units only; the units choice in Settings is gone.
 
 ### Fixed
 - The result of a provider's Test on the Forecast page goes when you change one of its values, and a Test still under way no longer shows its answer for the old values; the Test button is usable again at once (#513).

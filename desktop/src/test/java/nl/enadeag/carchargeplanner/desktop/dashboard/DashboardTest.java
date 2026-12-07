@@ -8,7 +8,6 @@ import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Keyboard;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.TaskbarHiding;
@@ -70,7 +69,6 @@ class DashboardTest {
     private final List<Trip> tripsAdded = new ArrayList<>();
     private final List<List<Trip>> tripsChanged = new ArrayList<>();
     private final List<Trip> tripsRemoved = new ArrayList<>();
-    private final SimpleObjectProperty<Units> units = new SimpleObjectProperty<>(Units.METRIC);
     private final AtomicInteger settingsOpened = new AtomicInteger();
     private final AtomicInteger setUpOpened = new AtomicInteger();
     private final AtomicInteger quit = new AtomicInteger();
@@ -83,7 +81,7 @@ class DashboardTest {
 
     private Dashboard dashboard(TaskbarHiding taskbarHiding) throws Exception {
         return Fx.call(() -> new Dashboard(new AppIcon(), AppName.TITLE, Scenes.theme(new SimpleObjectProperty<>(ColorScheme.LIGHT)),
-                new SimpleObjectProperty<>(true), units, clock, taskbarHiding, language, List.of(),
+                new SimpleObjectProperty<>(true), clock, taskbarHiding, language, List.of(),
                 new DashboardActions(level -> { }, period -> { }, removed::add, tripsAdded::add,
                         (trip, changed) -> tripsChanged.add(List.of(trip, changed)), tripsRemoved::add, () -> { },
                         settingsOpened::incrementAndGet, setUpOpened::incrementAndGet, quit::incrementAndGet)));
@@ -628,7 +626,7 @@ class DashboardTest {
     }
 
     @Test
-    void aTripShowsOnItsDayInTheOwnersUnitsAndItsControlsReachTheActions() throws Exception {
+    void aTripShowsOnItsDayAndItsControlsReachTheActions() throws Exception {
         var zone = ZoneId.of("Europe/Brussels");
         var tomorrow = LocalDate.of(2026, 10, 16);
         var trip = new Trip(tomorrow.atTime(9, 0).atZone(zone).toInstant(), tomorrow.atTime(17, 0).atZone(zone).toInstant(),
@@ -637,14 +635,8 @@ class DashboardTest {
         dashboard.show(planWithTwoDays(), List.of(), List.of(trip));
         Fx.settle();
         selectDay(popup().orElseThrow(), 1);
-        var root = popup().orElseThrow().getScene().getRoot();
-        assertThat(Fx.call(() -> Scenes.visibleTexts(root))).contains("Away 09:00 – 17:00 · 161 km there and back");
-
-        Fx.run(() -> units.set(Units.IMPERIAL));
-        Fx.settle();
-
         var shown = popup().orElseThrow().getScene().getRoot();
-        assertThat(Fx.call(() -> Scenes.visibleTexts(shown))).contains("Away 09:00 – 17:00 · 100 mi there and back");
+        assertThat(Fx.call(() -> Scenes.visibleTexts(shown))).contains("Away 09:00 – 17:00 · 161 km there and back");
         var notWithThisCar = Fx.call(() -> Scenes.all(shown).stream()
                 .filter(node -> node instanceof CheckBox box && Scenes.reallyVisible(box)
                         && "Not with this car".equals(box.getText()))

@@ -18,7 +18,7 @@ public enum Category {
     AWAY(TextKey.CATEGORY_AWAY),
     /** The planning preferences: charge levels, how cautious the plan is, and notifications. */
     PLANNING(TextKey.CATEGORY_PLANNING),
-    /** The desktop app's own settings: how it shows itself, its language, the units, and start at login. */
+    /** The desktop app's own settings: how it shows itself, its language and appearance, and start at login. */
     APP(TextKey.CATEGORY_APP),
     /** The version, the author, the licence, the source and where the files are kept; always the last. */
     ABOUT(TextKey.CATEGORY_ABOUT);

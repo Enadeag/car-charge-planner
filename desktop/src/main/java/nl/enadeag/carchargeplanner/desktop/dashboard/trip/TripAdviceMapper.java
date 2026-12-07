@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.config.Percent;
@@ -32,19 +31,16 @@ public final class TripAdviceMapper {
 
     private final Messages messages;
     private final ZoneId zone;
-    private final Units units;
 
     /**
      * Makes the mapper for one home.
      *
      * @param zone the home's time zone, in which the times are told
-     * @param units the units the distances are told in
      * @param messages the texts, in the owner's language
      */
-    public TripAdviceMapper(ZoneId zone, Units units, Messages messages) {
+    public TripAdviceMapper(ZoneId zone, Messages messages) {
         this.messages = messages;
         this.zone = zone;
-        this.units = units;
     }
 
     /**
@@ -68,8 +64,7 @@ public final class TripAdviceMapper {
     private TripAdviceModel map(TripAdviceView advice, DayNames names, String level) {
         var trip = advice.trip();
         var title = messages.text(TextKey.TRIP_ADVICE_TITLE, dayName(advice.departureDay(), names),
-                messages.time(trip.departure(), zone), messages.whole(units.distance(trip.distanceKm())),
-                units.distanceUnit());
+                messages.time(trip.departure(), zone), messages.whole(trip.distanceKm()), "km");
         return new TripAdviceModel(advice.source(), messages.text(TextKey.TRIP_ADVICE_LABEL), title,
                 plan(advice, names), level);
     }
@@ -117,7 +112,7 @@ public final class TripAdviceMapper {
         }
         advice.shortfall().ifPresent(shortfall -> sentences.add(why(shortfall)));
         advice.shortKm().ifPresent(km -> sentences.add(messages.text(TextKey.TRIP_ADVICE_SHORT,
-                messages.whole(Math.ceil(units.distance(km))), units.distanceUnit())));
+                messages.whole(Math.ceil(km)), "km")));
         return String.join(" ", sentences);
     }
 

@@ -1,13 +1,10 @@
 package nl.enadeag.carchargeplanner.desktop.settings.car;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.field.FieldRow;
 import nl.enadeag.carchargeplanner.desktop.settings.field.Input;
 import nl.enadeag.carchargeplanner.desktop.settings.field.NumberInput;
-import nl.enadeag.carchargeplanner.desktop.settings.field.UnitInput;
 import nl.enadeag.carchargeplanner.desktop.settings.form.Limit;
 import nl.enadeag.carchargeplanner.desktop.settings.form.NumberRange;
-import nl.enadeag.carchargeplanner.desktop.settings.form.Quantity;
 import nl.enadeag.carchargeplanner.desktop.settings.form.TypicalMarks;
 import nl.enadeag.carchargeplanner.desktop.settings.page.CardView;
 import nl.enadeag.carchargeplanner.desktop.settings.page.ConfigPart;
@@ -28,16 +25,15 @@ import javafx.scene.Node;
 
 /**
  * The car: its usable battery, its consumption and its daily distance, with typical values on request, and in Settings
- * the trip surcharge, which the page folds away ({@link #folded()}). Distances and consumption show in the units the
- * owner chose, also before they are saved; a typical value stays typical in other units. Set-up leaves the trip
- * surcharge out, and the card then keeps the one stored.
+ * the trip surcharge, which the page folds away ({@link #folded()}). Set-up leaves the trip surcharge out, and the
+ * card then keeps the one stored.
  */
 public final class CarCard implements ConfigPart {
 
     private final Messages messages;
     private final NumberInput battery;
-    private final UnitInput consumption;
-    private final UnitInput distance;
+    private final NumberInput consumption;
+    private final NumberInput distance;
     private final NumberInput surcharge;
     private final boolean showsSurcharge;
     private final FieldRow surchargeRow;
@@ -46,7 +42,7 @@ public final class CarCard implements ConfigPart {
     private final CardView card;
 
     /**
-     * Makes the card, empty until {@link #load(EngineConfig)}, in metric units until {@link #showIn(Units)}.
+     * Makes the card, empty until {@link #load(EngineConfig)}.
      *
      * @param messages the texts, in the owner's language
      * @param showsSurcharge whether the card has the trip surcharge field; without it the stored surcharge is kept
@@ -55,8 +51,9 @@ public final class CarCard implements ConfigPart {
         this.messages = messages;
         this.showsSurcharge = showsSurcharge;
         battery = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_BATTERY), 1, 1), "kWh", messages);
-        consumption = new UnitInput(Quantity.CONSUMPTION, messages);
-        distance = new UnitInput(Quantity.DISTANCE, messages);
+        consumption = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_CONSUMPTION), 0.5, 1), "kWh/100 km",
+                messages);
+        distance = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_DAILY_DISTANCE), 5, 0), "km", messages);
         surcharge = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_TRIP_SURCHARGE), 1, 0), "%", messages);
         problems = new ProblemRows(messages);
         typical = new TypicalMarks();
@@ -73,18 +70,6 @@ public final class CarCard implements ConfigPart {
                 row(ConfigSetting.CAR_DAILY_DISTANCE, TextKey.FIELD_CAR_DAILY_DISTANCE,
                         TextKey.FIELD_CAR_DAILY_DISTANCE_HINT, distance),
                 TypicalButton.line(this::useTypical, messages));
-    }
-
-    /**
-     * Shows distances and consumption in other units; what they stand for does not change.
-     *
-     * @param units the units to show them in
-     */
-    public void showIn(Units units) {
-        typical.keepMarksWhile(() -> {
-            consumption.showIn(units);
-            distance.showIn(units);
-        });
     }
 
     /**

@@ -79,22 +79,10 @@ class TypicalMarksTest {
     }
 
     @Test
-    void showingTheSameValuesAnotherWayKeepsTheMarks() {
+    void afterAFailedFillAnEditCountsAgain() {
         typicalMarks.load(Set.of(ConfigSetting.CAR_CONSUMPTION), fill("stored"));
 
-        typicalMarks.keepMarksWhile(fill(", in miles"));
-
-        assertThat(filled).hasToString("stored, in miles");
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
-        typicalMarks.edited(ConfigSetting.CAR_CONSUMPTION);
-        assertThat(typicalMarks.marked()).as("after keeping, an edit counts again").isEmpty();
-    }
-
-    @Test
-    void afterAFailedChangeAnEditCountsAgain() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_CONSUMPTION), fill("stored"));
-
-        assertThatIllegalStateException().isThrownBy(() -> typicalMarks.keepMarksWhile(() -> {
+        assertThatIllegalStateException().isThrownBy(() -> typicalMarks.useTypical(() -> {
             throw new IllegalStateException("failed");
         }));
         typicalMarks.edited(ConfigSetting.CAR_CONSUMPTION);

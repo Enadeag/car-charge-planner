@@ -63,7 +63,7 @@ Decisions about what the engine's dashboard model, `engine.dashboard`, gives bot
 
 ### The trip advice
 
-- Each app rounds `TripAdviceView.shortKm` up in its own unit, the desktop in km or miles, Android in km (#403).
+- Each app rounds `TripAdviceView.shortKm` up to whole km (#403).
 - `TripPlan` is `Enough` with no grid charge, not short, and no solar windows or the needed level not above the target; `Leaves` with neither solar nor grid and short; otherwise `Solar`, `SolarThenGrid` or `Grid` (#403).
 - A trip's grid charge is told as `TripGridStart.When`: `NOW` when the window starts no later than the moment the plan was made, `TONIGHT` after that moment on its day at or after 18:00 in the home's zone (the private constant `EVENING` in `TripAdviceBuilder`), else `LATER`. One enum, not two booleans of which only three combinations make sense (#403).
 - `TripGridStart.When.NOW` is named apart from `TripGridCharge.Start.NOW`, which says why a charge starts early (#403).
@@ -86,4 +86,4 @@ Decisions about what the engine's dashboard model, `engine.dashboard`, gives bot
 - Which trips a day lists is `DashboardView.tripsOn(day)`, by `Trip.covers`, the only copy of that rule (#404).
 - A valid stored period or trip never makes `Days` or `ListedTrip` refuse: in a zone whose local date once ran backwards (America/St_Johns on 7 November 2010, from 00:01 back to 23:01 the day before), a period whose end day is not after its start day is `PartOfDay`, and a trip's return day is the later of the dates of its departure and its return (#404).
 - The package-private `ListBuilder` makes the two lists. Their tests hold the boundaries: an away period ending at the moment the plan was made and a second after, a cool-down ending at that moment, all-day on 29 March and 25 October, an away period ending at midnight, a trip back at midnight and a minute after, a zone that is not UTC's, the footer of a plan without days, describing a period that ended (#404).
-- On the desktop `OutlookMapper` fills each `DayModel`'s trip rows from `tripsOn(day)`, `TripsModel` keeps the zone and the units, and `OneOffAwayMapper` and `TripMapper` take the engine's rows; neither `TripsModel`, `OneOffAwayModel` nor `OneOffAwayMapper` keeps the moment the plan was made (#404).
+- On the desktop `OutlookMapper` fills each `DayModel`'s trip rows from `tripsOn(day)`, `TripsModel` keeps the zone, and `OneOffAwayMapper` and `TripMapper` take the engine's rows; neither `TripsModel`, `OneOffAwayModel` nor `OneOffAwayMapper` keeps the moment the plan was made (#404).

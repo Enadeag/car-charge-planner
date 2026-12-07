@@ -8,7 +8,6 @@ import nl.enadeag.carchargeplanner.desktop.Scenes;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SaveOutcome;
 import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
@@ -99,7 +98,7 @@ class SettingsViewTest {
 
         var outcome = Fx.call(() -> {
             settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "85");
-            settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
+            settings.choose(view, TextKey.FIELD_APPEARANCE, Appearance.DARK);
             return SettingsFixture.save(view);
         });
 
@@ -358,7 +357,6 @@ class SettingsViewTest {
         var view = settings.open();
 
         Fx.call(() -> {
-            settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
             settings.choose(view, TextKey.FIELD_MODE, DisplayMode.WINDOW);
             settings.choose(view, TextKey.FIELD_APPEARANCE, Appearance.DARK);
             settings.choose(view, TextKey.FIELD_LANGUAGE, Optional.of(Language.DUTCH));
@@ -366,8 +364,7 @@ class SettingsViewTest {
         });
 
         assertThat(settings.appSettings.read())
-                .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), Units.IMPERIAL, DisplayMode.WINDOW,
-                        Appearance.DARK));
+                .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.WINDOW, Appearance.DARK));
         assertThat(settings.configPath).hasContent(original);
     }
 
@@ -506,12 +503,12 @@ class SettingsViewTest {
         var view = settings.open();
 
         boolean saved = Fx.call(() -> {
-            settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
+            settings.choose(view, TextKey.FIELD_APPEARANCE, Appearance.DARK);
             return SettingsFixture.save(view);
         });
 
         assertThat(saved).isTrue();
-        assertThat(settings.appSettings.read().units()).isEqualTo(Units.IMPERIAL);
+        assertThat(settings.appSettings.read().appearance()).isEqualTo(Appearance.DARK);
         assertThat(settings.configPath).doesNotExist();
     }
 

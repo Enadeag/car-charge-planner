@@ -115,7 +115,7 @@ public enum TextKey {
     TRIP_AWAY,
     /** A trip's times over more days: {0} the day of departure, {1} its time, {2} the day of return, {3} its time. */
     TRIP_DAYS,
-    /** A trip's distance: {0} the number, {1} the unit's symbol, "km" or "mi". */
+    /** A trip's distance: {0} the number, {1} the unit's symbol, "km". */
     TRIP_DISTANCE,
     /** Where a trip comes from: the owner entered it on the dashboard. */
     TRIP_BY_HAND,
@@ -619,16 +619,6 @@ public enum TextKey {
     APPEARANCE_LIGHT,
     /** The appearance that is always dark. */
     APPEARANCE_DARK,
-    /** The title of the card with the units. */
-    CARD_UNITS,
-    /** What the units do. */
-    CARD_UNITS_HINT,
-    /** The units' name. */
-    FIELD_UNITS,
-    /** The metric units. */
-    UNITS_METRIC,
-    /** The imperial units. */
-    UNITS_IMPERIAL,
     /** The title of the card with start at login. */
     CARD_START_AT_LOGIN,
     /** What start at login does. */

@@ -73,13 +73,7 @@ public final class TypicalMarks {
         settings.stream().filter(followed::contains).forEach(marked::add);
     }
 
-    /**
-     * Changes how the fields show their values without changing what they stand for, such as other units; the marks
-     * stay.
-     *
-     * @param change shows the same values another way
-     */
-    public void keepMarksWhile(Runnable change) {
+    private void keepMarksWhile(Runnable change) {
         filling = true;
         try {
             change.run();

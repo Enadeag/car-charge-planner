@@ -5,7 +5,7 @@ Decisions about trips entered by hand ([ADR 0009](../../adr/0009-trips-and-calen
 ### Bounds and damaged rows
 
 - A trip's distance is more than 0 and at most 20,000 km there and back, well above a drive across a continent and back; it lasts at most 366 days, as the planner goes through a trip day by day; it departs from 1970-01-01T00:00Z and returns before 10000-01-01T00:00Z (#410).
-- Both apps' entries refuse a distance beyond 20,000 km before they make the trip, at the distance, with a text that names the engine's limit: "The distance must be at most 20,000 km." on the desktop, in miles rounded down to a whole mile (12,427 mi), so a trip of the distance named is never refused; Android has km only (#410).
+- Both apps' entries refuse a distance beyond 20,000 km before they make the trip, at the distance, with a text that names the engine's limit: "The distance must be at most 20,000 km." (#410).
 - A return more than 366 days after the departure, counted in real hours so that across a clock change it may differ by an hour from the days and times shown, is refused at the return with "A trip can last at most 366 days.", the number from the engine (#410).
 - So is a return on 1 January 10000 (UTC) or later, which only a trip edited by hand to return at the end of 9999, or a clock put forward to then, can reach (#410).
 - A departure before 1970, which only a device whose clock was put back can offer, is refused with "That trip is over already.", as such a trip is over: on the desktop at the departure's time, on Android at the return, where that text shows already, so the trip entry's layout does not change; the range of moments has no text of its own (#410).
@@ -18,8 +18,8 @@ Decisions about trips entered by hand ([ADR 0009](../../adr/0009-trips-and-calen
 - An away period's problems are an end not after the start, as typed or as moments after a time the clock skips, then an end at or before now. The records themselves keep accepting a trip or period that has ended, so a stored one still loads (#390).
 - A trip's distance is typed as a whole number in both apps, read as Settings reads a whole number (the desktop's `NumberText` with its whole path, Android's `readWhole`), with the settings' texts: "Type a whole number, without decimals." for decimals (12.5, 12,0) and "Type the number without a thousands separator." for exactly three digits after a mark (1.000, 1,000) (#543).
 - "Type the distance as a number, such as 120." stays for what is no number (empty, letters, 1E3, +5, 12., .5). Spaces around are left out, "007" is 7, "-5" is not more than 0, and a number too long to read is too far, with the limit's text (#543).
-- Whole miles are stored as their exact km (10 mi is 16.09344 km), not rounded. A stored distance that is not whole shows rounded and is kept exactly while the field is left as it showed; the desktop shows it without a thousands separator, so what it shows reads back. The record and the engine's rules keep their double (#543).
-- Reading the typed times and distance, miles, and the field and words of each problem stay with each app; so does the limit named in miles, rounded down (#390).
+- A stored distance that is not whole shows rounded and is kept exactly while the field is left as it showed; the desktop shows it without a thousands separator, so what it shows reads back. The record and the engine's rules keep their double (#543).
+- Reading the typed times and distance, and the field and words of each problem stay with each app (#390).
 - The entries open on the engine's defaults: an away period part of the day from 09:00 to 17:00, a new trip from 08:00 to 18:00, with the 21 days from today offered for its departure and return, widened to a changed trip's own days (#390).
 - A changed trip whose distance the owner left as it first showed keeps its stored distance in km on both apps, before it is checked, so a trip too short to show more than 0 is saved as it was (#390).
 

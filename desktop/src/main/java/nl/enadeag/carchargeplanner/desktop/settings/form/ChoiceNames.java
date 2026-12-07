@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.desktop.settings.form;
 
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -75,19 +74,6 @@ public final class ChoiceNames {
             case SYSTEM -> TextKey.APPEARANCE_SYSTEM;
             case LIGHT -> TextKey.APPEARANCE_LIGHT;
             case DARK -> TextKey.APPEARANCE_DARK;
-        });
-    }
-
-    /**
-     * The units distances and consumption show in.
-     *
-     * @param units the system of units to name
-     * @return such as "Miles"
-     */
-    public String units(Units units) {
-        return messages.text(switch (units) {
-            case METRIC -> TextKey.UNITS_METRIC;
-            case IMPERIAL -> TextKey.UNITS_IMPERIAL;
         });
     }
 

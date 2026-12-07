@@ -6,10 +6,6 @@ import static org.assertj.core.api.Assertions.within;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
-import nl.enadeag.carchargeplanner.desktop.app.Appearance;
-import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.form.ChoiceNames;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
@@ -660,23 +656,6 @@ class SystemPagesTest {
         assertThat(Fx.call(() -> chargerFoldOpen(view))).isTrue();
     }
 
-    @Test
-    void distancesShowInTheChosenUnitsAndAreKeptMetric() throws Exception {
-        var view = open();
-
-        Fx.run(() -> settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL));
-        assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_CAR_DAILY_DISTANCE)).getText()))
-                .isEqualTo("25"); // 40 km
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "50");
-            return SettingsFixture.save(view);
-        });
-
-        var car = stored().system().car();
-        assertThat(car.kmPerDay()).isCloseTo(80.4672, within(1e-9));
-        assertThat(car.consumptionKwhPer100km()).as("not touched, so exactly as it was").isEqualTo(18);
-    }
-
     /** The ends of the car's fields lie within the engine's bounds, so each is saved as typed. */
     @Test
     void theEndsOfTheCarsFieldsAreSaved() throws Exception {
@@ -699,31 +678,6 @@ class SystemPagesTest {
         assertThat(stored().system().car()).isEqualTo(new Car(200, 60, 0));
     }
 
-    /**
-     * In miles the engine's ends, rounded inward to what the fields show, are 621 mi and 0.32 to 62.13 mi/kWh, which
-     * in km lie within the engine's bounds.
-     */
-    @Test
-    void theEndsOfTheCarsFieldsInMilesAreSaved() throws Exception {
-        var view = open();
-
-        assertThat(Fx.call(() -> {
-            settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
-            settings.type(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "621");
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "0.32");
-            return SettingsFixture.save(view);
-        })).isTrue();
-        var car = stored().system().car();
-        assertThat(car.kmPerDay()).isCloseTo(999.402_624, within(1e-9));
-        assertThat(car.consumptionKwhPer100km()).isCloseTo(194.178_497_574_17, within(1e-9));
-
-        assertThat(Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "62.13");
-            return SettingsFixture.save(view);
-        })).isTrue();
-        assertThat(stored().system().car().consumptionKwhPer100km()).isCloseTo(1.000_114_6, within(1e-6));
-    }
-
     /** The ends of the charger's fields lie within the engine's bounds, so each is saved as typed. */
     @Test
     void theEndsOfTheChargersFieldsAreSaved() throws Exception {
@@ -744,21 +698,6 @@ class SystemPagesTest {
             return SettingsFixture.save(view);
         })).isTrue();
         assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.ONE, 1, 80, 100, 1));
-    }
-
-    @Test
-    void switchingUnitsBackAndForthDoesNotChangeAnEditedValue() throws Exception {
-        var view = open();
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "17.3");
-            settings.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
-            settings.choose(view, TextKey.FIELD_UNITS, Units.METRIC);
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().system().car().consumptionKwhPer100km()).isEqualTo(17.3);
-        assertThat(stored().system().car().kmPerDay()).isEqualTo(40);
     }
 
     private static final Place UTRECHT = new Place("Utrecht", new Coordinates(52.09083, 5.12222),
@@ -1153,24 +1092,6 @@ class SystemPagesTest {
         assertThat(Fx.call(() -> houseUseText(view))).isEqualTo("12.0");
         assertThat(stored().system().house()).isEqualTo(House.TYPICAL);
         assertThat(stored().typical().system()).contains(ConfigSetting.HOUSE_BASELOAD);
-    }
-
-    @Test
-    void typicalValuesStayMarkedInImperialUnits() throws Exception {
-        settings = new SettingsFixture(folder, Language.ENGLISH);
-        var file = new ConfigFile(settings.configPath, FILES, CLOCK);
-        var example = file.read();
-        file.write(example.withSystem(example.system(), new TypicalValues(Set.of(ConfigSetting.CAR_CONSUMPTION), List.of())));
-        settings.appSettings.write(new AppSettings(Optional.empty(), Units.IMPERIAL, DisplayMode.AUTOMATIC, Appearance.SYSTEM));
-        var view = settings.open();
-        assertThat(Fx.call(view::isChanged)).isFalse();
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().typical().system()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
     }
 
     /** A provider with only a place search, which answers as the test says. */

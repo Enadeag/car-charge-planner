@@ -1,9 +1,7 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripCheck.Checked;
 import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripCheck.Entered;
 import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripCheck.Field;
@@ -33,13 +31,13 @@ class TripCheckTest {
         return day.atTime(hour, minute).atZone(BRUSSELS).toInstant();
     }
 
-    private static TripCheck check(Instant now, Units units, Messages messages) {
-        return new TripCheck(BRUSSELS, InstantSource.fixed(now), units, messages);
+    private static TripCheck check(Instant now, Messages messages) {
+        return new TripCheck(BRUSSELS, InstantSource.fixed(now), messages);
     }
 
     /** At 06:00 on the day, in km and English. */
     private static TripCheck morning() {
-        return check(at(DAY, 6, 0), Units.METRIC, ENGLISH);
+        return check(at(DAY, 6, 0), ENGLISH);
     }
 
     private static Entered entered(String leaves, String back, String distance) {
@@ -56,7 +54,7 @@ class TripCheckTest {
 
     @Test
     void onA12HourClockATimeWithAMarkerAndOneOnA24HourClockAreBothRead() {
-        var twelveHour = check(at(DAY, 6, 0), Units.METRIC, new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR));
+        var twelveHour = check(at(DAY, 6, 0), new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR));
 
         assertThat(twelveHour.check(entered("7:30 am", "7:30 pm", "300")))
                 .isEqualTo(new Checked.Valid(new Trip(at(DAY, 7, 30), at(DAY, 19, 30), 300, false)));
@@ -105,9 +103,9 @@ class TripCheckTest {
     void aTripThatHasReturnedIsRefusedButOneUnderWayIsNot() {
         var now = at(DAY, 12, 0);
 
-        assertThat(check(now, Units.METRIC, ENGLISH).check(entered("7:00", "12:00", "40")))
+        assertThat(check(now, ENGLISH).check(entered("7:00", "12:00", "40")))
                 .isEqualTo(new Checked.Refused(TextKey.TRIP_PASSED, Field.RETURN_DAY));
-        assertThat(check(now, Units.METRIC, ENGLISH).check(entered("7:00", "12:01", "40")))
+        assertThat(check(now, ENGLISH).check(entered("7:00", "12:01", "40")))
                 .isInstanceOf(Checked.Valid.class);
     }
 
@@ -137,7 +135,7 @@ class TripCheckTest {
     void aDistanceWithAThousandsSeparatorIsRefusedAsSuch(String typed) {
         assertThat(morning().check(entered("7:30", "18:00", typed)))
                 .isEqualTo(new Checked.Refused(TextKey.PROBLEM_THOUSANDS_SEPARATOR, Field.DISTANCE));
-        assertThat(check(at(DAY, 6, 0), Units.METRIC, new Messages(Language.DUTCH))
+        assertThat(check(at(DAY, 6, 0), new Messages(Language.DUTCH))
                 .check(entered("7:30", "18:00", typed)))
                 .isEqualTo(new Checked.Refused(TextKey.PROBLEM_THOUSANDS_SEPARATOR, Field.DISTANCE));
     }
@@ -150,14 +148,11 @@ class TripCheckTest {
     }
 
     @Test
-    void aNumberTooLongToReadIsTooFarInKmAndInMiles() {
+    void aNumberTooLongToReadIsTooFar() {
         var digits = "1".repeat(25);
 
         assertThat(morning().check(entered("7:30", "18:00", digits))).isEqualTo(
                 new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE, List.of("20,000", "km")));
-        assertThat(check(at(DAY, 6, 0), Units.IMPERIAL, ENGLISH).check(entered("7:30", "18:00", digits)))
-                .isEqualTo(new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE,
-                        List.of("12,427", "mi")));
     }
 
     @Test
@@ -173,20 +168,9 @@ class TripCheckTest {
                 .isEqualTo(new Checked.Valid(new Trip(at(DAY, 7, 30), at(DAY, 18, 0), 20_000, false)));
         assertThat(morning().check(entered("7:30", "18:00", "20001"))).isEqualTo(
                 new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE, List.of("20,000", "km")));
-        assertThat(check(at(DAY, 6, 0), Units.METRIC, new Messages(Language.DUTCH))
+        assertThat(check(at(DAY, 6, 0), new Messages(Language.DUTCH))
                 .check(entered("7:30", "18:00", "20001"))).isEqualTo(
                         new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE, List.of("20.000", "km")));
-    }
-
-    /** 20,000 km is 12,427.4 miles: the limit is named in whole miles, rounded down, and a trip of it is saved. */
-    @Test
-    void inMilesTheLimitIsNamedRoundedDownAndATripOfItIsSaved() {
-        var miles = check(at(DAY, 6, 0), Units.IMPERIAL, ENGLISH);
-
-        assertThat(((Checked.Valid) miles.check(entered("7:30", "18:00", "12427"))).trip().distanceKm())
-                .isCloseTo(19_999.317_888, within(1e-9));
-        assertThat(miles.check(entered("7:30", "18:00", "12428"))).isEqualTo(
-                new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE, List.of("12,427", "mi")));
     }
 
     /** From 3 July 2026 to 4 July 2027 the clocks go back once and forward once, so 366 days are 8784 hours. */
@@ -234,7 +218,7 @@ class TripCheckTest {
     @Test
     void aDepartureBefore1970IsRefusedAtTheDepartureAsPassed() {
         var check = new TripCheck(ZoneId.of("America/New_York"), InstantSource.fixed(Instant.parse(
-                "1970-01-01T02:00:00Z")), Units.METRIC, ENGLISH);
+                "1970-01-01T02:00:00Z")), ENGLISH);
         var day = LocalDate.of(1969, 12, 31);
 
         assertThat(check.check(new Entered(day, "8:00", day.plusDays(1), "18:00", "300", false, false)))
@@ -244,7 +228,7 @@ class TripCheckTest {
     @Test
     void aDepartureAtTheFirstMomentOf1970IsAccepted() {
         var check = new TripCheck(ZoneOffset.UTC, InstantSource.fixed(Instant.parse("1970-01-01T00:00:30Z")),
-                Units.METRIC, ENGLISH);
+                ENGLISH);
         var day = LocalDate.of(1970, 1, 1);
 
         assertThat(check.check(new Entered(day, "0:00", day, "18:00", "300", false, false)))
@@ -256,21 +240,6 @@ class TripCheckTest {
     void theTimesAreCheckedBeforeTheDistance() {
         assertThat(morning().check(entered("18:00", "7:30", "far")))
                 .isEqualTo(new Checked.Refused(TextKey.TRIP_RETURN_BEFORE_DEPARTURE, Field.RETURN_DAY));
-    }
-
-    @Test
-    void wholeMilesAreKeptAsTheirExactKm() {
-        var miles = check(at(DAY, 6, 0), Units.IMPERIAL, ENGLISH).check(entered("7:30", "18:00", "100"));
-        var ten = check(at(DAY, 6, 0), Units.IMPERIAL, ENGLISH).check(entered("7:30", "18:00", "10"));
-
-        assertThat(((Checked.Valid) miles).trip().distanceKm()).isEqualTo(100 * 1.609344);
-        assertThat(((Checked.Valid) ten).trip().distanceKm()).isEqualTo(10 * 1.609344);
-    }
-
-    @Test
-    void milesWithDecimalsAreNotWhole() {
-        assertThat(check(at(DAY, 6, 0), Units.IMPERIAL, ENGLISH).check(entered("7:30", "18:00", "6.2")))
-                .isEqualTo(new Checked.Refused(TextKey.PROBLEM_NOT_A_WHOLE_NUMBER, Field.DISTANCE));
     }
 
     @Test

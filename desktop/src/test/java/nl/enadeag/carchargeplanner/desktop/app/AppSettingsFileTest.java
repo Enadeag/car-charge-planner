@@ -25,13 +25,13 @@ class AppSettingsFileTest {
 
     private static final Clock CLOCK = Clock.systemUTC();
 
-    private static final AppSettings FOLLOWING = AppSettings.following(Units.IMPERIAL);
+    private static final AppSettings FOLLOWING = AppSettings.following();
 
     @TempDir
     Path folder;
 
     private AppSettingsFile file() {
-        return new AppSettingsFile(folder.resolve("app.json"), Units.IMPERIAL, FILES, CLOCK);
+        return new AppSettingsFile(folder.resolve("app.json"), FILES, CLOCK);
     }
 
     private AppSettings read(String content) throws IOException {
@@ -41,8 +41,18 @@ class AppSettingsFileTest {
 
     @Test
     void chosenSettingsAreKept() throws IOException {
-        assertThat(read("{\"language\": \"nl\", \"units\": \"metric\", \"mode\": \"window\"}"))
-                .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), Units.METRIC, DisplayMode.WINDOW, Appearance.SYSTEM));
+        assertThat(read("{\"language\": \"nl\", \"mode\": \"window\"}"))
+                .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.WINDOW, Appearance.SYSTEM));
+    }
+
+    @Test
+    void theUnitsAnOlderVersionWroteAreIgnoredAndDroppedOnTheNextSave() throws IOException {
+        var settings = read("{\"version\": 1, \"language\": \"nl\", \"units\": \"imperial\", \"mode\": \"window\"}");
+
+        assertThat(settings)
+                .isEqualTo(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.WINDOW, Appearance.SYSTEM));
+        file().write(settings);
+        assertThat(StoredJson.parse(Files.readString(folder.resolve("app.json"))).has("units")).isFalse();
     }
 
     @Test
@@ -52,7 +62,7 @@ class AppSettingsFileTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{\"language\": \"system\"}", "{}", "{\"language\": \"tlh\"}", "not json",
-        "{\"units\": \"furlongs\", \"mode\": \"hologram\"}", "{\"units\": 3}", "{\"appearance\": \"sepia\"}",
+        "{\"mode\": \"hologram\"}", "{\"appearance\": \"sepia\"}",
         "{\"appearance\": \"system\"}", "{\"version\": 2, \"language\": \"nl\"}"})
     void aFileThatChoosesNothingTheAppHasFollowsTheSystem(String content) throws IOException {
         assertThat(read(content)).isEqualTo(FOLLOWING);
@@ -60,8 +70,8 @@ class AppSettingsFileTest {
 
     @Test
     void oneUnknownValueLeavesTheOthersAsChosen() throws IOException {
-        assertThat(read("{\"language\": \"tlh\", \"units\": \"metric\", \"mode\": \"tray\"}"))
-                .isEqualTo(new AppSettings(Optional.empty(), Units.METRIC, DisplayMode.TRAY, Appearance.SYSTEM));
+        assertThat(read("{\"language\": \"tlh\", \"mode\": \"tray\"}"))
+                .isEqualTo(new AppSettings(Optional.empty(), DisplayMode.TRAY, Appearance.SYSTEM));
     }
 
     @Test
@@ -71,8 +81,8 @@ class AppSettingsFileTest {
 
     @Test
     void writtenSettingsAreReadBack() throws IOException {
-        var chosen = new AppSettings(Optional.of(Language.ENGLISH), Units.METRIC, DisplayMode.WINDOW, Appearance.DARK);
-        var file = new AppSettingsFile(folder.resolve("new", "app.json"), Units.IMPERIAL, FILES, CLOCK);
+        var chosen = new AppSettings(Optional.of(Language.ENGLISH), DisplayMode.WINDOW, Appearance.DARK);
+        var file = new AppSettingsFile(folder.resolve("new", "app.json"), FILES, CLOCK);
 
         file.write(chosen);
 
@@ -81,9 +91,9 @@ class AppSettingsFileTest {
 
     @Test
     void followingTheSystemsLanguageIsReadBackAsSuch() throws IOException {
-        file().write(new AppSettings(Optional.empty(), Units.METRIC, DisplayMode.TRAY, Appearance.SYSTEM));
+        file().write(new AppSettings(Optional.empty(), DisplayMode.TRAY, Appearance.SYSTEM));
 
-        assertThat(new AppSettingsFile(folder.resolve("app.json"), Units.METRIC, FILES, CLOCK).read().language())
+        assertThat(new AppSettingsFile(folder.resolve("app.json"), FILES, CLOCK).read().language())
                 .isEmpty();
     }
 
@@ -101,16 +111,9 @@ class AppSettingsFileTest {
         Files.writeString(folder.resolve("app.json"), "{oops");
         var clock = Clock.fixed(Instant.parse("2026-10-17T14:30:00Z"), ZoneOffset.UTC);
 
-        new AppSettingsFile(folder.resolve("app.json"), Units.IMPERIAL, FILES, clock).write(FOLLOWING);
+        new AppSettingsFile(folder.resolve("app.json"), FILES, clock).write(FOLLOWING);
 
         assertThat(folder.resolve("app.json.damaged-20261017-143000")).hasContent("{oops");
-    }
-
-    @Test
-    void theCountryDecidesTheUnitsOfAnOwnerWhoDidNotChoose() {
-        assertThat(Units.ofCountry("GB")).isEqualTo(Units.IMPERIAL);
-        assertThat(Units.ofCountry("NL")).isEqualTo(Units.METRIC);
-        assertThat(Units.ofCountry("")).isEqualTo(Units.METRIC);
     }
 
     @Test

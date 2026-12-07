@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.NumberText;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -14,14 +13,13 @@ import java.util.List;
 
 /**
  * Whether what the owner entered for a trip can be saved, and as which trip: the times must be times, the distance is
- * read in the owner's units as a whole number, as Settings reads one, and the rest are the engine's
+ * read in km as a whole number, as Settings reads one, and the rest are the engine's
  * {@link TripEntryRules}, each problem shown in the owner's words at the field where the owner fixes it.
  */
 final class TripCheck {
 
     private final ZoneId zone;
     private final InstantSource clock;
-    private final Units units;
     private final Messages messages;
     private final NumberText numbers;
 
@@ -30,14 +28,12 @@ final class TripCheck {
      *
      * @param zone the time zone of the owner's home, in which the days and times are read
      * @param clock tells the time at which a trip must not have returned yet
-     * @param units the units the distance is typed in
      * @param messages writes the numbers the way the owner's language does, reads the times on either clock and says
      *     the problems
      */
-    TripCheck(ZoneId zone, InstantSource clock, Units units, Messages messages) {
+    TripCheck(ZoneId zone, InstantSource clock, Messages messages) {
         this.zone = zone;
         this.clock = clock;
-        this.units = units;
         this.messages = messages;
         this.numbers = new NumberText(messages);
     }
@@ -47,12 +43,12 @@ final class TripCheck {
      *
      * @param entered what the owner entered
      * @return the trip, or why it cannot be saved and where to fix it; the first problem in the order of the fields.
-     *     The distance is a whole number of the owner's units, without a thousands separator; whole miles are stored
-     *     as their exact km, and a number too long to read is too far.
+     *     The distance is a whole number of km, without a thousands separator, and a number too long to read is too
+     *     far.
      */
     Checked check(Entered entered) {
         return switch (numbers.read(entered.distance(), 0, 0, true)) {
-            case NumberText.Read.Number(var value) -> check(entered, units.km(value));
+            case NumberText.Read.Number(var value) -> check(entered, value);
             case NumberText.Read.OutOfRange() -> check(entered, Double.MAX_VALUE);
             case NumberText.Read.Wrong(var problem) -> check(entered, Double.NaN,
                     problem == TextKey.PROBLEM_NOT_A_NUMBER ? TextKey.TRIP_DISTANCE_NOT_A_NUMBER : problem);
@@ -61,7 +57,7 @@ final class TripCheck {
 
     /**
      * The trip as entered, with its distance read already: also the stored distance of a trip being changed, whose
-     * field shows it rounded, or in miles, and which the owner left as it showed.
+     * field shows it rounded, and which the owner left as it showed.
      *
      * @param entered what the owner entered; its distance as typed is not read
      * @param distanceKm the distance there and back in km
@@ -104,8 +100,7 @@ final class TripCheck {
             case DISTANCE_NOT_A_NUMBER -> new Checked.Refused(unreadable, Field.DISTANCE);
             // rounded down, so a trip of the distance named is never refused
             case DISTANCE_TOO_FAR -> new Checked.Refused(TextKey.TRIP_DISTANCE_TOO_FAR, Field.DISTANCE,
-                    List.of(messages.number(Math.floor(units.distance(Trip.MAX_DISTANCE_KM)), 0),
-                            units.distanceUnit()));
+                    List.of(messages.number(Math.floor(Trip.MAX_DISTANCE_KM), 0), "km"));
         };
     }
 
@@ -116,7 +111,7 @@ final class TripCheck {
      * @param departureTime the time it leaves as typed, such as "7:30" or "07:30"; spaces around it are ignored
      * @param returnDay the day the car is back
      * @param returnTime the time it is back, typed in the same way
-     * @param distance the distance there and back as typed, a whole number in the owner's units
+     * @param distance the distance there and back as typed, a whole number of km
      * @param canChargeAtDestination whether the owner can charge the car where the trip goes
      * @param notWithThisCar whether the owner makes the trip without this car
      */

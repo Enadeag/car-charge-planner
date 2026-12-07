@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.config.CompassPoint;
@@ -34,8 +33,6 @@ class ChoiceNamesTest {
         assertThat(dutch.mode(DisplayMode.TRAY)).isEqualTo("Pictogram in het systeemvak");
         assertThat(List.of(Appearance.values()).stream().map(english::appearance))
                 .containsExactly("Follow the system", "Light", "Dark");
-        assertThat(List.of(Units.values()).stream().map(english::units))
-                .containsExactly("Metric (km, kWh/100 km)", "Imperial (miles, mi/kWh)");
     }
 
     @Test

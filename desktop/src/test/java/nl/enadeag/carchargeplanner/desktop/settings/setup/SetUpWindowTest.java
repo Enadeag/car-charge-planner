@@ -9,7 +9,6 @@ import nl.enadeag.carchargeplanner.desktop.app.AppSettings;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.settings.SettingsWindow;
 import nl.enadeag.carchargeplanner.desktop.settings.about.AboutFacts;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
@@ -92,7 +91,7 @@ class SetUpWindowTest {
         var before = open();
         Fx.run(() -> {
             before.next();
-            setUp.choose(before, TextKey.FIELD_UNITS, Units.IMPERIAL);
+            setUp.choose(before, TextKey.FIELD_MODE, DisplayMode.WINDOW);
             setUp.choose(before, TextKey.FIELD_LANGUAGE, Optional.of(Language.DUTCH));
         });
         Fx.settle();
@@ -102,7 +101,7 @@ class SetUpWindowTest {
         assertThat(Fx.call(after::step)).isEqualTo(SetUpStep.APP);
         assertThat(Fx.call(() -> shownStage().getTitle())).isEqualTo(DUTCH.text(TextKey.SET_UP_TITLE, AppName.TITLE));
         assertThat(Fx.call(() -> SetUpFixture.texts(after))).contains(DUTCH.text(TextKey.SET_UP_NEXT));
-        assertThat(Fx.call(() -> after.draft().app().units())).isEqualTo(Units.IMPERIAL);
+        assertThat(Fx.call(() -> after.draft().app().mode())).isEqualTo(DisplayMode.WINDOW);
         assertThat(language.messages().language()).isEqualTo(Language.ENGLISH); // nothing is saved before Finish
     }
 
@@ -112,8 +111,7 @@ class SetUpWindowTest {
         Fx.run(() -> before.show(SetUpStep.CAR));
         Fx.run(() -> setUp.type(before, TextKey.FIELD_CAR_BATTERY, "77"));
 
-        setUp.appSettings.write(new AppSettings(Optional.of(Language.DUTCH), Units.METRIC, DisplayMode.AUTOMATIC,
-                Appearance.SYSTEM));
+        setUp.appSettings.write(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.AUTOMATIC, Appearance.SYSTEM));
         language.choose(Language.DUTCH);
         Fx.settle();
 
@@ -138,8 +136,7 @@ class SetUpWindowTest {
     void anAppearanceSavedInSettingsMeanwhileIsTakenOver() throws Exception {
         var view = open();
         Fx.run(view::next);
-        setUp.appSettings.write(new AppSettings(Optional.empty(), Units.METRIC, DisplayMode.AUTOMATIC,
-                Appearance.DARK));
+        setUp.appSettings.write(new AppSettings(Optional.empty(), DisplayMode.AUTOMATIC, Appearance.DARK));
 
         Fx.run(() -> saved.set(Appearance.DARK));
 
@@ -160,8 +157,7 @@ class SetUpWindowTest {
             view.next();
         });
         assertThat(Fx.call(() -> setUp.latitudeHelp(view))).startsWith(noPlace);
-        setUp.appSettings.write(new AppSettings(Optional.empty(), Units.METRIC, DisplayMode.AUTOMATIC,
-                Appearance.DARK));
+        setUp.appSettings.write(new AppSettings(Optional.empty(), DisplayMode.AUTOMATIC, Appearance.DARK));
 
         Fx.run(() -> saved.set(Appearance.DARK));
         Fx.settle();
@@ -180,7 +176,7 @@ class SetUpWindowTest {
         var view = open();
         Fx.run(() -> {
             view.next();
-            setUp.choose(view, TextKey.FIELD_UNITS, Units.IMPERIAL);
+            setUp.choose(view, TextKey.FIELD_MODE, DisplayMode.WINDOW);
             setUp.choose(view, TextKey.FIELD_APPEARANCE, Appearance.DARK);
         });
 
@@ -191,7 +187,7 @@ class SetUpWindowTest {
         var after = view();
         assertThat(Fx.call(after::step)).isEqualTo(SetUpStep.APP);
         assertThat(Fx.call(() -> after.draft().app().appearance())).isEqualTo(Appearance.DARK);
-        assertThat(Fx.call(() -> after.draft().app().units())).isEqualTo(Units.IMPERIAL);
+        assertThat(Fx.call(() -> after.draft().app().mode())).isEqualTo(DisplayMode.WINDOW);
         assertThat(Fx.call(() -> shownStage().getScene().getRoot().getStyleClass())).contains("dark");
     }
 

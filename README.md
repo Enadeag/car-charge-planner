@@ -70,7 +70,7 @@ The Android app is the same planner on your phone: the same engine, so the same 
 **What it does not have**, compared with the desktop app:
 
 - It has no tray icon, no command line and no start at login setting of its own.
-- It has no App page in Settings: it takes its language (English or Dutch, English for any other), its light or dark look from the phone and, on Android 12 and later, its colours from the wallpaper, and it shows distances in kilometres only, with no switch to miles.
+- It has no App page in Settings: it takes its language (English or Dutch, English for any other), its light or dark look from the phone and, on Android 12 and later, its colours from the wallpaper.
 
 [The guide](docs/guide.md#the-android-app) says what is different on the phone.
 

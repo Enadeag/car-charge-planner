@@ -1,13 +1,11 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.trip;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Keyboard;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.app.Units;
 import nl.enadeag.carchargeplanner.desktop.dashboard.Models;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
 import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
@@ -259,20 +257,6 @@ class TripCardTest {
         assertThat(Fx.call(() -> field.getText())).isEqualTo("1234");
     }
 
-    @Test
-    void aTripInMilesIsShownAndSavedInMiles() throws Exception {
-        var miles = new TripsModel(Models.BRUSSELS, Units.IMPERIAL);
-        show(Models.CLOUDY_TOMORROW.withTrips(List.of()), miles);
-
-        openEntry();
-        assertThat(Fx.call(() -> Scenes.visibleTexts(card))).contains("mi");
-        Fx.run(() -> {
-            card.editor().enter(SATURDAY, "8:00", SATURDAY, "18:00", "100", false);
-            card.editor().save();
-        });
-
-        assertThat(added.getFirst().distanceKm()).isCloseTo(160.9344, within(1e-9));
-    }
 
     @ParameterizedTest
     @CsvSource({
