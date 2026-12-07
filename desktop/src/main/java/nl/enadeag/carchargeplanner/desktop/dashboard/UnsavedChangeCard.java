@@ -18,7 +18,7 @@ final class UnsavedChangeCard extends HBox {
      * @param closed called on the JavaFX thread when the owner presses Close
      */
     UnsavedChangeCard(UnsavedChange change, Messages messages, Runnable closed) {
-        var text = new VBox(paragraph(messages.text(sentence(change.kind())), "warning-text"),
+        var text = new VBox(paragraph(messages.text(change.kind().sentence()), "warning-text"),
                 paragraph(messages.text(TextKey.UNSAVED_DETAIL, change.reason(messages)), "warning-text"));
         text.getStyleClass().add("warning-lines");
         HBox.setHgrow(text, Priority.ALWAYS);
@@ -29,15 +29,5 @@ final class UnsavedChangeCard extends HBox {
         setAlignment(Pos.TOP_LEFT);
         getChildren().setAll(Glyphs.warning(), text, close);
         getStyleClass().addAll("card", "warning-card");
-    }
-
-    private static TextKey sentence(UnsavedChange.Kind kind) {
-        return switch (kind) {
-            case BATTERY_LEVEL -> TextKey.NOT_SAVED_BATTERY_LEVEL;
-            case AWAY_PERIOD -> TextKey.NOT_SAVED_AWAY_PERIOD;
-            case AWAY_PERIOD_REMOVAL -> TextKey.NOT_REMOVED_AWAY_PERIOD;
-            case TRIP -> TextKey.NOT_SAVED_TRIP;
-            case TRIP_REMOVAL -> TextKey.NOT_REMOVED_TRIP;
-        };
     }
 }

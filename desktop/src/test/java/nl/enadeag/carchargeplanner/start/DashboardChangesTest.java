@@ -131,8 +131,13 @@ class DashboardChangesTest {
     void aChangeThatCannotBeSavedIsReportedWithTheSystemsReason() throws Exception {
         Files.createDirectory(folder.resolve("battery.json"));
 
-        changes.setBatteryLevel(new Percent(72));
-        runTheSavingThread();
+        try (var log = LogCapture.of(Background.class)) {
+            changes.setBatteryLevel(new Percent(72));
+            runTheSavingThread();
+
+            assertThat(log.lines()).singleElement().satisfies(line -> assertThat(line)
+                    .endsWith("(UncheckedIOException)").doesNotContain("battery.json"));
+        }
 
         assertThat(unsaved).singleElement().satisfies(change -> {
             assertThat(change.kind()).isEqualTo(UnsavedChange.Kind.BATTERY_LEVEL);

@@ -57,7 +57,7 @@ final class DashboardView extends VBox {
     /** True once {@link #onSetUp(Runnable)} was called: only then does a card without a plan offer set-up. */
     private boolean canOpenSetUp;
     /** The warning that a change could not be stored, above the day; null when none shows. */
-    private Region unsaved;
+    private VBox unsaved;
 
     /**
      * @param contentChanged called when another day or a new plan shows, so the popup or window can fit it
@@ -220,11 +220,11 @@ final class DashboardView extends VBox {
      */
     void showUnsaved(UnsavedChange change, Runnable closed) {
         getChildren().remove(unsaved);
-        var shown = new VBox();
-        shown.getChildren().add(new UnsavedChangeCard(change, messages, () -> {
-            getChildren().remove(shown);
+        // the card has its own ground, so a wrapper gives it the day's side margins, in em as the day's are
+        var shown = new VBox(new UnsavedChangeCard(change, messages, () -> {
+            getChildren().remove(unsaved);
             unsaved = null;
-            // the Close button that had the focus is gone: the focus goes to the next stop above it
+            // the Close button that had the focus is gone: the focus goes to the day tabs
             tabs.requestFocus();
             contentChanged.run();
             closed.run();
