@@ -20,6 +20,7 @@ import org.freedesktop.dbus.DBusPath;
 import org.freedesktop.dbus.connections.impl.DBusConnection;
 import org.freedesktop.dbus.errors.NoReply;
 import org.freedesktop.dbus.errors.ServiceUnknown;
+import org.freedesktop.dbus.errors.Timeout;
 import org.freedesktop.dbus.exceptions.DBusException;
 import org.freedesktop.dbus.exceptions.DBusExecutionException;
 import org.freedesktop.dbus.interfaces.DBus;
@@ -180,7 +181,8 @@ public final class SecretServiceKeychain implements Keychain {
     }
 
     private static void requireUnlocked(DBusConnection bus) throws DBusException, KeychainException {
-        var properties = bus.getRemoteObject(SecretService.BUS_NAME, SecretService.DEFAULT_COLLECTION, Properties.class);
+        var properties =
+                bus.getRemoteObject(SecretService.BUS_NAME, SecretService.DEFAULT_COLLECTION, Properties.class);
         Boolean locked = properties.Get(SecretService.COLLECTION_INTERFACE, "Locked");
         if (locked) {
             throw locked();
@@ -198,18 +200,18 @@ public final class SecretServiceKeychain implements Keychain {
     private <T> T callTimed(Step<T> step) throws KeychainException {
         synchronized (turn) {
             var asked = givenUp.get();
-            var call = new FutureTask<T>(() -> step.run(ensureConnection(asked)));
+            var call = new FutureTask<T>(() -> lockedOrAsIs(step, ensureConnection(asked)));
             Thread.ofVirtual().name("keychain").start(call);
             try {
                 return call.get(replyTimeout.toMillis(), TimeUnit.MILLISECONDS);
             } catch (TimeoutException _) {
                 giveUp(call);
-                throw new KeychainException(KeychainException.Kind.UNAVAILABLE,
+                throw new KeychainException(KeychainException.Kind.NO_ANSWER,
                         "the Secret Service did not answer within " + replyTimeout.toMillis() + " ms");
             } catch (InterruptedException e) {
                 giveUp(call);
                 Thread.currentThread().interrupt();
-                throw new KeychainException(KeychainException.Kind.UNAVAILABLE,
+                throw new KeychainException(KeychainException.Kind.NO_ANSWER,
                         "interrupted while waiting for the Secret Service", e);
             } catch (ExecutionException e) {
                 if (e.getCause() instanceof KeychainException refused) {
@@ -236,15 +238,41 @@ public final class SecretServiceKeychain implements Keychain {
     }
 
     /**
-     * No bus, no service or no answer is unavailable; another error the service answered with is a refusal. dbus-java
-     * gives the bus's own errors as classes of their own, and the service's as a plain DBusExecutionException.
+     * No bus or no service is unavailable, no reply is no answer, and another error the service answered with is a
+     * refusal. dbus-java gives the bus's own errors as classes of their own, and the service's as a plain
+     * DBusExecutionException.
      */
     private static KeychainException.Kind kind(Throwable failure) {
-        if (failure instanceof ServiceUnknown || failure instanceof NoReply) {
+        if (failure instanceof NoReply || failure instanceof Timeout) {
+            return KeychainException.Kind.NO_ANSWER;
+        }
+        if (failure instanceof ServiceUnknown) {
             return KeychainException.Kind.UNAVAILABLE;
         }
         return failure instanceof DBusExecutionException ? KeychainException.Kind.REFUSED
                 : KeychainException.Kind.UNAVAILABLE;
+    }
+
+    /**
+     * Runs the step; an error the service answers with while the keyring is locked, such as its {@code IsLocked}
+     * error, counts as locked. dbus-java does not keep the error's name, so the keyring is asked instead.
+     */
+    private static <T> T lockedOrAsIs(Step<T> step, DBusConnection bus) throws DBusException, KeychainException {
+        try {
+            return step.run(bus);
+        } catch (DBusExecutionException e) {
+            boolean locked;
+            try {
+                locked = bus.getRemoteObject(SecretService.BUS_NAME, SecretService.DEFAULT_COLLECTION,
+                        Properties.class).<Boolean>Get(SecretService.COLLECTION_INTERFACE, "Locked");
+            } catch (DBusException | RuntimeException _) {
+                locked = false;
+            }
+            if (locked) {
+                throw locked();
+            }
+            throw e;
+        }
     }
 
     /**
@@ -289,7 +317,7 @@ public final class SecretServiceKeychain implements Keychain {
     }
 
     private static KeychainException givenUpOn() {
-        return new KeychainException(KeychainException.Kind.UNAVAILABLE,
+        return new KeychainException(KeychainException.Kind.NO_ANSWER,
                 "the call was given up on, or the keychain closed, while it connected");
     }
 

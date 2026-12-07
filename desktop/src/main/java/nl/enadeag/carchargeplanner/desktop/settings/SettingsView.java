@@ -24,6 +24,7 @@ import nl.enadeag.carchargeplanner.desktop.theme.Labels;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.forecast.ConnectionResult;
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -70,6 +71,7 @@ final class SettingsView extends BorderPane {
     private final List<Page> pages;
     private final Runnable close;
     private final Consumer<AppSettings> saved;
+    private final Path keysFile;
     private final Background background;
     private final Messages messages;
     private final ListView<Category> categories = new ListView<>();
@@ -93,17 +95,20 @@ final class SettingsView extends BorderPane {
     /**
      * The pages are not loaded here: see {@link #reload()}.
      *
-     * @param close closes Settings; called after Cancel, or after Save and close
+     * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
+     *     private file, so the owner reads where
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
+     * @param keysFile the file the API keys are kept in when no system keychain can be used, to tell the owner
      * @param background reads and writes the stores away from the JavaFX thread
      */
-    SettingsView(SettingsForm form, List<Page> pages, Runnable close, Consumer<AppSettings> saved,
+    SettingsView(SettingsForm form, List<Page> pages, Runnable close, Consumer<AppSettings> saved, Path keysFile,
             Background background, Messages messages) {
         this.form = form;
         this.pages = List.copyOf(pages);
         this.close = close;
         this.saved = saved;
+        this.keysFile = keysFile;
         this.background = background;
         this.messages = messages;
         pages.forEach(page -> page.onChange(this::updateCancelText));
@@ -167,7 +172,8 @@ final class SettingsView extends BorderPane {
      *
      * @param stores where the settings are kept; nothing is read until {@link #reload()}
      * @param openLink opens a web page in the owner's browser; called on the JavaFX thread, so it should not block
-     * @param close closes Settings; called after Cancel, or after Save and close
+     * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
+     *     private file, so the owner reads where
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
      * @param runSetUp opens set-up, after Settings closed
@@ -187,7 +193,8 @@ final class SettingsView extends BorderPane {
      *
      * @param stores where the settings are kept; nothing is read until {@link #reload()}
      * @param openLink opens a web page in the owner's browser; called on the JavaFX thread, so it should not block
-     * @param close closes Settings; called after Cancel, or after Save and close
+     * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
+     *     private file, so the owner reads where
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
      * @param background does the slow work, such as reading the stores, away from the JavaFX thread
@@ -221,7 +228,7 @@ final class SettingsView extends BorderPane {
         var pages = new ArrayList<Page>(configPages);
         pages.add(app);
         pages.add(about);
-        return new SettingsView(form, pages, close, saved, background, messages);
+        return new SettingsView(form, pages, close, saved, facts.keysFile(), background, messages);
     }
 
     /**
@@ -313,9 +320,11 @@ final class SettingsView extends BorderPane {
             written.stored().ifPresent(form::show);
             goTo(State.READY);
             afterSave(written.outcome());
-            if (written.outcome() instanceof SaveOutcome.Saved) {
+            if (written.outcome() instanceof SaveOutcome.Saved(var keysInFile)) {
                 saved.accept(written.stored().orElseThrow().app());
-                then.run();
+                if (!keysInFile) {
+                    then.run(); // Settings stays open to say where the keys went
+                }
             }
         }, failure -> {
             working = false;
@@ -365,6 +374,8 @@ final class SettingsView extends BorderPane {
         refused.clear();
         status.getStyleClass().remove("problem");
         switch (result) {
+            case SaveOutcome.Saved saved when saved.keysInFile() ->
+                    status.setText(messages.text(TextKey.SETTINGS_SAVED_IN_FILE, keysFile.toString()));
             case SaveOutcome.Saved _ -> status.setText(messages.text(TextKey.SETTINGS_SAVED));
             case SaveOutcome.StartAtLoginRefused _ -> {
                 refused.add(Category.APP);

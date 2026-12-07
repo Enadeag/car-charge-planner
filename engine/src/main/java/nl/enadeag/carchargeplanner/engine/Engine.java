@@ -172,9 +172,9 @@ public final class Engine {
     /**
      * Adds a listener that is told after each change of the stored data the plan depends on, also one that failed:
      * {@link #saveConfig(EngineConfig)}, {@link #setConfigAside()}, {@link #setBatteryLevel(Percent)}, the changes to
-     * the away periods and {@link #applyKeyChanges(KeyChanges)}. Each listener is told once per change, on the thread that made it, in the order they were added; one
-     * that throws an exception (not an {@link Error}) is logged by its class, and neither fails the change nor keeps
-     * the others from being told. A listener stays as long as the engine.
+     * the away periods and {@link #applyKeyChanges(KeyChanges)}. Each listener is told once per change, on the thread
+     * that made it, in the order they were added; one that throws an exception (not an {@link Error}) is logged by its
+     * class, and neither fails the change nor keeps the others from being told. A listener stays as long as the engine.
      *
      * @param listener told after each change; it must not block; never null
      */

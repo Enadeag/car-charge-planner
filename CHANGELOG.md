@@ -11,7 +11,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The desktop and Android apps are released together, with one version: the APK is in the same GitHub release as the desktop downloads (#603).
 - The Flatpak is no longer built; install from the GitHub release.
 - The desktop app shows metric units only; the units choice in Settings is gone.
-- The app no longer asks to unlock a locked keychain: unlock it yourself, as a save while it is locked stores nothing and says "Not saved", and API keys kept in `secrets.json` move into the keychain at your next save rather than by themselves.
+- The app no longer asks to unlock a locked keychain: unlock it yourself, as a save while it is locked stores nothing and says "Not saved", and API keys kept in `secrets.json` move into the keychain at your next save rather than by themselves. The unlock hints are gone: a locked keychain shows empty key fields with a note. API keys go to `secrets.json` only when there is no keychain at all, and the status then says so.
 - Trips are gone, with their cards, entries and advice. Trips from an older version become away times with their distance the first time the app starts, and the plan charges for them as it did; on the evening before, a notification asks you to check the battery level. The surcharge for a drive is a fixed 15% and no longer a setting ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #604).
 
 ### Fixed

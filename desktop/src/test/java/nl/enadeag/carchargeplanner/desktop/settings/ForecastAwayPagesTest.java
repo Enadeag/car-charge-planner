@@ -6,6 +6,7 @@ import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
+import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStorage;
@@ -22,6 +23,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderError;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
+import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
@@ -107,6 +109,48 @@ class ForecastAwayPagesTest {
         assertThat(stored().forecast().fallback()).isEmpty();
         assertThat(settings.engine.storedApiKeys().of(OPEN_METEO)).isEqualTo(Map.of("api_key", "secret-key"));
         assertThat(Files.readString(settings.configPath)).doesNotContain("secret-key");
+    }
+
+    @Test
+    void aSaveThatPutsTheKeysInTheFileSaysSo() throws Exception {
+        var view = open();
+
+        Fx.call(() -> {
+            ((TextInputControl) SettingsFixture.field(view, "API key")).setText("secret-key");
+            return SettingsFixture.save(view);
+        });
+
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(
+                TextKey.SETTINGS_SAVED_IN_FILE, folder.resolve("secrets.json").toString()))
+                .doesNotContain(settings.messages.text(TextKey.SETTINGS_SAVED));
+    }
+
+    @Test
+    void aLockedKeychainShowsEmptyKeysWithANoteAndASaveOfAnotherValueLeavesTheKeysAlone() throws Exception {
+        var keychain = new LockableKeychain();
+        keychain.entries.put("index", "[\"forecast/open-meteo/api_key\"]");
+        keychain.entries.put("forecast/open-meteo/api_key", "OM-SECRET-1");
+        keychain.locked = true;
+        var before = Map.copyOf(keychain.entries);
+        settings = new SettingsFixture(folder, Language.ENGLISH,
+                List.of(provider("open-meteo", "Open-Meteo"), provider("forecast-solar", "Forecast.Solar")), keychain,
+                new Background(Runnable::run, Runnable::run));
+        var view = settings.open();
+        Fx.run(() -> view.show(Category.FORECAST));
+
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(TextKey.KEYS_PROBLEM)
+                + " " + settings.messages.text(TextKey.KEYS_IN_KEYCHAIN));
+        assertThat(Fx.call(() -> ((TextInputControl) SettingsFixture.field(view, "API key")).getText())).isEmpty();
+
+        var saved = Fx.call(() -> {
+            settings.choose(view, TextKey.FIELD_FALLBACK, Optional.empty());
+            return SettingsFixture.save(view);
+        });
+
+        assertThat(saved).isTrue();
+        assertThat(stored().forecast().fallback()).isEmpty();
+        assertThat(keychain.entries).isEqualTo(before);
+        assertThat(folder.resolve("secrets.json")).doesNotExist();
     }
 
     @Test

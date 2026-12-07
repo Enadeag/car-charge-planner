@@ -421,15 +421,22 @@ class SecretServiceKeychainTest extends KeychainContractTest {
     }
 
     @Test
-    void aSecretServiceThatDoesNotAnswerInTimeCountsAsNoKeychain() throws Exception {
+    void aSecretServiceThatDoesNotAnswerInTimeIsNoAnswerAndNoKeysGoToTheFile() throws Exception {
         var silent = new Silent();
         try (var service = connect()) {
             service.exportObject(silent);
             service.requestBusName(SecretService.BUS_NAME);
             var keychain = new SecretServiceKeychain(this::connect, "car-charge-planner", Duration.ofMillis(300));
 
-            assertThatThrownBy(() -> keychain.read("index")).isInstanceOf(KeychainException.class)
+            assertThatThrownBy(() -> keychain.read("index")).isInstanceOfSatisfying(KeychainException.class,
+                    e -> assertThat(e.kind()).isEqualTo(KeychainException.Kind.NO_ANSWER))
                     .hasMessageContaining("did not answer");
+            var keys = new ApiKeys(keychain, new SecretsFile(folder.resolve("secrets.json"), FILES, CLOCK),
+                    KeyFallback.PRIVATE_FILE, Clock.systemUTC());
+            assertThatThrownBy(() -> keys.applyChanges(KeyChanges.entering(new Secrets(Map.of(
+                    new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1"))))))
+                    .isInstanceOf(SecretsProblem.class);
+            assertThat(folder.resolve("secrets.json")).doesNotExist();
             silent.letGo.countDown();
             keychain.close();
         }

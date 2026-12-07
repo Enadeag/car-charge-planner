@@ -25,7 +25,7 @@ class KeysNoteTest {
     @Test
     void keysThatCouldNotBeReadAreSaidFirstWithoutTheEnginesWords() {
         assertThat(KeysNote.of(KeyStorage.KEYCHAIN, true, FILE, ENGLISH)).isEqualTo("Your saved API keys could not "
-                + "be read. Unlock your keychain, or enter them again and save. " + IN_KEYCHAIN);
+                + "be read; see the log, or enter them again and save. " + IN_KEYCHAIN);
     }
 
     @Test

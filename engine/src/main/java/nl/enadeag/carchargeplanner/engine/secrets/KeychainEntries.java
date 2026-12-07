@@ -80,16 +80,23 @@ final class KeychainEntries {
 
     /**
      * Writes the entered values, each read back, then the index, then deletes the removed entries, so a write that
-     * fails part of the way never removes an entry the index lists. An entry it neither enters nor removes is not
-     * touched, also one the keychain cannot read.
+     * fails part of the way never removes an entry the index lists. Unless it writes exactly, an entry it neither
+     * enters nor removes is not touched, also one the keychain cannot read.
      *
      * @param listed what the index listed before
+     * @param exactly true to remove every listed entry that is not entered too, so the keychain holds exactly the
+     *     entered values
      * @throws KeychainException when the keychain fails or does not keep a value
      */
-    void write(List<String> listed, KeyChanges changes) throws KeychainException {
+    void write(List<String> listed, KeyChanges changes, boolean exactly) throws KeychainException {
         var names = new TreeSet<>(listed);
         var removed = new TreeSet<String>();
         changes.removed().forEach((id, settings) -> settings.forEach(name -> removed.add(entryName(id, name))));
+        if (exactly) {
+            removed.addAll(listed);
+            changes.entered().byProvider().forEach((id, values) ->
+                    values.keySet().forEach(name -> removed.remove(entryName(id, name))));
+        }
         for (var provider : changes.entered().byProvider().entrySet()) {
             for (var value : provider.getValue().entrySet()) {
                 var name = entryName(provider.getKey(), value.getKey());
@@ -123,6 +130,7 @@ final class KeychainEntries {
             return false;
         }
         var end = name.indexOf('/', PREFIX.length());
-        return end > 0 && ProviderId.isValid(name.substring(PREFIX.length(), end));
+        return end > 0 && ProviderId.isValid(name.substring(PREFIX.length(), end))
+                && Secrets.isSettingName(name.substring(end + 1));
     }
 }

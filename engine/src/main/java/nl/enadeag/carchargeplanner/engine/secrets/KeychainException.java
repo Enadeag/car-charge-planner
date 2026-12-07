@@ -5,8 +5,13 @@ public class KeychainException extends Exception {
 
     /** What kind of failure it is; what the engine does with each is in {@link ApiKeys}. */
     public enum Kind {
-        /** There is no keychain the app can use at all, or it does not answer. */
+        /**
+         * There is no keychain the app can use, such as no Secret Service on the desktop or no logon session for the
+         * Credential Manager; on Android, the store cannot be used now.
+         */
         UNAVAILABLE,
+        /** The keychain is there but did not answer in time, or the call was given up on or interrupted. */
+        NO_ANSWER,
         /**
          * The keychain is there but locked: the keys are not available until the owner unlocks it. Only a keychain
          * that can be locked reports it.
@@ -52,7 +57,7 @@ public class KeychainException extends Exception {
     /**
      * What kind of failure it is.
      *
-     * @return unavailable, locked or refused
+     * @return unavailable, no answer, locked or refused
      */
     public Kind kind() {
         return kind;

@@ -11,11 +11,13 @@ import org.slf4j.LoggerFactory;
  * Where the API keys are kept: in the system keychain when it can be used, else in the private file, when that is the
  * {@link KeyFallback fallback}. Values never appear in a log line or an error message.
  *
- * <p>While the file exists, the keys come from it. A save into a keychain that can be used takes the file's keys
- * along, laid over the keychain's, and removes the file once every value was written and read back; nothing moves the
- * file otherwise. A locked keychain is never written around: a save then fails and says so, and nothing goes to the
- * file. Only a keychain that cannot be used at all sends a save to the file. With {@link KeyFallback#NONE}, as on
- * Android, the file is never read, written or removed, and a keychain that cannot be used fails the load or the save.
+ * <p>While the file exists, the keys come from it. A save into a keychain that can be used stores the file's keys with
+ * the owner's changes, so the keychain then holds exactly what the owner saw, and removes the file once every value
+ * was written and read back; nothing moves the file otherwise. Only a missing keychain
+ * ({@link KeychainException.Kind#UNAVAILABLE}, never after this store found one) sends a save to the file; a locked
+ * keychain, one that does not answer or refuses, fails the save, and nothing goes to the file. With
+ * {@link KeyFallback#NONE}, as on Android, the file is never read, written or removed, and a keychain that cannot be
+ * used fails the load or the save.
  *
  * <p>The keychain is slow to ask, while the engine wants the keys every minute, so what it gave is kept until the next
  * save, and a keychain that failed is left alone for {@link #RETRY_AFTER}. Loads and saves take turns.
@@ -39,6 +41,10 @@ public final class ApiKeys implements SecretsSource {
     private Instant askAgainAt;
     /** Where the keys were kept when that was found last; null until then. */
     private KeyStorage where;
+    /** Whether the keychain answered once, so it is not missing: from then on a save never goes to the file. */
+    private boolean keychainFound;
+    /** Whether the file holds old keys it could not be rid of after they went into the keychain, so it is ignored. */
+    private boolean fileOutdated;
 
     /**
      * Makes the store; nothing is read or written yet. It takes a {@link Clock}, not an {@code InstantSource}, which
@@ -106,6 +112,7 @@ public final class ApiKeys implements SecretsSource {
             leaveAlone(new SecretsProblem(switch (e.kind()) {
                 case LOCKED -> "The system keychain is locked, so the API keys could not be read. Unlock it.";
                 case UNAVAILABLE -> "The system keychain cannot be used now, so the API keys could not be read.";
+                case NO_ANSWER -> "The system keychain did not answer, so the API keys could not be read.";
                 case REFUSED -> "The API keys in the system keychain could not be read. Enter them again.";
             }));
             throw unreadable;
@@ -115,15 +122,15 @@ public final class ApiKeys implements SecretsSource {
     /**
      * Applies the owner's changes to the stored keys: every key they did not enter or empty stays as it is, also one
      * the keychain cannot read. Into the keychain when it can be used, with the file's keys, after which the file is
-     * removed; into the file when there is no usable keychain and the file is the fallback. Always asks the keychain.
-     * Blocks while it answers: call it away from the user interface's thread.
+     * removed; when it cannot be removed, it is written with the stored keys instead, or else ignored from then on,
+     * with a warning in the log. Into the file only when there is no keychain at all and the file is the fallback.
+     * Always asks the keychain. Blocks while it answers: call it away from the user interface's thread.
      *
      * @param changes what the owner entered and emptied
      * @throws SecretsProblem when nothing was stored: a name has characters that are not allowed; the file exists but
-     *     cannot be read; the keychain is locked; the keychain refused a write or a delete, which never sends the keys
-     *     to the file, and what it took before it failed stays; the file could not be written; or, without the file as
-     *     fallback, the keychain cannot be used. Also when the keys are in the keychain but the file could not be
-     *     removed
+     *     cannot be read; the keychain is locked, does not answer, refused, or was found before and is gone now; the
+     *     keychain refused a write or a delete, which never sends the keys to the file, and what it took before it
+     *     failed stays; the file could not be written; or, without the file as fallback, the keychain cannot be used
      */
     public synchronized void applyChanges(KeyChanges changes) throws SecretsProblem {
         changes.entered().checkNames();
@@ -137,6 +144,7 @@ public final class ApiKeys implements SecretsSource {
         } catch (KeychainEntries.DamagedIndex e) {
             listed = List.of(); // its entries cannot be found anyway: a new index starts
         } catch (KeychainException e) {
+            LOG.warn("the API keys were not stored: the system keychain could not be used: " + e.getMessage());
             throw new SecretsProblem(e.kind() == KeychainException.Kind.LOCKED
                     ? "The system keychain is locked. Unlock it and save again."
                     : "The system keychain cannot be used now, so the API keys were not stored.");
@@ -147,18 +155,40 @@ public final class ApiKeys implements SecretsSource {
             keptIn(KeyStorage.FILE);
             return;
         }
+        var stored = inFile == null ? null : changes.applyTo(inFile);
         try {
-            entries.write(listed, inFile == null ? changes
-                    : new KeyChanges(changes.applyTo(inFile), changes.removed()));
+            entries.write(listed, stored == null ? changes : KeyChanges.entering(stored), stored != null);
         } catch (KeychainException e) {
+            LOG.warn("the API keys could not be stored in the system keychain: " + e.getMessage());
             throw new SecretsProblem("The API keys could not be stored in the system keychain (" + e.getMessage()
                     + ").");
         }
-        if (inFile != null) {
-            file.delete();
-            LOG.info("the API keys from " + file.path() + " are in the system keychain now; the file was removed");
+        if (stored != null) {
+            leaveTheFile(stored);
         }
         keptIn(KeyStorage.KEYCHAIN);
+    }
+
+    /**
+     * Removes the file once its keys are in the keychain. A file that cannot be removed is written with the keys just
+     * stored, so a later save cannot lay older keys over newer ones; one that cannot be written either is ignored from
+     * now on.
+     */
+    private void leaveTheFile(Secrets stored) {
+        try {
+            file.delete();
+            LOG.info("the API keys from " + file.path() + " are in the system keychain now; the file was removed");
+        } catch (SecretsProblem notRemoved) {
+            try {
+                file.write(stored);
+                LOG.warn("the API keys are in the system keychain now, but " + file.path() + " could not be removed:"
+                        + " it holds the same keys");
+            } catch (SecretsProblem notWritten) {
+                fileOutdated = true;
+                LOG.warn("the API keys are in the system keychain now, but " + file.path() + " could neither be "
+                        + "removed nor written: remove it, or it gives older keys at the next start");
+            }
+        }
     }
 
     /**
@@ -186,31 +216,35 @@ public final class ApiKeys implements SecretsSource {
     }
 
     /**
-     * @return the names the index lists; null when there is no usable keychain and the file is the fallback
+     * @return the names the index lists; null when there is no keychain at all, none was found before, and the file
+     *     is the fallback
      * @throws KeychainEntries.DamagedIndex when the index is damaged, or, without the file as fallback, refused
-     * @throws KeychainException when the keychain is locked, or, without the file as fallback, cannot be used
+     * @throws KeychainException when the keychain is locked, does not answer, refuses, or is gone after it was found
      */
     private List<String> listed() throws KeychainException {
         try {
-            return entries.index();
+            var names = entries.index();
+            keychainFound = true;
+            return names;
         } catch (KeychainEntries.DamagedIndex e) {
+            keychainFound = true;
             throw e;
         } catch (KeychainException e) {
-            if (e.kind() == KeychainException.Kind.LOCKED) {
+            if (fallback == KeyFallback.NONE) {
+                if (e.kind() == KeychainException.Kind.REFUSED) {
+                    throw new KeychainEntries.DamagedIndex(); // lost for good: a save starts a new one
+                }
                 throw e;
             }
-            if (fallback == KeyFallback.PRIVATE_FILE) {
+            if (e.kind() == KeychainException.Kind.UNAVAILABLE && !keychainFound) {
                 return null; // such as no Secret Service, or no logon session for the Credential Manager
-            }
-            if (e.kind() == KeychainException.Kind.REFUSED) {
-                throw new KeychainEntries.DamagedIndex(); // lost for good: a save starts a new one
             }
             throw e;
         }
     }
 
     private boolean fileInUse() {
-        return fallback == KeyFallback.PRIVATE_FILE && file.exists();
+        return fallback == KeyFallback.PRIVATE_FILE && !fileOutdated && file.exists();
     }
 
     private Secrets readFile() throws SecretsProblem {

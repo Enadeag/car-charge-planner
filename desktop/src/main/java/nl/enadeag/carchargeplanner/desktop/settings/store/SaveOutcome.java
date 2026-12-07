@@ -3,8 +3,12 @@ package nl.enadeag.carchargeplanner.desktop.settings.store;
 /** What pressing Save came to. */
 public sealed interface SaveOutcome {
 
-    /** Everything was stored. */
-    record Saved() implements SaveOutcome {
+    /**
+     * Everything was stored.
+     *
+     * @param keysInFile whether the API keys went to the private file, as no system keychain could be used
+     */
+    record Saved(boolean keysInFile) implements SaveOutcome {
     }
 
     /**

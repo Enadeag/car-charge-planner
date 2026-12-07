@@ -18,8 +18,9 @@ import java.util.Optional;
  *       such as {@code forecast/open-meteo/api_key}. The entry {@code index}, which lists the others, is kept like any
  *       other entry; a store cannot be asked for its names.</li>
  *   <li><b>Failures are a {@link KeychainException}, never a runtime exception.</b> Its kind says what went wrong.
- *       {@link KeychainException.Kind#UNAVAILABLE UNAVAILABLE}: the store cannot be used at all, such as no keychain
- *       on the system or one that does not answer. {@link KeychainException.Kind#LOCKED LOCKED}: only a store that can
+ *       {@link KeychainException.Kind#UNAVAILABLE UNAVAILABLE}: there is no store to use, such as no keychain on the
+ *       system. {@link KeychainException.Kind#NO_ANSWER NO_ANSWER}: the store is there but did not answer in time, or
+ *       the call was given up on. {@link KeychainException.Kind#LOCKED LOCKED}: only a store that can
  *       be locked, while it is; the owner unlocks it outside the app. {@link KeychainException.Kind#REFUSED REFUSED}:
  *       the store answered and failed, such as a value it cannot decrypt or one it did not keep. What the engine does
  *       with each kind is in {@link ApiKeys}. A store used without the file as fallback ({@link KeyFallback#NONE})
@@ -63,7 +64,8 @@ public interface Keychain extends AutoCloseable {
     void delete(String name) throws KeychainException;
 
     /**
-     * Lets go of what the client keeps between calls, such as a connection; most keep nothing. Never throws, and may be called again; a later call opens again what it needs.
+     * Lets go of what the client keeps between calls, such as a connection; most keep nothing. Never throws, and may
+     * be called again; a later call opens again what it needs.
      */
     @Override
     default void close() {

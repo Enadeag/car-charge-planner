@@ -16,9 +16,14 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class ApiKeysTest {
 
@@ -101,9 +106,14 @@ class ApiKeysTest {
     @Test
     void whileTheFileExistsItsKeysAreReadAndTheKeychainIsLeftAlone() throws SecretsProblem {
         file().write(KEYS);
-        var keychain = new MemoryKeychain();
-        keychain.entries.put("index", "[\"forecast/solcast/api_key\"]");
-        keychain.entries.put("forecast/solcast/api_key", "SC-SECRET-3");
+        var asked = new AtomicInteger();
+        var keychain = new MemoryKeychain() {
+            @Override
+            public Optional<String> read(String name) throws KeychainException {
+                asked.incrementAndGet();
+                return super.read(name);
+            }
+        };
 
         var keys = keys(keychain);
         keys.load();
@@ -111,10 +121,11 @@ class ApiKeysTest {
         assertThat(keys.load()).isEqualTo(KEYS);
         assertThat(keys.storage()).isEqualTo(KeyStorage.FILE);
         assertThat(file().path()).exists();
+        assertThat(asked).hasValue(0);
     }
 
     @Test
-    void aSaveIntoAUsableKeychainTakesTheFilesKeysAlongAndThenRemovesTheFile() throws SecretsProblem {
+    void aSaveIntoAUsableKeychainStoresWhatTheOwnerSawAndThenRemovesTheFile() throws SecretsProblem {
         file().write(KEYS);
         var keychain = new MemoryKeychain();
         keychain.entries.put("index", "[\"forecast/solcast/api_key\"]");
@@ -126,8 +137,128 @@ class ApiKeysTest {
         assertThat(file().path()).doesNotExist();
         assertThat(keys.load()).isEqualTo(new Secrets(Map.of(
                 OPEN_METEO, Map.of("api_key", "OM-NEW"),
-                FORECAST_SOLAR, Map.of("api_key", "FS-SECRET-2"),
-                SOLCAST, Map.of("api_key", "SC-SECRET-3"))));
+                FORECAST_SOLAR, Map.of("api_key", "FS-SECRET-2"))));
+        assertThat(keychain.entries).doesNotContainKey("forecast/solcast/api_key");
+    }
+
+    @Test
+    void keysRemovedWhileTheFileExistsDoNotComeBack() throws SecretsProblem {
+        file().write(KEYS);
+        var keychain = new MemoryKeychain();
+        keychain.entries.put("index", "[\"forecast/solcast/api_key\"]");
+        keychain.entries.put("forecast/solcast/api_key", "SC-SECRET-3");
+
+        keys(keychain).applyChanges(new KeyChanges(Secrets.NONE,
+                Map.of(FORECAST_SOLAR, Set.of("api_key"), SOLCAST, Set.of("api_key"))));
+
+        assertThat(file().path()).doesNotExist();
+        assertThat(keys(keychain).load()).isEqualTo(new Secrets(Map.of(OPEN_METEO, Map.of("api_key", "OM-SECRET-1"))));
+        assertThat(keychain.entries).containsOnlyKeys("index", OPEN_METEO_ENTRY);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = KeychainException.Kind.class, names = {"NO_ANSWER", "REFUSED"})
+    void anIndexThatDoesNotAnswerOrIsRefusedFailsTheSaveAndNothingGoesToTheFile(KeychainException.Kind kind) {
+        var keychain = holdingTheKeys(new MemoryKeychain() {
+            @Override
+            public Optional<String> read(String name) throws KeychainException {
+                if (name.equals("index")) {
+                    throw new KeychainException(kind, "no index now");
+                }
+                return super.read(name);
+            }
+        });
+        var before = Map.copyOf(keychain.entries);
+
+        assertThatThrownBy(() -> keys(keychain).applyChanges(NEW_OPEN_METEO_KEY)).isInstanceOf(SecretsProblem.class)
+                .hasMessage("The system keychain cannot be used now, so the API keys were not stored.");
+
+        assertThat(file().path()).doesNotExist();
+        assertThat(keychain.entries).isEqualTo(before);
+    }
+
+    @Test
+    void aKeychainThatWasFoundBeforeAndIsGoneNowFailsTheSaveAndNothingGoesToTheFile() throws SecretsProblem {
+        var gone = new AtomicInteger();
+        var keychain = holdingTheKeys(new MemoryKeychain() {
+            @Override
+            public Optional<String> read(String name) throws KeychainException {
+                if (gone.get() > 0) {
+                    throw new KeychainException(KeychainException.Kind.UNAVAILABLE, "the service went away");
+                }
+                return super.read(name);
+            }
+        });
+        var keys = keys(keychain);
+        assertThat(keys.load()).isEqualTo(KEYS);
+        gone.set(1);
+
+        assertThatThrownBy(() -> keys.applyChanges(NEW_OPEN_METEO_KEY)).isInstanceOf(SecretsProblem.class);
+
+        assertThat(file().path()).doesNotExist();
+        assertThat(keychain.entries).containsEntry(OPEN_METEO_ENTRY, "OM-SECRET-1");
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void aFileThatCannotBeRemovedAfterTheKeysWentIntoTheKeychainGivesNoOldKeysBack() throws Exception {
+        file().write(KEYS);
+        var keychain = new MemoryKeychain();
+        var keys = keys(keychain);
+        Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("r-x------"));
+        try {
+            keys.applyChanges(NEW_OPEN_METEO_KEY);
+
+            assertThat(file().path()).exists();
+            assertThat(keychain.entries).containsEntry(OPEN_METEO_ENTRY, "OM-NEW")
+                    .containsEntry(FORECAST_SOLAR_ENTRY, "FS-SECRET-2");
+            assertThat(keys.storage()).isEqualTo(KeyStorage.KEYCHAIN);
+
+            keys.applyChanges(KeyChanges.entering(new Secrets(Map.of(SOLCAST, Map.of("api_key", "SC-NEW")))));
+
+            assertThat(keys.load()).isEqualTo(new Secrets(Map.of(
+                    OPEN_METEO, Map.of("api_key", "OM-NEW"),
+                    FORECAST_SOLAR, Map.of("api_key", "FS-SECRET-2"),
+                    SOLCAST, Map.of("api_key", "SC-NEW"))));
+        } finally {
+            Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("rwx------"));
+        }
+    }
+
+    @Test
+    void withoutTheFileAsFallbackAUsableKeychainTakesTheSaveAndTheFileIsLeftAlone() throws Exception {
+        file().write(KEYS);
+        var before = Files.readString(file().path());
+        var keychain = new MemoryKeychain();
+
+        new ApiKeys(keychain, file(), KeyFallback.NONE, clock).applyChanges(NEW_OPEN_METEO_KEY);
+
+        assertThat(keychain.entries).containsEntry(OPEN_METEO_ENTRY, "OM-NEW")
+                .doesNotContainKey(FORECAST_SOLAR_ENTRY);
+        assertThat(file().path()).hasContent(before);
+    }
+
+    @Test
+    void aFailedSaveLogsWhyAndNeverAValue() {
+        var locked = holdingTheKeys(new LockableKeychain());
+        locked.locked = true;
+        var refusing = new MemoryKeychain() {
+            @Override
+            public void write(String name, String value) throws KeychainException {
+                throw new KeychainException(KeychainException.Kind.REFUSED, "the value cannot be encrypted");
+            }
+        };
+        try (var log = LogCapture.of(ApiKeys.class)) {
+            assertThatThrownBy(() -> keys(locked).applyChanges(NEW_OPEN_METEO_KEY)).isInstanceOf(SecretsProblem.class);
+            assertThatThrownBy(() -> keys(refusing).applyChanges(NEW_OPEN_METEO_KEY))
+                    .isInstanceOf(SecretsProblem.class);
+
+            assertThat(log.lines()).containsExactly(
+                    "WARNING the API keys were not stored: the system keychain could not be used: the keychain is "
+                            + "locked",
+                    "WARNING the API keys could not be stored in the system keychain: the value cannot be encrypted");
+            assertThat(String.join("\n", log.lines())).doesNotContain("OM-SECRET-1", "FS-SECRET-2", "OM-NEW");
+        }
     }
 
     @Test
@@ -178,7 +309,8 @@ class ApiKeysTest {
         Files.writeString(file().path(), "{\"open-meteo\": oops}");
 
         assertThatThrownBy(() -> keys(new MemoryKeychain()).applyChanges(NEW_OPEN_METEO_KEY))
-                .isInstanceOf(SecretsProblem.class).hasMessageEndingWith("Fix it or delete it and enter the keys again.");
+                .isInstanceOf(SecretsProblem.class)
+                .hasMessageEndingWith("Fix it or delete it and enter the keys again.");
         assertThat(file().path()).hasContent("{\"open-meteo\": oops}");
     }
 

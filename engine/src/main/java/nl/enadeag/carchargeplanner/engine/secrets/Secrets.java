@@ -51,6 +51,10 @@ public record Secrets(Map<ProviderId, Map<String, String>> byProvider) {
         return byProvider.values().stream().flatMap(values -> values.values().stream()).toList();
     }
 
+    static boolean isSettingName(String name) {
+        return NAME.matcher(name).matches();
+    }
+
     /**
      * Refuses setting names that could not be split up again from an entry's name or written safely; provider ids
      * always can.
@@ -59,7 +63,7 @@ public record Secrets(Map<ProviderId, Map<String, String>> byProvider) {
      */
     void checkNames() throws SecretsProblem {
         for (var values : byProvider.values()) {
-            if (!values.keySet().stream().allMatch(name -> NAME.matcher(name).matches())) {
+            if (!values.keySet().stream().allMatch(Secrets::isSettingName)) {
                 throw new SecretsProblem("A setting name has characters that are not allowed");
             }
         }
