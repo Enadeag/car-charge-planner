@@ -1,5 +1,5 @@
 ---
-status: accepted; F-Droid dropped on 2026-11-27 (#539, #541), Google Play planned beside GitHub Releases (#527), see the 2026-11-27 note
+status: accepted; F-Droid dropped on 2026-11-27 (#539, #541), Google Play dropped on 2026-12-07: GitHub Releases only, see the notes
 ---
 
 # An Android app beside the desktop app, sharing the engine
@@ -90,3 +90,7 @@ F-Droid is dropped. The build no longer enforces the rule against Google librari
 ## Note, 2026-12-02 (#312)
 
 Beside the notification permission, the app asks the owner for one more runtime permission: `ACCESS_COARSE_LOCATION`, and only when the owner presses "Use the phone's location" on the Location step or page. It takes one fix from the platform's `LocationManager` on the network provider, through `LocationManagerCompat`, never GPS or Play services' fused provider, and never the fine or the background location; the manifest marks the location features as not required. One class, `AndroidPhoneLocation`, uses `android.location`, which `AppArchitectureTest` guards. The rules are in `docs/design/android/setup.md`.
+
+## Note, 2026-12-07
+
+Google Play is dropped as well: the app is released on GitHub only, for the maintainer and a handful of owners like them.
