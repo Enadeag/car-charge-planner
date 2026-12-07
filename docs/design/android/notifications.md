@@ -9,7 +9,7 @@ What holds on every screen (top app bar, buttons, snackbars, dialogs, names, sav
 - A round with `STORED_ONLY` is used only by the alarm's and the boot receiver's rounds. What it reads is the engine's rule in [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#rounds), and when it tells a forecast as stale is [below it](../engine/rounds-and-notices.md#the-stored-forecast-and-its-freshness) (#359).
 - The alarm is set by `Engine.nextNoticeDue`, whose rules are in [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#notices) (#359).
 - A refused key (`keyRefusedBy`) is the engine's: [engine/rounds-and-notices.md](../engine/rounds-and-notices.md#a-refused-api-key) (#359).
-- Only classes in the package `nl.enadeag.carchargeplanner.android.background` may make a round or ask for the next notice, through `EngineAccess`; `AppArchitectureTest` holds this (#359).
+- Only classes in the package `nl.enadeag.carchargeplanner.android.background` may make a round or ask for the next notice, through `EngineAccess` (#359).
 - `ForecastService.refresh` must not be wired to a caller before a key refused to a forced request within the minimum refresh interval reaches the next ordinary request (#359).
 
 ### Notifications

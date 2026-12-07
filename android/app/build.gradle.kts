@@ -428,7 +428,7 @@ dependencies {
 
     // the engine's contract tests, with JUnit and AssertJ, for the Android implementations of its seams
     testImplementation(testFixtures(project(":engine")))
-    // the rules on which app classes may open connections, write to Logcat or reach the engine (AppArchitectureTest)
+    // the rules that keep the engine free of Android and the app's packages free of cycles (AppArchitectureTest)
     testImplementation(libs.archunit)
     testImplementation(libs.kotlinx.coroutines.test)
     // the screens' tests: JUnit 4 on Robolectric, run by the vintage engine beside the JUnit 5 tests

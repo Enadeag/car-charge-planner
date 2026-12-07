@@ -1,9 +1,8 @@
-# Engine: the factory and the architecture tests
+# Engine: the factory
 
-Decisions about how each app makes its engine and which rules keep the engine's classes apart from the apps. Each says what holds now and ends with the issue that settled it.
+Decisions about how each app makes its engine. Each says what holds now and ends with the issue that settled it.
 
 - [The engine factory](#the-engine-factory)
-- [The architecture tests](#the-architecture-tests)
 
 ### The engine factory
 
@@ -16,11 +15,3 @@ Decisions about how each app makes its engine and which rules keep the engine's 
 - `Providers.standard(http)` gives Open-Meteo, then Forecast.Solar: the order both apps offer them in, and the first is the primary provider set-up drafts on both apps (`SetUpWindow`, `SetUpSession`). A new provider is added there once ([docs/providers.md](../../providers.md)) (#389).
 - Each of the engine's file classes (`ConfigFile`, `AwayFile`, `TripFile`, `BatteryFile`, `SecretsFile`, `AnnouncedWindows`, `ToldTrips`, `ForecastCache`) and the desktop's `AppSettingsFile` takes a `Clock`, which `StoredFile` names a file set aside with; `StoredFile` has no constructor that reads the system's clock (#285).
 - `Engine.inFolder` hands its clock on to the files it makes; each app's composition root passes its own where it makes one itself (#285).
-
-### The architecture tests
-
-- `Providers.standard` is the one class in `engine.forecast` that knows the providers' classes (`EngineArchitectureTest`); the desktop's `ArchitectureTest` keeps the providers out of every class outside `engine.forecast` (#389), and `EngineArchitectureTest` out of the engine's own parts outside it, when the engine is built alone (#285).
-- `EngineArchitectureTest` holds the engine's classes, when built alone, to its own copies of the rules with which the desktop's `ArchitectureTest` also sees them: on `java.util.logging`, the console, stack traces, the system locale, the locale of texts, numbers and times, system properties and the environment, the user interface, the providers, and the ports (#285).
-- The engine's part of the ports rule is that no class of its own but `NoKeychain` implements `Keychain` (#285).
-- They are copies, not a shared factory: the rules differ per module by their exceptions, and the engine's have none of the desktop's; each copy has its own class that breaks it. The desktop's rules stay as they are, so the full build checks the engine's classes twice (#285).
-- The engine's rules on the clock, sleep, threads, stack traces, the console, the locale and the system count a method or constructor reference as a call (#285).

@@ -8,4 +8,4 @@ The decisions about the engine that both apps share, the desktop app and the And
 | [rounds-and-notices.md](rounds-and-notices.md) | Rounds, the stored forecast and its freshness, a forecast's moments and a provider's wait, a refused API key, the notices, telling the apps of a change, fetching from the web |
 | [plan.md](plan.md) | The plan's rules: its horizon, a day's levels, the grid advice and the trip advice |
 | [dashboard.md](dashboard.md) | The dashboard model: the solar chart, the day card and its battery levels, the grid and trip advice as shown, the footer, the coming away periods and the trips list |
-| [factory.md](factory.md) | The engine factory and the architecture tests |
+| [factory.md](factory.md) | The engine factory |
