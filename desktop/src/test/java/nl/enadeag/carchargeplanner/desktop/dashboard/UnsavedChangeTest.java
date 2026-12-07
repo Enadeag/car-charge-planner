@@ -15,14 +15,14 @@ class UnsavedChangeTest {
 
     @Test
     void aFailureThatIsNotAboutAFileShowsOnlyItsKindNeverItsMessage() {
-        var change = new UnsavedChange(UnsavedChange.Kind.TRIP, new IllegalStateException("secret"));
+        var change = new UnsavedChange(UnsavedChange.Kind.AWAY_PERIOD, new IllegalStateException("secret"));
 
         assertThat(change.reason(ENGLISH)).contains("IllegalStateException").doesNotContain("secret");
     }
 
     @Test
     void aFileFailureWithoutAMessageShowsNull() {
-        var change = new UnsavedChange(UnsavedChange.Kind.TRIP, new UncheckedIOException(new IOException()));
+        var change = new UnsavedChange(UnsavedChange.Kind.AWAY_PERIOD, new UncheckedIOException(new IOException()));
 
         assertThat(change.reason(ENGLISH)).isEqualTo("null");
     }
@@ -32,9 +32,7 @@ class UnsavedChangeTest {
         var expected = Map.of(
                 UnsavedChange.Kind.BATTERY_LEVEL, "Not saved: the battery level could not be written.",
                 UnsavedChange.Kind.AWAY_PERIOD, "Not saved: the away time could not be written.",
-                UnsavedChange.Kind.AWAY_PERIOD_REMOVAL, "Not removed: the away time could not be written.",
-                UnsavedChange.Kind.TRIP, "Not saved: the trip could not be written.",
-                UnsavedChange.Kind.TRIP_REMOVAL, "Not removed: the trip could not be written.");
+                UnsavedChange.Kind.AWAY_PERIOD_REMOVAL, "Not removed: the away time could not be written.");
 
         for (var kind : UnsavedChange.Kind.values()) {
             assertThat(ENGLISH.text(kind.sentence())).isEqualTo(expected.get(kind));

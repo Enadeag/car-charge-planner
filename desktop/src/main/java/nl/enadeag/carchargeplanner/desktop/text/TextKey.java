@@ -41,26 +41,6 @@ public enum TextKey {
     BATTERY_HEADING,
     /** The battery's levels: {0} at the start, {1} after charging, in %. */
     BATTERY_LEVELS,
-    /**
-     * The battery's levels on a day a trip leaves without charging before it or after the return: {0} at the start,
-     * {1} at the end, in %.
-     */
-    BATTERY_LEVELS_TRIP,
-    /**
-     * The battery's levels on a day a trip leaves after charging, without charging after the return: {0} at the start,
-     * {1} at the departure, {2} at the end after the trip, in %.
-     */
-    BATTERY_LEVELS_CHARGE_TRIP,
-    /**
-     * The battery's levels on a day a trip leaves without charging first and charges after the return: {0} at the
-     * start, {1} the highest after the return, in %.
-     */
-    BATTERY_LEVELS_RETURN,
-    /**
-     * The battery's levels on a day a trip leaves after charging and charges after the return: {0} at the start,
-     * {1} at the departure, {2} the highest after the return, in %.
-     */
-    BATTERY_LEVELS_CHARGE_RETURN,
     /** The label of the minimum charge level's mark: {0} the minimum, a number of percent without the sign. */
     BATTERY_MINIMUM,
     /** The label of the target charge level's mark: {0} the target, a number of percent without the sign. */
@@ -103,117 +83,6 @@ public enum TextKey {
     ONE_OFF_DAYS,
     /** The button that removes an away period. */
     ONE_OFF_REMOVE,
-    /** The heading of the card with the trips of the selected day. */
-    TRIP_HEADING,
-    /** The button that opens the entry of a trip that leaves on the selected day. */
-    TRIP_ADD,
-    /** What the add button does: {0} the selected day as a title, such as "Tomorrow" or "Sunday". */
-    TRIP_ADD_HINT,
-    /** Said when no trip is entered for the selected day. */
-    TRIP_NONE,
-    /** When the car is away for a trip: {0} its times, such as "07:30 – 18:00". */
-    TRIP_AWAY,
-    /** A trip's times over more days: {0} the day of departure, {1} its time, {2} the day of return, {3} its time. */
-    TRIP_DAYS,
-    /** A trip's distance: {0} the number, {1} the unit's symbol, "km". */
-    TRIP_DISTANCE,
-    /** Where a trip comes from: the owner entered it on the dashboard. */
-    TRIP_BY_HAND,
-    /** The choice that the owner makes a trip without this car, so it does not count for the plan. */
-    TRIP_NOT_WITH_THIS_CAR,
-    /** The choice that the owner can charge the car where a trip goes. */
-    TRIP_CAN_CHARGE,
-    /** The button that opens the entry of a trip to change it. */
-    TRIP_CHANGE,
-    /** The button that removes a trip. */
-    TRIP_REMOVE,
-    /** The label before a trip's day and time of departure. */
-    TRIP_DEPARTURE,
-    /** The label before a trip's day and time of return. */
-    TRIP_RETURN,
-    /** The label before a trip's distance, there and back. */
-    TRIP_DISTANCE_FIELD,
-    /** The button that saves the entered trip. */
-    TRIP_SAVE,
-    /** The button that closes the trip's entry without saving. */
-    TRIP_CANCEL,
-    /** Said when the entered return is not after the departure. */
-    TRIP_RETURN_BEFORE_DEPARTURE,
-    /** Said when the entered trip has returned already. */
-    TRIP_PASSED,
-    /**
-     * Said when the entered trip would last longer than a trip may, or return in the year 10000: {0} the most days a
-     * trip may last, a whole number.
-     */
-    TRIP_TOO_LONG,
-    /** Said when the entered distance is not a number. */
-    TRIP_DISTANCE_NOT_A_NUMBER,
-    /** Said when the entered distance is 0 or less. */
-    TRIP_DISTANCE_NOT_POSITIVE,
-    /** Said when the entered distance is beyond the longest a trip may have: {0} that distance, {1} its unit. */
-    TRIP_DISTANCE_TOO_FAR,
-    /** The chip above a trip's advice. */
-    TRIP_ADVICE_LABEL,
-    /** A trip advice's title: {0} the day of departure in a sentence, {1} its time, {2} the distance, {3} its unit. */
-    TRIP_ADVICE_TITLE,
-    /** A trip for which the plan charges enough already: {0} the battery level at the departure in %. */
-    TRIP_ADVICE_ENOUGH,
-    /** A trip charged on solar power alone: {0} the level to charge to in %, {1} the solar windows with their days. */
-    TRIP_ADVICE_SOLAR,
-    /** A trip charged on solar power, then from the grid: {0} the level to charge to in %, {1} the solar windows. */
-    TRIP_ADVICE_SOLAR_GRID,
-    /** A trip charged from the grid alone: {0} the level to charge to in %. */
-    TRIP_ADVICE_GRID,
-    /** A trip that cannot be charged for before its departure: {0} the battery level at the departure in %. */
-    TRIP_ADVICE_LEAVES,
-    /** When to start a trip's grid charge, as late as it can: {0} the start, from {@link #TRIP_ADVICE_AT}. */
-    TRIP_ADVICE_START_PLANNED,
-    /**
-     * When to start a trip's grid charge that cannot wait: {0} {@link #TRIP_ADVICE_NOW}, or the start from
-     * {@link #TRIP_ADVICE_AT} when the car is home or the charging hours begin only then.
-     */
-    TRIP_ADVICE_START_NOW,
-    /**
-     * When to start a trip's grid charge that cannot wait for the charging hours: {0} as for
-     * {@link #TRIP_ADVICE_START_NOW}.
-     */
-    TRIP_ADVICE_START_OUTSIDE,
-    /** The start of a trip's grid charge when that is now. */
-    TRIP_ADVICE_NOW,
-    /** The start of a trip's grid charge: {0} the day in a sentence or {@link #TRIP_ADVICE_TONIGHT}, {1} the time. */
-    TRIP_ADVICE_AT,
-    /** The evening of today, in a sentence. */
-    TRIP_ADVICE_TONIGHT,
-    /**
-     * Why a trip leaves short, it needs more than a full battery: {0} the minimum charge level in %, {1} the level the
-     * trip needs in %, above 100, {2} a full battery in %.
-     */
-    TRIP_ADVICE_BEYOND_BATTERY,
-    /**
-     * Why a trip leaves short, the daily distance alone takes more than the battery holds above the minimum charge
-     * level: {0} the minimum charge level in %.
-     */
-    TRIP_ADVICE_DAILY_BEYOND_BATTERY,
-    /**
-     * Why a trip leaves short, the driving between its grid charge and its departure: {0} the battery level at the
-     * departure in %, {1} the level the trip needs in %.
-     */
-    TRIP_ADVICE_DRIVING_AFTER_CHARGE,
-    /**
-     * Why a trip leaves short, the trip before it uses the charge: {0} the battery level at the departure in %, {1} the
-     * level the trip needs in %.
-     */
-    TRIP_ADVICE_TRIP_BEFORE,
-    /** A trip the battery cannot hold: {0} the distance it lacks, rounded up, {1} its unit. */
-    TRIP_ADVICE_SHORT,
-    /** The battery level a trip's advice starts from, while it is assumed: {0} the level in %. */
-    TRIP_ADVICE_ASSUMED,
-    /** The battery level a trip's advice starts from, as the owner entered it: {0} the level in %. */
-    TRIP_ADVICE_ENTERED,
-    /** The button on a trip's advice that opens the entry of the battery level. */
-    TRIP_ADVICE_ADJUST,
-    /** What the adjust button does, for its tooltip. */
-    TRIP_ADVICE_ADJUST_HINT,
     /** The chip above the grid advice. */
     ADVICE_LABEL,
     /** The grid advice's title with a window: {0} kWh, {1} the day in a sentence, {2} the window's times. */
@@ -261,10 +130,6 @@ public enum TextKey {
     NOT_SAVED_AWAY_PERIOD,
     /** The dashboard's warning that the removal of a one-off away period could not be stored. */
     NOT_REMOVED_AWAY_PERIOD,
-    /** The dashboard's warning that a trip the owner entered or changed could not be stored. */
-    NOT_SAVED_TRIP,
-    /** The dashboard's warning that the removal of a trip could not be stored. */
-    NOT_REMOVED_TRIP,
     /** The line under such a warning: {0} is why, in English. */
     UNSAVED_DETAIL,
     /** The button that closes such a warning. */
@@ -329,30 +194,8 @@ public enum TextKey {
     DAY_NOT_NEEDED,
     /** Why a day on which the car could use a charge has no window. */
     DAY_TOO_LITTLE_SOLAR,
-    /** Why a day the car is away on a trip, but does not leave on one, has no window. */
-    DAY_NONE_TRIP,
     /** The battery chip: {0} the level at the start of the day, {1} after charging, both in %. */
     DAY_BATTERY,
-    /**
-     * The battery chip on a day a trip leaves without charging before it or after the return: {0} the level at its
-     * start, {1} at its end, both in %.
-     */
-    DAY_BATTERY_TRIP,
-    /**
-     * The battery chip on a day a trip leaves after charging, without charging after the return: {0} the level at its
-     * start, {1} at the departure, {2} at its end after the trip, all in %.
-     */
-    DAY_BATTERY_CHARGE_TRIP,
-    /**
-     * The battery chip on a day a trip leaves without charging first and charges after the return: {0} the level at
-     * its start, {1} the highest after the return, both in %.
-     */
-    DAY_BATTERY_RETURN,
-    /**
-     * The battery chip on a day a trip leaves after charging and charges after the return: {0} the level at its
-     * start, {1} at the departure, {2} the highest after the return, all in %.
-     */
-    DAY_BATTERY_CHARGE_RETURN,
     /** A later window of the same day: {0} its times, {1} the current in A. */
     DAY_LATER_WINDOW,
     /** The later windows of the same day: {0} the windows, separated by commas. */
@@ -377,37 +220,6 @@ public enum TextKey {
      * needs: {0} kWh, {1} the charge limit to set in the car or the charger in %.
      */
     NOTIFY_GRID_FULL_BODY,
-    /**
-     * The rest of the notification of a trip's grid charge that starts as planned: {0} the time to start, {1} the
-     * weekday of the departure, {2} its time, {3} the charge limit to set in %.
-     */
-    NOTIFY_TRIP_START_BODY,
-    /** The title of the notification of a trip's grid charge that has to start now. */
-    NOTIFY_TRIP_NOW_TITLE,
-    /**
-     * The rest of the notification of a trip's grid charge that has to start now, as little time is left: {0} the
-     * weekday of the departure, {1} its time, {2} the charge limit to set in %.
-     */
-    NOTIFY_TRIP_NOW_BODY,
-    /**
-     * The rest of the notification of a trip's grid charge that has to start now, outside the charging hours: {0} the
-     * weekday of the departure, {1} its time, {2} the charge limit to set in %.
-     */
-    NOTIFY_TRIP_NOW_OUTSIDE_BODY,
-    /** The title of the notification that asks whether the assumed battery level is right. */
-    NOTIFY_LEVEL_TITLE,
-    /**
-     * The rest of the notification that asks whether the assumed battery level is right: {0} the weekday of the trip's
-     * departure, {1} its time, {2} the battery level the plan starts from in %.
-     */
-    NOTIFY_LEVEL_BODY,
-    /** The title of the notification of a trip that even the plan leaves short. */
-    NOTIFY_SHORT_TITLE,
-    /**
-     * The rest of the notification of a trip that even the plan leaves short: {0} the weekday of the departure, {1} its
-     * time, {2} the distance the battery lacks, rounded up, {3} its unit.
-     */
-    NOTIFY_SHORT_BODY,
     /** The title of the test notification, which the command line asks for. */
     NOTIFY_TEST_TITLE,
     /** The rest of the test notification: {0} the app's name. */
@@ -801,10 +613,6 @@ public enum TextKey {
     FIELD_CAR_DAILY_DISTANCE,
     /** What the daily distance is. */
     FIELD_CAR_DAILY_DISTANCE_HINT,
-    /** The trip surcharge. */
-    FIELD_CAR_TRIP_SURCHARGE,
-    /** What the trip surcharge is. */
-    FIELD_CAR_TRIP_SURCHARGE_HINT,
     /** The house's own use, its baseload, which the screen asks for per day. */
     FIELD_HOUSEHOLD_USE,
     /** What the house's own use is and where to find it. */

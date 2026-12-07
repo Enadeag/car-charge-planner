@@ -14,19 +14,15 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.TypicalValues;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import javafx.scene.Node;
 
 /**
- * The car: its usable battery, its consumption and its daily distance, with typical values on request, and in Settings
- * the trip surcharge, which the page folds away ({@link #folded()}). Set-up leaves the trip surcharge out, and the
- * card then keeps the one stored.
+ * The car: its usable battery, its consumption and its daily distance, with typical values on request.
  */
 public final class CarCard implements ConfigPart {
 
@@ -34,9 +30,6 @@ public final class CarCard implements ConfigPart {
     private final NumberInput battery;
     private final NumberInput consumption;
     private final NumberInput distance;
-    private final NumberInput surcharge;
-    private final boolean showsSurcharge;
-    private final FieldRow surchargeRow;
     private final ProblemRows problems;
     private final TypicalMarks typical;
     private final CardView card;
@@ -45,24 +38,15 @@ public final class CarCard implements ConfigPart {
      * Makes the card, empty until {@link #load(EngineConfig)}.
      *
      * @param messages the texts, in the owner's language
-     * @param showsSurcharge whether the card has the trip surcharge field; without it the stored surcharge is kept
      */
-    public CarCard(Messages messages, boolean showsSurcharge) {
+    public CarCard(Messages messages) {
         this.messages = messages;
-        this.showsSurcharge = showsSurcharge;
         battery = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_BATTERY), 1, 1), "kWh", messages);
         consumption = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_CONSUMPTION), 0.5, 1), "kWh/100 km",
                 messages);
         distance = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_DAILY_DISTANCE), 5, 0), "km", messages);
-        surcharge = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CAR_TRIP_SURCHARGE), 1, 0), "%", messages);
         problems = new ProblemRows(messages);
         typical = new TypicalMarks();
-        // no typical value
-        surchargeRow = FieldRow.of(messages, TextKey.FIELD_CAR_TRIP_SURCHARGE, TextKey.FIELD_CAR_TRIP_SURCHARGE_HINT,
-                surcharge);
-        if (showsSurcharge) {
-            problems.add(ConfigSetting.CAR_TRIP_SURCHARGE, surchargeRow);
-        }
         card = new CardView(messages.text(TextKey.CARD_CAR), messages.text(TextKey.CARD_CAR_HINT),
                 row(ConfigSetting.CAR_BATTERY, TextKey.FIELD_CAR_BATTERY, TextKey.FIELD_CAR_BATTERY_HINT, battery),
                 row(ConfigSetting.CAR_CONSUMPTION, TextKey.FIELD_CAR_CONSUMPTION, TextKey.FIELD_CAR_CONSUMPTION_HINT,
@@ -81,16 +65,6 @@ public final class CarCard implements ConfigPart {
         return card;
     }
 
-    /**
-     * What the page shows of the car under its "More settings" fold, outside the card: the trip surcharge's row in
-     * Settings. The card keeps reading and checking it.
-     *
-     * @return the trip surcharge's row; empty in set-up, which leaves the trip surcharge out
-     */
-    public List<Node> folded() {
-        return showsSurcharge ? List.of(surchargeRow) : List.of();
-    }
-
     @Override
     public void load(EngineConfig config) {
         var car = config.system().car();
@@ -99,7 +73,6 @@ public final class CarCard implements ConfigPart {
             consumption.load(car.consumptionKwhPer100km());
             distance.load(car.kmPerDay());
         });
-        surcharge.load(car.tripSurcharge().value());
         problems.clear();
     }
 
@@ -112,7 +85,7 @@ public final class CarCard implements ConfigPart {
             return Optional.empty();
         }
         var system = config.system();
-        return car(system.car().tripSurcharge(), _ -> { }).map(car -> {
+        return car(_ -> { }).map(car -> {
             return config.withSystem(system.withHouseAndCar(system.house(), car),
                     new TypicalValues(typical.appliedTo(config.typical().system()), config.typical().panels()));
         });
@@ -125,16 +98,7 @@ public final class CarCard implements ConfigPart {
             return false;
         }
         inputs().forEach(Input::commitTyped);
-        return problems.showTyping() || car(Car.STANDARD_TRIP_SURCHARGE, problems::show).isEmpty();
-    }
-
-    /**
-     * Whether a field the page folds away shows a problem, so the page can open its fold.
-     *
-     * @return true when the trip surcharge's field shows one
-     */
-    public boolean foldedShowsProblem() {
-        return problems.shows(ConfigSetting.CAR_TRIP_SURCHARGE);
+        return problems.showTyping() || car(problems::show).isEmpty();
     }
 
     @Override
@@ -150,13 +114,10 @@ public final class CarCard implements ConfigPart {
     /**
      * The car as entered, after its record checked it; a refused value goes to {@code refused}.
      *
-     * @param stored the trip surcharge to keep when the card does not show the field
      */
-    private Optional<Car> car(Percent stored, Consumer<InvalidSetting> refused) {
+    private Optional<Car> car(Consumer<InvalidSetting> refused) {
         try {
-            var tripSurcharge = showsSurcharge
-                    ? Percent.of(ConfigSetting.CAR_TRIP_SURCHARGE, surcharge.value()) : stored;
-            return Optional.of(new Car(battery.value(), consumption.value(), distance.value(), tripSurcharge));
+            return Optional.of(new Car(battery.value(), consumption.value(), distance.value()));
         } catch (InvalidSetting e) {
             refused.accept(e);
             return Optional.empty();
@@ -172,8 +133,7 @@ public final class CarCard implements ConfigPart {
     }
 
     private List<Input> inputs() {
-        return showsSurcharge ? List.of(battery, consumption, distance, surcharge)
-                : List.of(battery, consumption, distance);
+        return List.of(battery, consumption, distance);
     }
 
     private FieldRow row(ConfigSetting setting, TextKey name, TextKey hint, Input input) {

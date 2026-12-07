@@ -22,10 +22,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import nl.enadeag.carchargeplanner.host.AppName;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -82,19 +79,16 @@ class DashboardLanguagesTest {
     }
 
     /**
-     * Every kind of day: one with two windows and grid energy, one that needs the grid charge and that a trip leaves on
-     * after a charge and charges after the return, one without a window; the grid advice with its longest texts, a
-     * full battery that still runs empty;
-     * and the advice for tomorrow's trip with its longest texts: solar power, a grid charge outside the charging hours
-     * and a charging stop; both providers refused their key.
+     * Every kind of day: one with two windows and grid energy, one that needs the grid charge and that a departure
+     * leaves on, one without a window; the grid advice with its longest texts, a full battery that still runs empty;
+     * both providers refused their key.
      */
     private static Outlook.Planned planned() {
         var today = DayPlans.of(TODAY, new Percent(50),
                 List.of(new Window(at(TODAY, 10), at(TODAY, 13), 10, 2.3, 7.3, 0.6),
                         new Window(at(TODAY, 14), at(TODAY, 15), 8, 1.8, 1.8, 0)),
                 new Percent(74), new Percent(80), new Percent(62), 12, sunny(TODAY));
-        // tomorrow a trip leaves after a charge and the car charges after the return: the longest battery chip and
-        // levels
+        // tomorrow a departure leaves after a charge
         var tomorrow = DayPlans.departing(TODAY.plusDays(1), new Percent(62), List.of(new Percent(99)), List.of(),
                 new Percent(100), new Percent(100), new Percent(22), 12, sunny(TODAY.plusDays(1)));
         var friday = DayPlans.of(TODAY.plusDays(2), new Percent(22), List.of(), new Percent(22), new Percent(80),
@@ -105,15 +99,8 @@ class DashboardLanguagesTest {
                 List.of(new ProviderId("forecast-solar"), new ProviderId("open-meteo")));
         return new Outlook.Planned(at(TODAY, 8), BRUSSELS, List.of(today, tomorrow, friday), new Percent(50), true,
                 Optional.of(new GridAdvice(TODAY.plusDays(1), -58, 88, 11.0, -8, Optional.of(night),
-                        Optional.of(new Percent(67)))), List.of(tripAdvice(today.windows())), source, 0.45,
+                        Optional.of(new Percent(67)))), List.of(), source, 0.45,
                 new Percent(30), new Percent(80));
-    }
-
-    private static TripAdvice tripAdvice(List<Window> solar) {
-        var grid = new TripGridCharge(new Window(at(TODAY, 23), at(TODAY.plusDays(1), 5), 16, 3.7, 0, 22.2),
-                TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS);
-        return new TripAdvice(trips().getFirst(), new Percent(100), solar, new Percent(74), Optional.of(grid),
-                new Percent(100), 87.4, new Percent(0), 100, new Percent(100), Optional.empty());
     }
 
     /** One of each kind: a whole day, part of a day, and a period over several days. */
@@ -123,14 +110,8 @@ class DashboardLanguagesTest {
                 new OneOffAwayPeriod(at(TODAY.plusDays(4), 18), at(TODAY.plusDays(6), 12)));
     }
 
-    /** A trip on one day, and one over two days that the owner makes without this car. */
-    private static List<Trip> trips() {
-        return List.of(new Trip(at(TODAY.plusDays(1), 7), at(TODAY.plusDays(1), 18), 312, false),
-                new Trip(at(TODAY.plusDays(1), 19), at(TODAY.plusDays(2), 21), 1250, true, true));
-    }
-
     /**
-     * Every day, the readout and the entries open, a refused away period, a refused trip, the message without a
+     * Every day, the readout and the entries open, a refused away period, the message without a
      * config and the one without a forecast, the plan and the latter below warnings that providers refused their key.
      */
     private List<String> problems(Language language, Optional<TextScale> scale) throws Exception {
@@ -143,12 +124,11 @@ class DashboardLanguagesTest {
             var view = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION, AppName.TITLE, messages);
             view.onBatteryEntered(_ -> { });
             view.onOneOffAwayChange(_ -> { }, _ -> { }, Models.CLOCK);
-            view.onTripChange(_ -> { }, (_, _) -> { }, _ -> { }, Models.CLOCK);
             view.lookup(".day-tabs").setStyle("-fx-open-tab-animation: none;"); // a growing tab is narrow on purpose
             stage = size.map(larger -> Scenes.show(view, ColorScheme.LIGHT, larger))
                     .orElseGet(() -> Scenes.show(view, ColorScheme.LIGHT));
             var found = new ArrayList<String>();
-            var plan = mapper.map(planned(), awayPeriods(), trips());
+            var plan = mapper.map(planned(), awayPeriods());
             for (int day = 0; day < 3; day++) {
                 view.show(plan);
                 ((TabPane) view.lookup(".day-tabs")).getSelectionModel().select(day);
@@ -165,13 +145,6 @@ class DashboardLanguagesTest {
                     .filter(button -> button.getText().equals(messages.text(TextKey.ONE_OFF_ADD))).findFirst().orElseThrow().fire();
             OneOffAwayEntry.enterTimes(view, messages.time(LocalTime.of(16, 0)), messages.time(LocalTime.of(10, 0)));
             OneOffAwayEntry.save(view);
-            found.addAll(check(view));
-            // tomorrow's trips, and the trip entry refusing a distance that is not a number
-            ((TabPane) view.lookup(".day-tabs")).getSelectionModel().select(1);
-            view.lookupAll(".button").stream().map(Button.class::cast)
-                    .filter(button -> button.getText().equals(messages.text(TextKey.TRIP_ADD))).findFirst().orElseThrow().fire();
-            TripEntry.distance(view, "far");
-            TripEntry.save(view);
             found.addAll(check(view));
             view.show(mapper.map(new Outlook.NotSetUp(Path.of("/home/owner/.config/car-charge-planner/engine.json"))));
             found.addAll(check(view));

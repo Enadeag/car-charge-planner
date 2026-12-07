@@ -10,6 +10,7 @@ import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
+import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryReading;
@@ -20,14 +21,12 @@ import nl.enadeag.carchargeplanner.engine.forecast.ForecastService;
 import nl.enadeag.carchargeplanner.engine.forecast.Providers;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.ToldTrips;
+import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
-import nl.enadeag.carchargeplanner.engine.trip.TripFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -66,10 +65,10 @@ class DashboardChangesTest {
                 providers,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, CLOCK),
-                new TripFile(folder.resolve("trips.json"), FILES, CLOCK),
+                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, CLOCK), CLOCK),
                 new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK), CLOCK,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                        new ToldTrips(folder.resolve("trip-notices.json"), FILES, CLOCK), _ -> { }));
+                        new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), _ -> { }));
         changes = new DashboardChanges(engine, new Background(handedOn::add, Runnable::run), unsaved::add);
     }
 
@@ -92,23 +91,6 @@ class DashboardChangesTest {
                 .contains(new Percent(72));
         assertThat(Files.exists(folder.resolve("away.json"))).isTrue();
         assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).isEmpty();
-        assertThat(unsaved).isEmpty();
-    }
-
-    @Test
-    void tripsAreAddedChangedAndRemovedOnTheSavingThreadInOrder() {
-        var trip = new Trip(NOW.plus(Duration.ofHours(2)), NOW.plus(Duration.ofHours(12)), 300, false);
-        var changed = new Trip(trip.departure(), trip.returnTime(), 300, true, true);
-        var other = new Trip(NOW.plus(Duration.ofDays(1)), NOW.plus(Duration.ofDays(2)), 80, false);
-        changes.addTrip(trip);
-        changes.addTrip(other);
-        changes.changeTrip(trip, changed);
-        changes.removeTrip(other);
-        assertThat(Files.exists(folder.resolve("trips.json"))).isFalse();
-
-        runTheSavingThread();
-
-        assertThat(new TripFile(folder.resolve("trips.json"), FILES, CLOCK).trips(NOW)).containsExactly(changed);
         assertThat(unsaved).isEmpty();
     }
 
@@ -149,15 +131,14 @@ class DashboardChangesTest {
 
     @Test
     void aRemovalThatCannotBeSavedIsReportedAsARemoval() throws Exception {
-        var trip = new Trip(NOW.plus(Duration.ofHours(2)), NOW.plus(Duration.ofHours(12)), 300, false);
-        changes.addTrip(trip);
+        changes.addAwayPeriod(AWAY);
         runTheSavingThread();
-        Files.delete(folder.resolve("trips.json"));
-        Files.createDirectory(folder.resolve("trips.json"));
+        Files.delete(folder.resolve("away.json"));
+        Files.createDirectory(folder.resolve("away.json"));
 
-        changes.removeTrip(trip);
+        changes.removeAwayPeriod(AWAY);
         runTheSavingThread();
 
-        assertThat(unsaved).extracting(UnsavedChange::kind).containsExactly(UnsavedChange.Kind.TRIP_REMOVAL);
+        assertThat(unsaved).extracting(UnsavedChange::kind).containsExactly(UnsavedChange.Kind.AWAY_PERIOD_REMOVAL);
     }
 }

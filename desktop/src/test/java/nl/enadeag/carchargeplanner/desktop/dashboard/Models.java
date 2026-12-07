@@ -8,16 +8,12 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.DashboardModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.parts.ChipModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.solar.SolarChartModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.solar.SolarChartModel.TickLabel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripOrigin;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayKind;
 import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -37,18 +33,6 @@ public final class Models {
     /** A Friday. */
     public static final LocalDate TODAY = LocalDate.of(2026, 7, 3);
 
-    public static final Trip TRIP_SATURDAY = new Trip(TODAY.plusDays(1).atTime(7, 30).atZone(BRUSSELS).toInstant(),
-            TODAY.plusDays(1).atTime(18, 0).atZone(BRUSSELS).toInstant(), 300, false);
-    public static final Trip TRIP_SUNDAY_NIGHT = new Trip(TODAY.plusDays(2).atTime(17, 0).atZone(BRUSSELS).toInstant(),
-            TODAY.plusDays(3).atTime(9, 30).atZone(BRUSSELS).toInstant(), 120, true);
-
-    /** The trip on Saturday, which Saturday lists. */
-    public static final TripsModel.Listed LISTED_SATURDAY = new TripsModel.Listed(TRIP_SATURDAY, TripOrigin.BY_HAND,
-            "Away 07:30 – 18:00 · 300 km there and back", "Entered by hand");
-    /** The trip from Sunday to Monday, which Sunday and Monday list. */
-    public static final TripsModel.Listed LISTED_SUNDAY_NIGHT = new TripsModel.Listed(TRIP_SUNDAY_NIGHT,
-            TripOrigin.BY_HAND, "Away Sun 5 Jul 17:00 – Mon 6 Jul 09:30 · 120 km there and back", "Entered by hand");
-
     public static final DayModel SUNNY_TODAY = new DayModel(TODAY, "Today", "Today", DayKind.SOLAR, "Charge window", "11:15 – 14:30",
             List.of("Set 10 A (2.3 kW)", "about 7.9 kWh"),
             List.of(new ChipModel(EnergySource.SOLAR, "92 % sun"), new ChipModel(EnergySource.CAR, "Battery 50 → 74 %"),
@@ -56,21 +40,21 @@ public final class Models {
             "The plan assumes the battery is at 50 %.",
             curve(3.6, List.of(window(11.25, 14.5)), OptionalDouble.of(8.2)),
             new BatteryModel(50, 74, 30, 80, "50 → 74 %", "min 30", "target 80", true),
-            List.of(), Optional.empty(), List.of());
+            Optional.empty());
 
     public static final DayModel CLOUDY_TOMORROW = new DayModel(TODAY.plusDays(1), "Sat", "Tomorrow", DayKind.NONE, "No charge window", "",
             List.of(), List.of(),
             "There is too little solar power while the car is home.",
             curve(0.9, List.of(), OptionalDouble.empty()),
             new BatteryModel(62, 62, 30, 80, "62 → 62 %", "min 30", "target 80", false),
-            List.of(), Optional.empty(), List.of(LISTED_SATURDAY));
+            Optional.empty());
 
     public static final DayModel GRID_SUNDAY = new DayModel(TODAY.plusDays(2), "Sun", "Sunday", DayKind.GRID, "No good window", "01:00 – 04:00",
             List.of("Set 16 A (3.7 kW)"), List.of(new ChipModel(EnergySource.GRID, "11.0 kWh from the grid")),
             "Charge from the grid to stay above the minimum.",
             curve(2.0, List.of(), OptionalDouble.empty()),
             new BatteryModel(20, 20, 30, 80, "20 → 20 %", "min 30", "target 80", false),
-            List.of(), Optional.empty(), List.of(LISTED_SUNDAY_NIGHT));
+            Optional.empty());
 
     public static final GridAdviceModel ADVICE = new GridAdviceModel("Grid advice", "Charge from the grid on Saturday night.",
             "Sunday is cloudy: charge 01:00 – 04:00 at 16 A to stay above 30 %.");
@@ -85,29 +69,6 @@ public final class Models {
     public static final OneOffAwayModel AWAY = new OneOffAwayModel(BRUSSELS, List.of(
             new OneOffAwayModel.Listed(AWAY_TOMORROW, "Tomorrow, all day"),
             new OneOffAwayModel.Listed(AWAY_SUNDAY, "Sun 5 Jul, 10:00 – 16:30")));
-
-    /** In km. */
-    public static final TripsModel TRIPS = new TripsModel(BRUSSELS);
-
-    /** Saturday's trip, which needs a grid charge tonight, as today's tab tells it. */
-    public static final TripAdviceModel ADVICE_SATURDAY_TODAY = new TripAdviceModel(EnergySource.GRID, "Trip advice",
-            "Trip tomorrow at 07:30, 300 km there and back.",
-            "Charge to 95% from the grid. Start tonight at 21:00. Set 16 A (3.7 kW), and a charge limit of "
-                    + "95% in the car or the charger.",
-            "Assuming a battery level of 50%.");
-
-    /** Saturday's trip, as Saturday's tab tells it. */
-    public static final TripAdviceModel ADVICE_SATURDAY = new TripAdviceModel(EnergySource.GRID, "Trip advice",
-            "Trip Saturday at 07:30, 300 km there and back.",
-            "Charge to 95% from the grid. Start Friday at 21:00. Set 16 A (3.7 kW), and a charge limit of "
-                    + "95% in the car or the charger.",
-            "Assuming a battery level of 50%.");
-
-    /** Sunday's trip, for which the plan charges enough. */
-    public static final TripAdviceModel ADVICE_SUNDAY = new TripAdviceModel(EnergySource.CAR, "Trip advice",
-            "Trip Sunday at 17:00, 120 km there and back.",
-            "The plan charges enough for it: the battery is at 62% when you leave.",
-            "Assuming a battery level of 50%.");
 
     /** A clock that stays at 08:12 today, when the plan of these models was made. */
     public static final InstantSource CLOCK = InstantSource.fixed(TODAY.atTime(8, 12).atZone(BRUSSELS).toInstant());
@@ -156,11 +117,10 @@ public final class Models {
     }
 
     /** The day with this advice on its tab instead of its own. */
-    public static DayModel with(DayModel day, List<TripAdviceModel> tripAdvice, Optional<GridAdviceModel> gridAdvice) {
-        var withTrips = new DayModel(day.date(), day.tab(), day.title(), day.kind(), day.heading(), day.hero(),
-                day.facts(), day.chips(), day.note(), day.curve(), day.battery(), tripAdvice,
-                Optional.empty(), day.trips());
-        return gridAdvice.map(withTrips::withGridAdvice).orElse(withTrips);
+    public static DayModel with(DayModel day, Optional<GridAdviceModel> gridAdvice) {
+        var without = new DayModel(day.date(), day.tab(), day.title(), day.kind(), day.heading(), day.hero(),
+                day.facts(), day.chips(), day.note(), day.curve(), day.battery(), Optional.empty());
+        return gridAdvice.map(without::withGridAdvice).orElse(without);
     }
 
     /** The warning that Open-Meteo refused its API key, as the mapper words it in English. */
@@ -176,28 +136,18 @@ public final class Models {
                 Duration.ofDays(2), Duration.ofHours(6), List.of());
     }
 
-    /** The plan of these days, with the away periods and trips. */
+    /** The plan of these days, with the away periods. */
     public static DashboardModel.Plan plan(DayModel... days) {
-        return new DashboardModel.Plan(List.of(days), AWAY, TRIPS, FOOTER, List.of());
+        return new DashboardModel.Plan(List.of(days), AWAY, FOOTER, List.of());
     }
 
     /** The same plan, with these warnings that providers refused their API key. */
     public static DashboardModel.Plan withKeyRefused(DashboardModel.Plan plan, String... lines) {
-        return new DashboardModel.Plan(plan.days(), plan.away(), plan.trips(), plan.footer(), List.of(lines));
+        return new DashboardModel.Plan(plan.days(), plan.away(), plan.footer(), List.of(lines));
     }
 
-    /** The plan of today, tomorrow and Sunday, with this grid advice on today's tab and no trip advice. */
+    /** The plan of today, tomorrow and Sunday, with this grid advice on today's tab. */
     public static DashboardModel.Plan plan(Optional<GridAdviceModel> advice) {
-        return plan(with(SUNNY_TODAY, List.of(), advice), CLOUDY_TOMORROW, GRID_SUNDAY);
-    }
-
-    /**
-     * The plan of today, tomorrow and Sunday with the trip advice where the mapper puts it: Saturday's trip, which
-     * asks to charge, on today's tab and Saturday's, Sunday's on Sunday's; and this grid advice on today's tab.
-     */
-    public static DashboardModel.Plan planWithTripAdvice(Optional<GridAdviceModel> advice) {
-        return plan(with(SUNNY_TODAY, List.of(ADVICE_SATURDAY_TODAY), advice),
-                with(CLOUDY_TOMORROW, List.of(ADVICE_SATURDAY), Optional.empty()),
-                with(GRID_SUNDAY, List.of(ADVICE_SUNDAY), Optional.empty()));
+        return plan(with(SUNNY_TODAY, advice), CLOUDY_TOMORROW, GRID_SUNDAY);
     }
 }

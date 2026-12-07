@@ -32,7 +32,7 @@ class SolarChartMapperTest {
 
     private static SolarChartModel curve(Outlook.Planned planned, int index, Messages messages) {
         return new SolarChartMapper(planned.zone(), messages)
-                .map(planned.dashboard(List.of(), List.of()).days().get(index));
+                .map(planned.dashboard(List.of()).days().get(index));
     }
 
     private static SolarChartModel curve(Outlook.Planned planned, int index) {
@@ -135,7 +135,7 @@ class SolarChartMapperTest {
                 midnight.plus(Duration.ofHours(hour + 1)), 2)).toList();
         var base = planned(midnight, false, day(date, 50, 50, steps));
         var kyivPlan = new Outlook.Planned(base.madeAt(), kyiv, base.days(), base.batteryLevelPct(), false,
-                base.gridAdvice(), base.tripAdvice(), base.forecastSource(), base.baseloadKw(), base.minimumPct(),
+                base.gridAdvice(), base.departures(), base.forecastSource(), base.baseloadKw(), base.minimumPct(),
                 base.targetPct());
 
         var curve = curve(kyivPlan, 0);

@@ -26,7 +26,6 @@ import nl.enadeag.carchargeplanner.engine.config.PlaceName;
 import nl.enadeag.carchargeplanner.engine.config.PanelSize;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
-import nl.enadeag.carchargeplanner.engine.config.TypicalValues;
 import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
 import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
@@ -148,8 +147,6 @@ class SetUpViewTest {
         Fx.run(() -> setUp.type(view, TextKey.FIELD_CAR_BATTERY, "75"));
         assertThat(Fx.call(() -> SetUpFixture.field(view, setUp.messages.text(TextKey.FIELD_CAR_DAILY_DISTANCE))))
                 .as("set-up asks for the daily distance").isNotNull();
-        assertThatThrownBy(() -> Fx.call(() -> setUp.field(view, TextKey.FIELD_CAR_TRIP_SURCHARGE)))
-                .as("set-up keeps the standard trip surcharge").hasMessageContaining("no field");
         next(view, 1);
         Fx.run(() -> setUp.choose(view, TextKey.FIELD_CHARGE_POWER, ChargePowerChoice.KW_11));
         next(view, 2);
@@ -183,8 +180,7 @@ class SetUpViewTest {
                 new WeeklyAwayPeriod(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)));
         assertThat(setUp.appSettings.read().mode()).isEqualTo(DisplayMode.WINDOW);
         assertThat(config.planning().chargingHours()).isEqualTo(ChargingHours.STANDARD);
-        assertThat(setUp.configPath).content().doesNotContain("chargingHours").doesNotContain("tripSurcharge");
-        assertThat(config.system().car().tripSurcharge()).isEqualTo(Car.STANDARD_TRIP_SURCHARGE);
+        assertThat(setUp.configPath).content().doesNotContain("chargingHours");
     }
 
     @Test

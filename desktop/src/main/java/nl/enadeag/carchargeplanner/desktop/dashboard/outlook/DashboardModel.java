@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.outlook;
 
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel;
 import java.util.List;
 
 /** Everything the dashboard shows, as plain text and values: no JavaFX, so the texts can be tested on their own. */
@@ -24,17 +23,16 @@ public sealed interface DashboardModel {
     List<String> keyRefused();
 
     /**
-     * A plan: one day after the other, today first, each with the advice and the trips its tab shows, and the away
+     * A plan: one day after the other, today first, each with the advice its tab shows, and the away
      * periods entered for the coming days.
      *
-     * @param days the days of the plan, today first, each with its trip advice, grid advice and trips; may be empty
+     * @param days the days of the plan, today first, each with its grid advice; may be empty
      * @param away the away periods entered for specific days that have not ended
-     * @param trips what the trips are told and entered in
      * @param footer the forecast's source and freshness
      * @param keyRefused a warning per provider that refused its API key, also while a fallback or an older forecast
      *     gives the plan; may be empty
      */
-    record Plan(List<DayModel> days, OneOffAwayModel away, TripsModel trips, String footer, List<String> keyRefused)
+    record Plan(List<DayModel> days, OneOffAwayModel away, String footer, List<String> keyRefused)
             implements DashboardModel {
 
         /**

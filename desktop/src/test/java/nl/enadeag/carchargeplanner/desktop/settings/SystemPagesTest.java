@@ -24,7 +24,6 @@ import nl.enadeag.carchargeplanner.engine.config.HomeChargePower;
 import nl.enadeag.carchargeplanner.engine.config.House;
 import nl.enadeag.carchargeplanner.engine.config.PanelArray;
 import nl.enadeag.carchargeplanner.engine.config.PanelSize;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.config.TiltChoice;
@@ -329,89 +328,6 @@ class SystemPagesTest {
         var config = stored();
         assertThat(config.system().car().usableBatteryKwh()).isEqualTo(75);
         assertThat(config.typical().system()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
-    }
-
-    @Test
-    void aChangedCarKeepsTheTripSurchargeTheCardDoesNotShow() throws Exception {
-        var view = openWith(config -> {
-            var system = config.system();
-            var car = system.car();
-            var surcharged = new Car(car.usableBatteryKwh(), car.consumptionKwhPer100km(), car.kmPerDay(), new Percent(20));
-            return config.withSystem(system.withHouseAndCar(system.house(), surcharged), config.typical());
-        });
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().system().car()).isEqualTo(new Car(75, 18, 40, new Percent(20)));
-    }
-
-    @Test
-    void theTripSurchargeShowsTheStoredOneAndSavesAnother() throws Exception {
-        var view = openWith(config -> withSurcharge(config, new Percent(20)));
-        assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_CAR_TRIP_SURCHARGE)).getText()))
-                .isEqualTo("20");
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_TRIP_SURCHARGE, "25");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().system().car()).isEqualTo(new Car(60, 18, 40, new Percent(25)));
-        assertThat(settings.configPath).content().containsPattern("\"tripSurchargePct\"\\s*:\\s*25");
-    }
-
-    @Test
-    void aTripSurchargeOutsideZeroToHundredIsRefusedAndNothingIsWritten() throws Exception {
-        var view = open();
-        var before = Files.readString(settings.configPath);
-
-        for (var typed : List.of("150", "-5")) {
-            assertThat(Fx.call(() -> {
-                settings.type(view, TextKey.FIELD_CAR_TRIP_SURCHARGE, typed);
-                return SettingsFixture.save(view);
-            })).isFalse();
-            var surcharge = Fx.call(() -> settings.control(view, TextKey.FIELD_CAR_TRIP_SURCHARGE));
-            assertThat(Fx.call(() -> SettingsFixture.shownWith(surcharge))).startsWith("Type a number from 0 to 100.");
-        }
-        assertThat(settings.configPath).hasContent(before);
-    }
-
-    @Test
-    void theStandardTripSurchargeStaysOutOfTheFileWhenAnotherValueIsSaved() throws Exception {
-        var view = open();
-        assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_CAR_TRIP_SURCHARGE)).getText()))
-                .isEqualTo("15");
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().system().car()).isEqualTo(new Car(75, 18, 40));
-        assertThat(settings.configPath).content().doesNotContain("tripSurcharge");
-    }
-
-    @Test
-    void changingTheTripSurchargeBackToTheStandardTakesItOutOfTheFile() throws Exception {
-        var view = openWith(config -> withSurcharge(config, new Percent(20)));
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_TRIP_SURCHARGE, "15");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(settings.configPath).content().doesNotContain("tripSurcharge");
-    }
-
-    private static EngineConfig withSurcharge(EngineConfig config, Percent surcharge) {
-        var system = config.system();
-        var car = system.car();
-        return config.withSystem(system.withHouseAndCar(system.house(),
-                new Car(car.usableBatteryKwh(), car.consumptionKwhPer100km(), car.kmPerDay(), surcharge)),
-                config.typical());
     }
 
     /** The example config with this charger, nothing typical, written back before Settings opens on its page. */
@@ -990,11 +906,10 @@ class SystemPagesTest {
     }
 
     @Test
-    void theTripSurchargeIsFoldedWithTheHouseholdUseUnderOneMoreSettingsAndTheDailyDistanceIsNot() throws Exception {
+    void theHouseholdUseIsFoldedUnderOneMoreSettingsAndTheDailyDistanceIsNot() throws Exception {
         var view = openWithHouse(Language.ENGLISH, 0.35);
-        var surcharge = settings.control(view, TextKey.FIELD_CAR_TRIP_SURCHARGE);
 
-        assertThat(Fx.call(() -> Scenes.reallyVisible(surcharge))).isFalse();
+        assertThat(Fx.call(() -> houseUseShown(view))).isFalse();
         assertThat(Fx.call(() -> Scenes.all(view).stream().filter(node -> node instanceof Button button
                 && button.getText().endsWith(" " + settings.messages.text(TextKey.MORE_SETTINGS))).count()))
                 .isEqualTo(1);
@@ -1002,7 +917,7 @@ class SystemPagesTest {
                 .isTrue();
         Fx.run(() -> houseFoldRow(view).fire());
 
-        assertThat(Fx.call(() -> Scenes.reallyVisible(surcharge) && houseUseShown(view))).isTrue();
+        assertThat(Fx.call(() -> houseUseShown(view))).isTrue();
     }
 
     @Test

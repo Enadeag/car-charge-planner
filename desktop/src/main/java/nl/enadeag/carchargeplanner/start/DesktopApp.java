@@ -25,6 +25,7 @@ import nl.enadeag.carchargeplanner.desktop.theme.WindowTheme;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.ForecastUse;
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet;
+import nl.enadeag.carchargeplanner.engine.notify.Announcement;
 import nl.enadeag.carchargeplanner.engine.notify.Notifier;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
@@ -180,7 +181,12 @@ public final class DesktopApp {
         var keychain = parts.keychain();
         closing.add("the keychain", keychain::close);
         var apiKeys = new ApiKeys(keychain, secretsFile, KeyFallback.PRIVATE_FILE, Clock.systemUTC());
-        var engine = engine(http, apiKeys, dataFolder, notice -> notifications.send(texts.notification(notice)));
+        var engine = engine(http, apiKeys, dataFolder, notice -> {
+            // the battery check before a departure gets its words with the away entry's distance (#606)
+            if (notice instanceof Announcement announcement) {
+                notifications.send(texts.notification(announcement));
+            }
+        });
         var planning = PlanSchedule.following(engine,
                 Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("planner").daemon().factory()));
         closing.add("the planning", planning::stop);
@@ -202,7 +208,7 @@ public final class DesktopApp {
         // only now: on Windows the first announcement needs the tray icon to show it
         planning.start(() -> {
             var outlook = engine.round(ForecastUse.ASK_PROVIDERS);
-            dashboard.show(outlook, engine.awayPeriods(), engine.trips());
+            dashboard.show(outlook, engine.awayPeriods());
             trayPresenter.show(outlook);
             windows.setUpOffer().follow(outlook);
         });
@@ -240,7 +246,7 @@ public final class DesktopApp {
         // a change can only fail after the owner made it on the dashboard, which is made by then
         var changes = new DashboardChanges(engine, saving, unsaved -> dashboardMade.join().changeNotSaved(unsaved));
         var actions = new DashboardActions(changes::setBatteryLevel, changes::addAwayPeriod,
-                changes::removeAwayPeriod, changes::addTrip, changes::changeTrip, changes::removeTrip,
+                changes::removeAwayPeriod,
                 () -> setUpOffer.openSettingsOrSetUp(Category.AWAY),
                 () -> setUpOffer.openSettingsOrSetUp(Category.SOLAR), setUp::open, this::quit);
         var dashboard = makeOnFx(() -> new Dashboard(icon, AppName.TITLE,

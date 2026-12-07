@@ -8,15 +8,14 @@ import nl.enadeag.carchargeplanner.desktop.settings.page.PageView;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
-import java.util.ArrayList;
 import java.util.Optional;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * The car, with typical values on request, and under "More settings" the car's trip surcharge and the house's own use,
- * with a typical value of its own. The fold is closed each time the page loads, and opens while one of its fields
+ * The car, with typical values on request, and under "More settings" the house's own use, with a typical value of its
+ * own. The fold is closed each time the page loads, and opens while one of its fields
  * shows a problem.
  */
 public final class CarHousePage implements ConfigPage {
@@ -36,11 +35,9 @@ public final class CarHousePage implements ConfigPage {
     public CarHousePage(Messages messages) {
         this.messages = messages;
         this.view = new PageView(messages.text(Category.CAR_HOUSE.title()));
-        car = new CarCard(messages, true);
+        car = new CarCard(messages);
         house = new HouseCard(messages);
-        var folded = new ArrayList<>(car.folded());
-        folded.addAll(house.rows());
-        more = new Fold(messages.text(TextKey.MORE_SETTINGS), folded.toArray(Node[]::new));
+        more = new Fold(messages.text(TextKey.MORE_SETTINGS), house.rows().toArray(Node[]::new));
         moreCard = new VBox(more);
         moreCard.getStyleClass().addAll("card", "settings-card");
     }
@@ -90,7 +87,7 @@ public final class CarHousePage implements ConfigPage {
     public boolean showProblems() {
         var carRefused = car.showProblems();
         var houseRefused = house.showProblems();
-        more.holdOpen(houseRefused || car.foldedShowsProblem());
+        more.holdOpen(houseRefused);
         return carRefused || houseRefused;
     }
 }

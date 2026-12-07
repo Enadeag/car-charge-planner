@@ -3,9 +3,6 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.outlook;
 import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceMapper;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayMapper;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayMapper;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceMapper;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripMapper;
-import nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Outlook;
@@ -13,7 +10,6 @@ import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,33 +42,32 @@ public final class OutlookMapper {
     }
 
     /**
-     * The outlook in words, without away periods entered for specific days or trips, as set-up's preview shows it.
+     * The outlook in words, without away periods entered for specific days, as set-up's preview shows it.
      *
      * @param outlook the engine's plan, or why there is none; never null
      * @return a plan with its days, or why there is none when there is no plan or it has no days; only an outlook
      *     with a plan has a footer, also when the plan has no days, because only a plan has a forecast to credit
      */
     public DashboardModel map(Outlook outlook) {
-        return map(outlook, List.of(), List.of());
+        return map(outlook, List.of());
     }
 
     /**
-     * The outlook in words, with the away periods the owner entered for specific days and the trips.
+     * The outlook in words, with the away periods the owner entered for specific days.
      *
      * @param outlook the engine's plan, or why there is none; never null
      * @param away the stored away periods entered for specific days, in order of their start; may be empty, and those
      *     that ended before the plan was made are left out
-     * @param trips the stored trips, in order of their departure; may be empty
      * @return a plan with its days, or why there is none when there is no plan or it has no days; only an outlook
      *     with a plan has a footer, also when the plan has no days, because only a plan has a forecast to credit;
      *     with a plan or without a forecast, a warning per provider that refused its API key
      */
-    public DashboardModel map(Outlook outlook, List<OneOffAwayPeriod> away, List<Trip> trips) {
+    public DashboardModel map(Outlook outlook, List<OneOffAwayPeriod> away) {
         return switch (outlook) {
             case Outlook.Planned planned when planned.days().isEmpty() -> new DashboardModel.NoPlan(
                     messages.text(TextKey.NO_FORECAST), messages.text(TextKey.NO_FORECAST_NO_DAYS),
                     footer(planned.footer(), planned.zone()), false, keyRefused(planned.footer().keyRefusedBy()));
-            case Outlook.Planned planned -> plan(planned, away, trips);
+            case Outlook.Planned planned -> plan(planned, away);
             case Outlook.NoForecast none -> new DashboardModel.NoPlan(messages.text(TextKey.NO_FORECAST),
                     noForecast(none, messages), "", false, keyRefused(none.keyRefusedBy()));
             case Outlook.NotSetUp _ ->
@@ -117,22 +112,19 @@ public final class OutlookMapper {
                 : messages.text(TextKey.NO_FORECAST_DETAIL, none.reason());
     }
 
-    private DashboardModel.Plan plan(Outlook.Planned planned, List<OneOffAwayPeriod> away, List<Trip> trips) {
-        var dashboard = planned.dashboard(away, trips);
+    private DashboardModel.Plan plan(Outlook.Planned planned, List<OneOffAwayPeriod> away) {
+        var dashboard = planned.dashboard(away);
         var dayMapper = new DayMapper(messages, dashboard.zone(), dashboard.levels());
-        var tripAdvice = new TripAdviceMapper(dashboard.zone(), messages);
         var grid = new GridAdviceMapper(dashboard.zone(), dashboard.levels(), messages);
-        var listed = new TripMapper(dashboard.zone(), messages);
         var days = dashboard.days().stream()
                 .map(day -> {
-                    var model = dayMapper.map(day, tripAdvice.map(dashboard, day))
-                            .withTrips(dashboard.tripsOn(day).stream().map(listed::map).toList());
+                    var model = dayMapper.map(day);
                     return dashboard.gridAdviceOn(day).map(advice -> model.withGridAdvice(grid.map(advice)))
                             .orElse(model);
                 })
                 .toList();
         var coming = new OneOffAwayMapper(dashboard.zone(), messages).map(dashboard.away());
-        return new DashboardModel.Plan(days, coming, new TripsModel(dashboard.zone()),
+        return new DashboardModel.Plan(days, coming,
                 footer(dashboard.footer(), dashboard.zone()), keyRefused(dashboard.footer().keyRefusedBy()));
     }
 
