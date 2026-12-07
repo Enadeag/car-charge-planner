@@ -70,7 +70,7 @@ The first start opens set-up. The archive is not signed yet either.
 
 ## Android
 
-It needs Android 10 or newer. It is an APK on the release page, `car-charge-planner-android-<version>.apk` of the release tagged `android-v<version>`; you can download it on the phone, or on a computer and copy it over. The APK is signed with the app's own release key, and does not update itself.
+It needs Android 10 or newer. It is an APK on the release page, `car-charge-planner-android-<version>.apk`, in the same release as the desktop downloads; you can download it on the phone, or on a computer and copy it over. The APK is signed with the app's own release key, and does not update itself.
 
 **Install.**
 
@@ -116,7 +116,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 ## Where a download comes from
 
-GitHub attests each download of a release, the Android APK too: a signed record that it was built by this repository's release workflow from the release's tag (`android-v<version>` for the APK). With the [GitHub CLI](https://cli.github.com), check a download with `gh attestation verify <file> -R Enadeag/car-charge-planner`; it says which workflow run built it, or fails.
+GitHub attests each download of a release, the Android APK too: a signed record that it was built by this repository's release workflow from the release's tag (`v<version>`). With the [GitHub CLI](https://cli.github.com), check a download with `gh attestation verify <file> -R Enadeag/car-charge-planner`; it says which workflow run built it, or fails.
 
 Each release also has an SBOM (CycloneDX) for Linux, `car-charge-planner-<version>-linux.cdx.json`, and one for Windows, `-windows.cdx.json`, which list every library and the Java runtime the downloads hold, with their versions. The Linux one covers the `tar.gz`, the `.deb` and the `.rpm`: they hold the same app.
 
