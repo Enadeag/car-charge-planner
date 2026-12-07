@@ -1,5 +1,5 @@
 ---
-status: accepted; layer 2 withdrawn by ADR 0010
+status: superseded; layer 2 withdrawn by ADR 0010, layer 1 replaced by ADR 0012 (2026-12-07)
 ---
 
 # Trips: the plan makes sure the car can make them, and the calendar can supply them
