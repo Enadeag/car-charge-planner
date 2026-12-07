@@ -104,16 +104,19 @@ public enum TextKey {
     ADVICE_SET,
     /** The grid advice when no day has room for a grid charge. */
     ADVICE_NO_ROOM,
-    /** The title of the advice for a departure with a distance, with a window: {0} the limit in %, {1} the day, {2} the time. */
+    /**
+     * The title of the advice for a departure with a distance, with a window: {0} the limit in %, {1} the day, {2} the
+     * time.
+     */
     ADVICE_DEADLINE_TITLE,
-    /** The title of that advice without a window: {0} kWh, {1} the day, {2} the time of the deadline. */
-    ADVICE_DEADLINE_TITLE_NO_WINDOW,
     /** The title of that advice when nothing can be charged in time: {0} the day, {1} the time of the deadline. */
     ADVICE_DEADLINE_TITLE_NOTHING,
     /** What that advice charges, with its window: {0} kWh, {1} the window's day, {2} its times. */
     ADVICE_DEADLINE_WINDOW,
     /** What the departure's charge cannot fix: {0} the km short. */
     ADVICE_DEADLINE_SHORT,
+    /** What the departure's drive is short when no charge fits: {0} the km short. */
+    ADVICE_DEADLINE_SHORT_NO_WINDOW,
     /** Why the grid charge, when the battery would run empty: {0} the day in a sentence, {1} the minimum in %. */
     ADVICE_RUNS_EMPTY,
     /** Why the grid charge: {0} the day in a sentence, {1} the end level in %, {2} the minimum in %. */

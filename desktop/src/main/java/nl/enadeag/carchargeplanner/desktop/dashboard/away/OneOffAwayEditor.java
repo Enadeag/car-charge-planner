@@ -26,8 +26,8 @@ import javafx.scene.layout.VBox;
 
 /**
  * Where the owner enters an away period on one day: the whole day, or part of it from a time to a time, and the
- * optional distance there and back, with Save and Cancel; Enter saves and Escape cancels. A period that is not valid is not saved: the entry says why, stays open and
- * puts the focus where the owner can fix it.
+ * optional distance there and back, with Save and Cancel; Enter saves and Escape cancels. A period that is not valid
+ * is not saved: the entry says why, stays open and puts the focus where the owner can fix it.
  */
 final class OneOffAwayEditor extends VBox {
 

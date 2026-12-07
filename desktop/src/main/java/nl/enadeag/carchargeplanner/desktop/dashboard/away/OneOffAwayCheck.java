@@ -72,18 +72,18 @@ final class OneOffAwayCheck {
         };
     }
 
-    /** The period with the distance as typed, which may be empty for none; digits only, so no sign or separator. */
+    /** The period with the distance as typed, which may be empty for none; digits only, so a sign or separator is not. */
     private static Checked withDistance(OneOffAwayPeriod period, String typed) {
         var text = typed.strip();
         if (text.isEmpty()) {
             return new Checked.Valid(period);
         }
-        if (!text.matches("-?[0-9]+")) {
+        if (!text.matches("[0-9]+")) {
             return new Checked.Refused(TextKey.ONE_OFF_DISTANCE_NOT_WHOLE);
         }
         // more digits than the longest distance has are far above it; this also keeps parseInt from overflowing
         int km = text.length() > 9 ? Integer.MAX_VALUE : Integer.parseInt(text);
-        if (km <= 0 || km > OneOffAwayPeriod.MAX_DISTANCE_KM) {
+        if (km == 0 || km > OneOffAwayPeriod.MAX_DISTANCE_KM) {
             return new Checked.Refused(TextKey.ONE_OFF_DISTANCE_OUT_OF_RANGE);
         }
         return new Checked.Valid(period.withDistance(km));

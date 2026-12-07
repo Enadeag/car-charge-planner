@@ -16,8 +16,8 @@ import javafx.scene.layout.VBox;
 
 /**
  * The card with the selected day's battery: its heading, the levels in figures and the bar, and on a day with a
- * departure with a distance the level at the departure. On today's card the owner
- * can enter the level the car shows, with the Update button or by tapping the bar.
+ * departure with a distance the level at the departure. On today's card the owner can enter the level the car shows,
+ * with the Update button or by tapping the bar.
  */
 public final class BatteryCard extends VBox {
 

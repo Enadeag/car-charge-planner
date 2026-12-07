@@ -51,9 +51,8 @@ public final class GridAdviceMapper {
         var title = advice.window()
                 .map(window -> messages.text(TextKey.ADVICE_DEADLINE_TITLE,
                         messages.whole(window.chargeLimitPct().value()), day, time))
-                .orElseGet(() -> advice.energyKwh() > 0
-                        ? messages.text(TextKey.ADVICE_DEADLINE_TITLE_NO_WINDOW, energy, day, time)
-                        : messages.text(TextKey.ADVICE_DEADLINE_TITLE_NOTHING, day, time));
+                // without a window nothing is charged, whatever tiny energy the engine leaves in the noise
+                .orElseGet(() -> messages.text(TextKey.ADVICE_DEADLINE_TITLE_NOTHING, day, time));
         var detail = new StringJoiner(" ");
         advice.window().ifPresent(window -> {
             detail.add(messages.text(TextKey.ADVICE_DEADLINE_WINDOW, energy, messages.inSentence(window.day()),
@@ -61,12 +60,10 @@ public final class GridAdviceMapper {
             detail.add(messages.text(TextKey.ADVICE_SET, window.window().amps(),
                     messages.decimal(window.window().powerKw()), messages.whole(window.chargeLimitPct().value())));
         });
-        if (advice.window().isEmpty() && advice.energyKwh() > 0) {
-            detail.add(messages.text(TextKey.ADVICE_NO_ROOM));
-        }
         double kmShort = Math.ceil(deadline.kmShort());
         if (kmShort > 0) {
-            detail.add(messages.text(TextKey.ADVICE_DEADLINE_SHORT, messages.whole(kmShort)));
+            detail.add(messages.text(advice.window().isPresent() ? TextKey.ADVICE_DEADLINE_SHORT
+                    : TextKey.ADVICE_DEADLINE_SHORT_NO_WINDOW, messages.whole(kmShort)));
         }
         return new GridAdviceModel(messages.text(TextKey.ADVICE_LABEL), title, detail.toString());
     }

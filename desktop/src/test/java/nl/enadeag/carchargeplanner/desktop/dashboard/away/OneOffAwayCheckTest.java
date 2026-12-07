@@ -44,7 +44,8 @@ class OneOffAwayCheckTest {
     @Test
     void theWholeDayIsStillValidInTheEveningOfThatDayButNotAfterItEnded() {
         assertThat(onDayAt(DAY, at(DAY, 23, 59)).wholeDay("")).isInstanceOf(Checked.Valid.class);
-        assertThat(onDayAt(DAY, at(DAY.plusDays(1), 0, 0)).wholeDay("")).isEqualTo(new Checked.Refused(TextKey.ONE_OFF_PASSED));
+        assertThat(onDayAt(DAY, at(DAY.plusDays(1), 0, 0)).wholeDay(""))
+                .isEqualTo(new Checked.Refused(TextKey.ONE_OFF_PASSED));
     }
 
     @ParameterizedTest
@@ -86,7 +87,8 @@ class OneOffAwayCheckTest {
     @ParameterizedTest
     @CsvSource({"17:00, 9:00", "10:00, 10:00", "23:59, 0:00", "10:01, 10:00"})
     void anEndAtOrBeforeTheStartIsRefused(String start, String end) {
-        assertThat(morning().partOfDay(start, end, "")).isEqualTo(new Checked.Refused(TextKey.ONE_OFF_END_BEFORE_START));
+        assertThat(morning().partOfDay(start, end, ""))
+                .isEqualTo(new Checked.Refused(TextKey.ONE_OFF_END_BEFORE_START));
     }
 
     @Test
@@ -94,7 +96,8 @@ class OneOffAwayCheckTest {
         var springForward = LocalDate.of(2026, 3, 29);
         var check = onDayAt(springForward, at(springForward.minusDays(1), 12, 0));
 
-        assertThat(check.partOfDay("2:30", "3:30", "")).isEqualTo(new Checked.Refused(TextKey.ONE_OFF_END_BEFORE_START));
+        assertThat(check.partOfDay("2:30", "3:30", ""))
+                .isEqualTo(new Checked.Refused(TextKey.ONE_OFF_END_BEFORE_START));
     }
 
     @Test
@@ -151,13 +154,13 @@ class OneOffAwayCheckTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"far", "3.5", "1,000", "300 km", "1e3"})
+    @ValueSource(strings = {"far", "3.5", "1,000", "300 km", "1e3", "-5"})
     void aDistanceThatIsNotAWholeNumberIsRefusedAsSuch(String typed) {
         assertThat(morning().wholeDay(typed)).isEqualTo(new Checked.Refused(TextKey.ONE_OFF_DISTANCE_NOT_WHOLE));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-5", "20001", "99999999999999"})
+    @ValueSource(strings = {"0", "20001", "99999999999999"})
     void aDistanceOutsideTheEnginesBoundsIsRefusedAsSuch(String typed) {
         assertThat(morning().wholeDay(typed)).isEqualTo(new Checked.Refused(TextKey.ONE_OFF_DISTANCE_OUT_OF_RANGE));
     }

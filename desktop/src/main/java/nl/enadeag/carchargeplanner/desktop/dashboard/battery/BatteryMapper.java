@@ -38,8 +38,8 @@ public final class BatteryMapper {
         return new BatteryModel(level, after, minimum, target,
                 messages.text(TextKey.BATTERY_LEVELS, pct(level), pct(after)),
                 messages.text(TextKey.BATTERY_MINIMUM, pct(minimum)), messages.text(TextKey.BATTERY_TARGET, pct(target)),
-                battery.departurePct().map(departure -> messages.text(TextKey.BATTERY_DEPARTURE, pct(departure.value())))
-                        .orElse(""),
+                battery.departurePct()
+                        .map(departure -> messages.text(TextKey.BATTERY_DEPARTURE, pct(departure.value()))).orElse(""),
                 day.name() instanceof DayName.Today);
     }
 

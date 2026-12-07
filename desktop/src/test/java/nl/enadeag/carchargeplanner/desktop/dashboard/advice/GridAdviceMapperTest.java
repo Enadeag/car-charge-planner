@@ -53,12 +53,20 @@ class GridAdviceMapperTest {
         assertThat(map(departure(42.2, window), Language.ENGLISH).detail())
                 .endsWith("Even then the drive is 43 km short. Plan a charging stop.");
         assertThat(map(departure(42.2, window), Language.DUTCH).detail())
-                .endsWith("Zelfs dan is de rit 43 km te kort. Plan een laadstop.");
+                .endsWith("Zelfs dan komt de rit 43 km tekort. Plan een laadstop.");
     }
 
     @Test
-    void withoutAWindowTheTitleNamesTheEnergyAndTheDeadline() {
-        assertThat(map(departure(0, Optional.empty()), Language.ENGLISH).title())
-                .isEqualTo("Charge 11.0 kWh from the grid before tomorrow 07:00.");
+    void withoutAWindowNothingIsChargedWhateverTinyEnergyIsLeftAndTheKmShortAreSaidWithoutEvenThen() {
+        var advice = new GridAdviceView(SATURDAY, 0.04, 0, 0, true, true, Optional.empty(),
+                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), 120.5)));
+
+        var english = map(advice, Language.ENGLISH);
+        var dutch = map(advice, Language.DUTCH);
+
+        assertThat(english.title()).isEqualTo("No charge fits before tomorrow 07:00.");
+        assertThat(english.detail()).isEqualTo("The drive is 121 km short. Plan a charging stop.");
+        assertThat(dutch.title()).isEqualTo("Laden lukt niet meer vóór morgen 07:00.");
+        assertThat(dutch.detail()).isEqualTo("De rit komt 121 km tekort. Plan een laadstop.");
     }
 }
