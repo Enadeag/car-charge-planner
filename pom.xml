@@ -25,9 +25,8 @@
     <maven.compiler.release>25</maven.compiler.release>
     <!-- surefire's test class order; see the surefire plugin below -->
     <surefire.runOrder>alphabetical</surefire.runOrder>
-    <!-- left out of every build: the tests that reach the network, which the live profile runs, and the one that
-         writes the documentation's pictures, which the screenshots profile runs -->
-    <test.excludedGroups>live,screenshots</test.excludedGroups>
+    <!-- left out of every build: the tests that reach the network, which the live profile runs -->
+    <test.excludedGroups>live</test.excludedGroups>
     <!-- the coverage profile sets it to JaCoCo's agent -->
     <argLine></argLine>
 
@@ -323,16 +322,6 @@
       <properties>
         <test.excludedGroups></test.excludedGroups>
         <groups>live</groups>
-      </properties>
-    </profile>
-    <!-- ./mvnw test -Pscreenshots makes the documentation's pictures in docs/screenshots/java again, offscreen on
-         JavaFX's headless platform, and writes only those whose pixels changed (CONTRIBUTING.md, Pictures in the
-         documentation) -->
-    <profile>
-      <id>screenshots</id>
-      <properties>
-        <test.excludedGroups></test.excludedGroups>
-        <groups>screenshots</groups>
       </properties>
     </profile>
     <!-- ./mvnw verify -Pcoverage: JaCoCo's report in each module's target/site/jacoco/, and the build fails when a

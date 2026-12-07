@@ -118,6 +118,7 @@ On a real desktop, with the packaged app (see [Packaging](packaging.md)):
 - [ ] At 150% and 200% scaling nothing is cut off.
 - [ ] Switching the system between light and dark while the app runs switches the app.
 - [ ] A second start shows the running app's dashboard and ends.
+- [ ] Refresh the screenshots by hand if screens changed (see [Pictures in the documentation](packaging.md#pictures-in-the-documentation)).
 
 ## What a test should do
 
