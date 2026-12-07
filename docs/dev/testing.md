@@ -90,7 +90,7 @@ Where the keychain cannot be used, the API keys are kept in `secrets.json`, whic
 On a real desktop, with the packaged app (see [Packaging](packaging.md)):
 
 - [ ] `./mvnw test -Plive` passes.
-- [ ] The tray icon shows and reads well on KDE Plasma and Windows 11, each in light and dark. GNOME joins this list once it has been tested (#52).
+- [ ] The tray icon, one look in the app icon's colours, shows and reads well on KDE Plasma and Windows 11, each with a light and a dark panel or taskbar. GNOME joins this list once it has been tested (#52).
 - [ ] Clicking a notification opens the dashboard: `car-charge-planner test-notification` shows one on demand.
 - [ ] Keychain: in a desktop session the API key is kept in the keychain; without one (on Linux, no Secret Service) it falls back to `secrets.json` (the log says where the API keys are kept).
 - [ ] Start at login: switch it on, log out and in again, and the app starts; switch it off, and it does not.

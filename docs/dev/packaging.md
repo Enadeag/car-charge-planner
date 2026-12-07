@@ -14,7 +14,7 @@ Both scripts take jlink's options, such as the modules and locales, from `src/pa
 
 `sh tools/scan-sbom.sh target/dist/*.cdx.json` checks SBOMs against the [OSV](https://osv.dev) vulnerability database with a pinned, checksum-checked OSV-Scanner, and fails on any known vulnerability; the release workflow runs it on both SBOMs, the Linux one and the Windows one. A finding that was looked at and does not reach the app goes in `osv-scanner.toml` at the repository root, with the reason and a date it expires. OSV knows the libraries, not the Java runtime: that is what [Java updates](ci-and-releasing.md#java-updates) is for.
 
-The app icon's drawings are in `src/packaging/icons/`: `car-charge-planner.svg` is the icon the PNGs in `desktop/src/main/resources/.../desktop/system/icons/` and `src/packaging/windows/car-charge-planner.ico` show, and `car-charge-planner-symbolic.svg` has the shapes the tray icon draws (`StatusIcon`).
+The app icon's drawings are in `src/packaging/icons/`: `car-charge-planner.svg` is the icon the PNGs in `desktop/src/main/resources/.../desktop/system/icons/` and `src/packaging/windows/car-charge-planner.ico` show, and `car-charge-planner-symbolic.svg` has the shapes the tray icon draws (`StatusIcon`), in the app icon's colours so that one icon reads on a light and on a dark panel.
 
 ## Pictures in the documentation
 

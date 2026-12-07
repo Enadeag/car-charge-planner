@@ -1,17 +1,17 @@
 package nl.enadeag.carchargeplanner.desktop.settings.setup;
 
+import nl.enadeag.carchargeplanner.desktop.DisplayScale;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.settings.SettingsFixture;
+import nl.enadeag.carchargeplanner.desktop.settings.page.WindowSize;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStorage;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStores;
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
-import nl.enadeag.carchargeplanner.desktop.system.TextSize;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
@@ -162,16 +162,14 @@ final class SetUpFixture {
         return open(ColorScheme.LIGHT);
     }
 
-    /**
-     * The view as set-up opens it, on its first step, light, with the system's text this much larger and the window
-     * as much, in no window.
-     */
-    SetUpView open(TextScale scale) throws Exception {
+    /** The view as set-up opens it, on its first step, light, at a display scale, in no window. */
+    SetUpView open(DisplayScale scale) throws Exception {
         return Fx.call(() -> {
             var view = SetUpView.of(stores(), keysFile(), opened::add, Fx.REDUCED_MOTION, AppName.TITLE, () -> closed++,
                     chosen -> finished++, background, messages);
-            // as large as the app makes its window for the larger text: so many lines of it
-            Scenes.layOut(view, ColorScheme.LIGHT, scale, scale.of(50 * 13), scale.of(46 * 13));
+            // as large as the app makes its window: so many lines of text, but no larger than the screen
+            var size = WindowSize.on(50, 46, 13, scale.screen());
+            Scenes.layOut(view, ColorScheme.LIGHT, size.getWidth(), size.getHeight());
             var start = new SettingsStorage(stores()).read();
             view.start(start, SetUpDraft.of(start, EngineConfig.setUpDraft(ZoneId.of("Europe/Amsterdam"),
                     engine.providers().getFirst().id())), SetUpStep.WELCOME);
@@ -212,7 +210,7 @@ final class SetUpFixture {
     SetUpWindow window(LanguageChoice language, SimpleObjectProperty<Appearance> saved) throws Exception {
         return Fx.call(() -> new SetUpWindow(stores(), keysFile(), opened::add, chosen -> finished++,
                 ZoneId.of("Europe/Amsterdam"), new SetUpWindow.Looks(new SimpleObjectProperty<>(ColorScheme.LIGHT),
-                        saved, Fx.REDUCED_MOTION, new SimpleObjectProperty<>(TextSize.NORMAL)), new AppIcon(), AppName.TITLE, language, background));
+                        saved, Fx.REDUCED_MOTION), new AppIcon(), AppName.TITLE, language, background));
     }
 
     void close() throws Exception {

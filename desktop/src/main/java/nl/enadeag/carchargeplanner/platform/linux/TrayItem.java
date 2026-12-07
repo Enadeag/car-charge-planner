@@ -16,36 +16,32 @@ final class TrayItem implements StatusNotifierItem, Properties {
 
     private final String id;
     private final String title;
-    private final String iconThemePath;
     private final Consumer<Point2D> onActivate;
     /** Replaced as a whole, so the panel never reads the icon of one status with the tooltip of another. */
     private volatile Look look;
 
-    private record Look(String iconName, List<Pixmap> pixmaps, String text) {
+    private record Look(List<Pixmap> pixmaps, String text) {
     }
 
     /**
-     * The id is the same in every run; an empty iconThemePath means the panel's own icon theme; onActivate is called
-     * with the click position the panel reports, on the D-Bus connection's thread.
+     * The id is the same in every run; onActivate is called with the click position the panel reports, on the D-Bus
+     * connection's thread.
      */
-    TrayItem(String id, String title, String iconThemePath, Consumer<Point2D> onActivate) {
+    TrayItem(String id, String title, Consumer<Point2D> onActivate) {
         this.id = id;
         this.title = title;
-        this.iconThemePath = iconThemePath;
         this.onActivate = onActivate;
-        this.look = new Look("", List.of(), "");
+        this.look = new Look(List.of(), "");
     }
 
     /**
      * Changes the icon and the tooltip; the panel reads them again once it is sent the signals of
      * {@link StatusNotifierSignals}.
      *
-     * @param iconName the icon's name in the icon theme folder, which panels that can prefer to the pixels; empty
-     *     for none
-     * @param icons the icon in every size the panel may pick from, used when the name is empty or not found
+     * @param icons the icon in every size the panel may pick from
      */
-    void setLook(String iconName, List<BufferedImage> icons, String text) {
-        look = new Look(iconName, icons.stream().map(TrayItem::pixmap).toList(), text);
+    void setLook(List<BufferedImage> icons, String text) {
+        look = new Look(icons.stream().map(TrayItem::pixmap).toList(), text);
     }
 
     @Override
@@ -94,8 +90,8 @@ final class TrayItem implements StatusNotifierItem, Properties {
         properties.put("Title", new Variant<>(title));
         properties.put("Status", new Variant<>("Active"));
         properties.put("WindowId", new Variant<>(0));
-        properties.put("IconName", new Variant<>(now.iconName()));
-        properties.put("IconThemePath", new Variant<>(iconThemePath));
+        properties.put("IconName", new Variant<>(""));
+        properties.put("IconThemePath", new Variant<>(""));
         properties.put("IconPixmap", new Variant<>(now.pixmaps(), "a(iiay)"));
         properties.put("OverlayIconName", new Variant<>(""));
         properties.put("OverlayIconPixmap", new Variant<>(List.of(), "a(iiay)"));

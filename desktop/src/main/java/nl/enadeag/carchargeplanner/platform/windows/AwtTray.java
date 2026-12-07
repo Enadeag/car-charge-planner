@@ -23,9 +23,6 @@ import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import javafx.application.ColorScheme;
-import javafx.application.Platform;
-import javafx.beans.value.ObservableValue;
 import javafx.geometry.Point2D;
 
 /**
@@ -44,7 +41,6 @@ public final class AwtTray implements Tray, Notifications {
     private static final Duration DOUBLE_CLICK = Duration.ofMillis(500);
 
     private final TrayLook look;
-    private final ObservableValue<ColorScheme> colorScheme;
     private MenuLabels labels;
     private final Map<TrayMenuEntry, MenuItem> items = new EnumMap<>(TrayMenuEntry.class);
     private TrayStatus status = new TrayStatus(StatusDot.NONE, "");
@@ -56,14 +52,10 @@ public final class AwtTray implements Tray, Notifications {
      * {@link #setMenuLabels(MenuLabels)} first.
      *
      * @param icon draws the icon with its status dot, in the sizes the display's scale may ask for
-     * @param taskbar tells whether the icon sits on a light or a dark taskbar; read again whenever the icon changes
-     * @param colorScheme the system's light or dark ({@code Platform.getPreferences().colorSchemeProperty()}); when it
-     *     changes the icon is drawn again, because Windows' own light and dark setting switches the taskbar too
      * @param title the first line of the icon's tooltip
      */
-    public AwtTray(StatusIcon icon, TaskbarShade taskbar, ObservableValue<ColorScheme> colorScheme, String title) {
-        this.look = new TrayLook(icon, taskbar::read, title);
-        this.colorScheme = colorScheme;
+    public AwtTray(StatusIcon icon, String title) {
+        this.look = new TrayLook(icon, title);
     }
 
     /**
@@ -120,8 +112,6 @@ public final class AwtTray implements Tray, Notifications {
         }
         var shown = trayIcon;
         messages.attach((title, body) -> shown.displayMessage(title, body, TrayIcon.MessageType.INFO));
-        // JavaFX's properties belong to its thread
-        Platform.runLater(() -> colorScheme.subscribe(_ -> refreshIconAndTooltip()));
     }
 
     @Override

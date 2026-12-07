@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.away;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayCheck.Checked;
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -13,6 +12,7 @@ import java.time.InstantSource;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -67,7 +67,7 @@ class OneOffAwayCheckTest {
     @Test
     void timesOnA12HourClockAreReadInDutchToo() {
         var dutch = new OneOffAwayCheck(DAY, BRUSSELS, InstantSource.fixed(at(DAY, 6, 0)),
-                new Messages(Language.DUTCH, ClockFormat.TWELVE_HOUR));
+                new Messages(Language.DUTCH, Locale.US));
 
         assertThat(dutch.partOfDay("10:00 a.m.", "4:30 p.m.", "")).isEqualTo(new Checked.Valid(
                 OneOffAwayPeriod.on(DAY, LocalTime.of(10, 0), LocalTime.of(16, 30), BRUSSELS)));

@@ -2,21 +2,16 @@ package nl.enadeag.carchargeplanner.platform.windows;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.system.PanelShade;
 import nl.enadeag.carchargeplanner.desktop.system.StatusDot;
 import nl.enadeag.carchargeplanner.desktop.system.StatusIcon;
 import nl.enadeag.carchargeplanner.desktop.system.TrayStatus;
 import java.awt.image.BufferedImage;
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class TrayLookTest {
 
     private final StatusIcon icon = new StatusIcon();
-    private final AtomicReference<PanelShade> taskbar = new AtomicReference<>(PanelShade.DARK);
-    private final TrayLook look = new TrayLook(icon, taskbar::get, "Car charge planner");
+    private final TrayLook look = new TrayLook(icon, "Car charge planner");
 
     @Test
     void withoutASentenceTheTooltipIsTheTitle() {
@@ -43,29 +38,5 @@ class TrayLookTest {
 
         assertThat(images).extracting(BufferedImage::getWidth).containsExactlyElementsOf(TrayLook.SIZES);
         assertThat(images).extracting(BufferedImage::getHeight).containsExactlyElementsOf(TrayLook.SIZES);
-    }
-
-    @Test
-    void theIconIsDrawnForTheTaskbarsShadeAsItIsNow() {
-        var status = new TrayStatus(StatusDot.GRID, "");
-
-        var onDark = look.images(status);
-        taskbar.set(PanelShade.LIGHT);
-        var onLight = look.images(status);
-
-        assertThat(pixels(onDark)).isEqualTo(pixels(drawn(status, PanelShade.DARK)));
-        assertThat(pixels(onLight)).isEqualTo(pixels(drawn(status, PanelShade.LIGHT)));
-        assertThat(pixels(onLight)).isNotEqualTo(pixels(onDark));
-    }
-
-    private List<BufferedImage> drawn(TrayStatus status, PanelShade shade) {
-        return TrayLook.SIZES.stream().map(size -> icon.image(status.dot(), shade, size)).toList();
-    }
-
-    private static List<List<Integer>> pixels(List<BufferedImage> images) {
-        return images.stream().map(image -> {
-            var argb = image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
-            return Arrays.stream(argb).boxed().toList();
-        }).toList();
     }
 }

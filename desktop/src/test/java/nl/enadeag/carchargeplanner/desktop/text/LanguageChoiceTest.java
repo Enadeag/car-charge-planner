@@ -2,10 +2,10 @@ package nl.enadeag.carchargeplanner.desktop.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class LanguageChoiceTest {
@@ -58,31 +58,12 @@ class LanguageChoiceTest {
     }
 
     @Test
-    void aChangeOfTheSystemsClockTellsTheListenersAndWritesTheTimesOnIt() {
-        var clocks = new ArrayList<ClockFormat>();
-        language.onChange(messages -> clocks.add(messages.clock()));
+    void theTimeLocalesClockStaysWhenTheLanguageChangesAndForALanguageBeingChosen() {
+        var onUsTime = new LanguageChoice(Language.DUTCH, Locale.US);
 
-        language.useClock(ClockFormat.TWELVE_HOUR);
+        onUsTime.choose(Language.ENGLISH);
 
-        assertThat(clocks).containsExactly(ClockFormat.TWELVE_HOUR);
-        assertThat(told).containsExactly(Language.DUTCH);
-        assertThat(language.messages().time(LocalTime.of(19, 30))).isEqualTo("7:30 p.m.");
-    }
-
-    @Test
-    void theClockStaysWhenTheLanguageChangesAndForALanguageBeingChosen() {
-        language.useClock(ClockFormat.TWELVE_HOUR);
-
-        language.choose(Language.ENGLISH);
-
-        assertThat(language.messages().clock()).isEqualTo(ClockFormat.TWELVE_HOUR);
-        assertThat(language.of(Language.DUTCH).clock()).isEqualTo(ClockFormat.TWELVE_HOUR);
-    }
-
-    @Test
-    void theClockWrittenAlreadyTellsNobody() {
-        language.useClock(ClockFormat.LANGUAGE);
-
-        assertThat(told).isEmpty();
+        assertThat(onUsTime.messages().time(LocalTime.of(19, 30))).isEqualTo("7:30\u202fpm");
+        assertThat(onUsTime.of(Language.DUTCH).time(LocalTime.of(19, 30))).isEqualTo("7:30 p.m.");
     }
 }

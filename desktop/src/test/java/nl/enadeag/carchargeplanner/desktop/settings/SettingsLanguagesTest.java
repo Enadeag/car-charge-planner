@@ -2,13 +2,12 @@ package nl.enadeag.carchargeplanner.desktop.settings;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import nl.enadeag.carchargeplanner.desktop.DisplayScale;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -21,6 +20,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 import javafx.application.ColorScheme;
@@ -88,23 +88,23 @@ class SettingsLanguagesTest {
     }
 
     static Stream<Arguments> languagesAndScales() {
-        return Stream.of(Language.values()).flatMap(language -> Stream.of(TextScale.values())
+        return Stream.of(Language.values()).flatMap(language -> Stream.of(DisplayScale.values())
                 .map(scale -> Arguments.of(language, scale)));
     }
 
     static Stream<Arguments> languagesAndScalesOnA12HourClock() {
-        return Stream.of(Language.values()).flatMap(language -> Stream.concat(Stream.of(Optional.<TextScale>empty()),
-                Stream.of(TextScale.values()).map(Optional::of)).map(scale -> Arguments.of(language, scale)));
+        return Stream.of(Language.values()).flatMap(language -> Stream.concat(Stream.of(Optional.<DisplayScale>empty()),
+                Stream.of(DisplayScale.values()).map(Optional::of)).map(scale -> Arguments.of(language, scale)));
     }
 
     /**
-     * On a 12-hour clock, whose times are longer ("10:00 p.m."), with the system's text at normal size and larger:
+     * On a 12-hour clock, whose times are longer ("10:00 p.m."), with the display at normal scale and larger:
      * the pages of the charging hours and the weekly away periods show their times whole, and every text beside them.
      */
     @ParameterizedTest
     @MethodSource("languagesAndScalesOnA12HourClock")
-    void onA12HourClockNoTimeIsCutOffOrOverlaps(Language language, Optional<TextScale> scale) throws Exception {
-        settings = new SettingsFixture(folder, new Messages(language, ClockFormat.TWELVE_HOUR),
+    void onA12HourClockNoTimeIsCutOffOrOverlaps(Language language, Optional<DisplayScale> scale) throws Exception {
+        settings = new SettingsFixture(folder, new Messages(language, Locale.US),
                 SettingsFixture.realProviders());
         var file = new ConfigFile(settings.configPath, FILES, CLOCK);
         var example = file.read();
@@ -126,10 +126,10 @@ class SettingsLanguagesTest {
         })).isEmpty();
     }
 
-    /** As the owner's system makes the text larger, at 150 and 200 %, in a window as much larger as the screen allows. */
+    /** With the display scaled to 150 and 200 %, in a window no larger than the screen then holds. */
     @ParameterizedTest
     @MethodSource("languagesAndScales")
-    void withLargerTextNoTextIsCutOffOrOverlapsEither(Language language, TextScale scale) throws Exception {
+    void atALargerDisplayScaleNoTextIsCutOffOrOverlapsEither(Language language, DisplayScale scale) throws Exception {
         settings = new SettingsFixture(folder, language, SettingsFixture.realProviders());
         var file = new ConfigFile(settings.configPath, FILES, CLOCK);
         var example = file.read();

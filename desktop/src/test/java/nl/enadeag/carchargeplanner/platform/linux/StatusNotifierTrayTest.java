@@ -3,13 +3,11 @@ package nl.enadeag.carchargeplanner.platform.linux;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import nl.enadeag.carchargeplanner.desktop.system.PanelShade;
 import nl.enadeag.carchargeplanner.desktop.system.StatusDot;
 import nl.enadeag.carchargeplanner.desktop.system.StatusIcon;
 import nl.enadeag.carchargeplanner.desktop.system.Tray;
 import nl.enadeag.carchargeplanner.desktop.system.TrayStatus;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -81,7 +79,7 @@ class StatusNotifierTrayTest {
 
     private StatusNotifierTray tray() {
         var made = new StatusNotifierTray(() -> DBusConnectionBuilder.forAddress(address).withShared(false).build(),
-                new StatusIcon(), folder.resolve("tray"), "car-charge-planner", "Car charge planner");
+                new StatusIcon(), "car-charge-planner", "Car charge planner");
         made.setMenuLabels(new Tray.MenuLabels("Open dashboard", "Settings…", "About…", "Quit"));
         return made;
     }
@@ -139,27 +137,19 @@ class StatusNotifierTrayTest {
         return panel.getRemoteObject(name, TrayItem.OBJECT_PATH, Properties.class).GetAll("org.kde.StatusNotifierItem");
     }
 
-    /** The SVG the panel finds for the item's icon name in the item's icon theme folder. */
-    private static String themeIcon(Map<String, Variant<?>> properties) throws IOException {
-        var theme = Path.of((String) properties.get("IconThemePath").getValue());
-        return Files.readString(theme.resolve("hicolor/scalable/apps/" + properties.get("IconName").getValue() + ".svg"));
-    }
-
     private static String toolTipText(Map<String, Variant<?>> properties) {
         // a struct arrives as its fields: icon name, icon, title, text
         return (String) ((Object[]) properties.get("ToolTip").getValue())[3];
     }
 
     @Test
-    void theIconShowsTheStatusGivenBeforeItAppearedByNameAndInTheTooltip() throws Exception {
+    void theIconShowsTheStatusGivenBeforeItAppearedInPixelsOnlyAndInTheTooltip() throws Exception {
         tray.setStatus(new TrayStatus(StatusDot.SOLAR, "Charge on solar now, until 14:30, at 10 A."));
         var properties = properties(showWithAWatcher());
 
-        assertThat(themeIcon(properties)).isEqualTo(new StatusIcon().svg(StatusDot.SOLAR, PanelShade.DARK));
-        // icon themes shorten an unknown name at its dashes: Plasma showed the system's "car" icon instead of ours
-        assertThat((String) properties.get("IconName").getValue()).doesNotContain("-");
-        // Plasma looks in IconThemePath only when its last folder is called "icons"
-        assertThat(Path.of((String) properties.get("IconThemePath").getValue()).getFileName()).hasToString("icons");
+        // no name: a panel would take an icon of its own theme by that name over the pixels
+        assertThat(properties.get("IconName").getValue()).isEqualTo("");
+        assertThat((List<?>) properties.get("IconPixmap").getValue()).isNotEmpty();
         assertThat(toolTipText(properties)).isEqualTo("Charge on solar now, until 14:30, at 10 A.");
     }
 
@@ -180,18 +170,8 @@ class StatusNotifierTrayTest {
         assertThat(newIcon.await(TIMEOUT_S, TimeUnit.SECONDS)).as("NewIcon").isTrue();
         assertThat(newToolTip.await(TIMEOUT_S, TimeUnit.SECONDS)).as("NewToolTip").isTrue();
         var after = properties(name);
-        assertThat(themeIcon(after)).isEqualTo(new StatusIcon().svg(StatusDot.GRID, PanelShade.DARK));
         assertThat(after.get("IconPixmap").getValue()).isNotEqualTo(before.get("IconPixmap").getValue());
         assertThat(toolTipText(after)).isEqualTo("Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10.");
-    }
-
-    @Test
-    void removingTheTrayRemovesItsIcons() throws Exception {
-        showWithAWatcher();
-
-        tray.remove();
-
-        assertThat(folder.resolve("tray")).doesNotExist();
     }
 
     @Test

@@ -1,19 +1,19 @@
 package nl.enadeag.carchargeplanner.desktop.settings;
 
+import nl.enadeag.carchargeplanner.desktop.DisplayScale;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
 import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.settings.about.AboutFacts;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
+import nl.enadeag.carchargeplanner.desktop.settings.page.WindowSize;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SaveOutcome;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStores;
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.system.StartAtLogin;
-import nl.enadeag.carchargeplanner.desktop.system.TextSize;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
@@ -207,28 +207,19 @@ public final class SettingsFixture {
         return window(language, new SimpleObjectProperty<>(Appearance.SYSTEM), new SimpleObjectProperty<>(ColorScheme.LIGHT));
     }
 
-    /** The Settings window, hidden, in English, light, with the system's text this large; made on the JavaFX thread. */
-    SettingsWindow window(ObservableValue<TextSize> textSize) throws Exception {
-        return Fx.call(() -> new SettingsWindow(stores(true), facts(), opened::add, chosen -> saved++, () -> { },
-                new WindowTheme(new SimpleObjectProperty<>(ColorScheme.LIGHT), textSize), new AppIcon(),
-                AppName.TITLE, new LanguageChoice(Language.ENGLISH), background));
-    }
-
     SettingsView open() throws Exception {
         return open(true);
     }
 
-    /**
-     * The view as Settings opens it, light, with the system's text this much larger and the window as much, in no
-     * window.
-     */
-    SettingsView open(TextScale scale) throws Exception {
+    /** The view as Settings opens it, light, at a display scale, in no window. */
+    SettingsView open(DisplayScale scale) throws Exception {
         return Fx.call(() -> {
             var view = SettingsView.of(stores(true), facts(), opened::add, () -> closed++, chosen -> saved++,
                     background, messages);
             view.reload();
-            // as large as the app makes its window for the larger text: so many lines of it
-            Scenes.layOut(view, ColorScheme.LIGHT, scale, scale.of(56 * 13), scale.of(40 * 13));
+            // as large as the app makes its window: so many lines of text, but no larger than the screen
+            var size = WindowSize.on(56, 40, 13, scale.screen());
+            Scenes.layOut(view, ColorScheme.LIGHT, size.getWidth(), size.getHeight());
             return view;
         });
     }

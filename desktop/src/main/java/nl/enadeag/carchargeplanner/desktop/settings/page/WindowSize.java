@@ -14,7 +14,7 @@ public final class WindowSize {
      *
      * @param widthEm the width it would like, in lines of text, more than 0
      * @param heightEm the height it would like, in lines of text, more than 0
-     * @param em the system's text size in pixels, more than 0; larger text makes a larger window
+     * @param em the text size in pixels, more than 0; larger text makes a larger window
      * @param screen the free part of the screen, without a taskbar or panel
      * @return the size in pixels, at most the screen's; a page that does not fit then scrolls
      * @throws IllegalArgumentException when a size is not more than 0

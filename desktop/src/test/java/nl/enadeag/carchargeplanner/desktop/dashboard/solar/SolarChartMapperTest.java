@@ -11,16 +11,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
+import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
-import nl.enadeag.carchargeplanner.engine.Outlook;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
@@ -73,7 +73,7 @@ class SolarChartMapperTest {
      */
     @Test
     void onA12HourClockTheMarksStayTwoDigitHoursAndTheReadoutHasItsMarker() {
-        var english = curve(TWO_DAYS, 0, new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR));
+        var english = curve(TWO_DAYS, 0, new Messages(Language.ENGLISH, Locale.US));
 
         assertThat(ticks(english)).containsExactly(tick(6, "06"), tick(9, "09"), tick(12, "12"),
                 tick(15, "15"), tick(18, "18"));

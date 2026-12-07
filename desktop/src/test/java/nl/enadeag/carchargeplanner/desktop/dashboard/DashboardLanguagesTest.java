@@ -2,13 +2,11 @@ package nl.enadeag.carchargeplanner.desktop.dashboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import nl.enadeag.carchargeplanner.desktop.DisplayScale;
 import nl.enadeag.carchargeplanner.desktop.Fx;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.OutlookMapper;
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
-import nl.enadeag.carchargeplanner.desktop.system.TextSize;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -31,6 +29,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 import javafx.application.ColorScheme;
@@ -114,18 +113,18 @@ class DashboardLanguagesTest {
      * Every day, the readout and the entries open, a refused away period, the message without a
      * config and the one without a forecast, the plan and the latter below warnings that providers refused their key.
      */
-    private List<String> problems(Language language, Optional<TextScale> scale) throws Exception {
-        return problems(new Messages(language), scale.map(TextScale::size));
+    private List<String> problems(Language language, Optional<DisplayScale> scale) throws Exception {
+        return problems(new Messages(language), scale);
     }
 
-    private List<String> problems(Messages messages, Optional<TextSize> size) throws Exception {
+    private List<String> problems(Messages messages, Optional<DisplayScale> scale) throws Exception {
         return Fx.call(() -> {
             var mapper = new OutlookMapper(messages, Models.PROVIDERS);
             var view = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION, AppName.TITLE, messages);
             view.onBatteryEntered(_ -> { });
             view.onOneOffAwayChange(_ -> { }, _ -> { }, Models.CLOCK);
             view.lookup(".day-tabs").setStyle("-fx-open-tab-animation: none;"); // a growing tab is narrow on purpose
-            stage = size.map(larger -> Scenes.show(view, ColorScheme.LIGHT, larger))
+            stage = scale.map(larger -> Scenes.show(view, ColorScheme.LIGHT, larger))
                     .orElseGet(() -> Scenes.show(view, ColorScheme.LIGHT));
             var found = new ArrayList<String>();
             var plan = mapper.map(planned(), awayPeriods());
@@ -171,30 +170,30 @@ class DashboardLanguagesTest {
     }
 
     static Stream<Arguments> languagesAndScales() {
-        return Stream.of(Language.values()).flatMap(language -> Stream.of(TextScale.values())
+        return Stream.of(Language.values()).flatMap(language -> Stream.of(DisplayScale.values())
                 .map(scale -> Arguments.of(language, scale)));
     }
 
-    /** As the owner's system makes the text larger, at 150 and 200 %: a day scrolls, nothing is cut off. */
+    /** With the display scaled to 150 and 200 %, on the smaller screen that leaves: a day scrolls, nothing is cut off. */
     @ParameterizedTest
     @MethodSource("languagesAndScales")
-    void withLargerTextNoTextIsCutOffOrOverlapsEither(Language language, TextScale scale) throws Exception {
+    void atALargerDisplayScaleNoTextIsCutOffOrOverlapsEither(Language language, DisplayScale scale) throws Exception {
         assertThat(problems(language, Optional.of(scale))).isEmpty();
     }
 
-    static Stream<Arguments> languagesAndSizesOnA12HourClock() {
-        return Stream.of(Language.values()).flatMap(language -> Stream.of(Optional.<TextSize>empty(),
-                Optional.of(new TextSize(200)), Optional.of(new TextSize(TextSize.MAX_PERCENT)))
-                .map(size -> Arguments.of(language, size)));
+    static Stream<Arguments> languagesAndScalesOnA12HourClock() {
+        return Stream.of(Language.values()).flatMap(language -> Stream.of(Optional.<DisplayScale>empty(),
+                Optional.of(DisplayScale.PERCENT_200)).map(scale -> Arguments.of(language, scale)));
     }
 
     /**
-     * On a 12-hour clock, whose times are longer ("10:00 p.m. – 4:00 a.m."), also with the system's text at its
-     * largest: no text is cut off or overlaps, and the time fields show their whole time.
+     * On a 12-hour clock, whose times are longer ("10:00 p.m. – 4:00 a.m."), also with the display at 200 %: no text
+     * is cut off or overlaps, and the time fields show their whole time.
      */
     @ParameterizedTest
-    @MethodSource("languagesAndSizesOnA12HourClock")
-    void onA12HourClockNoTextIsCutOffOrOverlapsEither(Language language, Optional<TextSize> size) throws Exception {
-        assertThat(problems(new Messages(language, ClockFormat.TWELVE_HOUR), size)).isEmpty();
+    @MethodSource("languagesAndScalesOnA12HourClock")
+    void onA12HourClockNoTextIsCutOffOrOverlapsEither(Language language, Optional<DisplayScale> scale)
+            throws Exception {
+        assertThat(problems(new Messages(language, Locale.US), scale)).isEmpty();
     }
 }
