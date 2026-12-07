@@ -59,8 +59,8 @@ public final class GridAdvisor {
      *
      * <p>A departure's advice charges what it needs (the minimum, the drive and the daily distance of its days, at
      * most 100) by an hour before it, in the window that takes the least from the grid, on a tie the latest, starting
-     * within the charging hours; when no window is done in time, from now, or from the next start of the charging
-     * hours, up to the deadline. Its charge limit is what it needs plus the daily distance of the days between the
+     * within the charging hours; when it is too late for that, from now, or from the next start of the charging
+     * hours, until the car leaves. Its charge limit is what it needs plus the daily distance of the days between the
      * window's day and the departure's. When even a full battery is not enough, the advice names the km short.
      *
      * <p>A day's advice is for the worst day that ends below the minimum after its planned solar charging and driving,
@@ -156,8 +156,9 @@ public final class GridAdvisor {
                 .map(before -> before.away().end())
                 .reduce(now, Hours::latest);
         var window = Optional.<Window>empty();
-        if (shortPct > MIN_DEFICIT_PCT && from.isBefore(deadline)) {
-            window = departureWindow(energyKwh(shortPct), from, deadline, forecast, planned);
+        if (shortPct > MIN_DEFICIT_PCT && from.isBefore(departure.away().start())) {
+            window = departureWindow(energyKwh(shortPct), from, deadline, departure.away().start(), forecast,
+                    planned);
         }
         double chargePct = shortPct;
         var limit = Optional.<Percent>empty();
@@ -177,14 +178,15 @@ public final class GridAdvisor {
 
     /**
      * The window for a departure's charge: of those that start within the charging hours and are done by the deadline,
-     * the one that takes the least from the grid, on a tie the latest; without one, charging at the highest current
-     * from {@code from}, or from the next start of the charging hours, until the energy is in or the deadline comes.
+     * the one that takes the least from the grid, on a tie the latest; without one, as it is too late for that,
+     * charging at the highest current from {@code from}, or from the next start of the charging hours, until the
+     * energy is in or the car leaves.
      */
-    private Optional<Window> departureWindow(double energyKwh, Instant from, Instant deadline,
+    private Optional<Window> departureWindow(double energyKwh, Instant from, Instant deadline, Instant leaves,
             List<ForecastStep> forecast, List<BlockedTime> planned) {
         var unavailable = new ArrayList<>(away.during(forecast, zone));
         unavailable.addAll(planned);
-        var quarters = placements.quarterHours(date(from), date(deadline), forecast, unavailable);
+        var quarters = placements.quarterHours(date(from), date(leaves), forecast, unavailable);
         var charger = system.charger();
         Window best = null;
         for (int amps = charger.minAmps(); amps <= charger.maxAmps(); amps++) {
@@ -199,7 +201,7 @@ public final class GridAdvisor {
         }
         var hours = preferences.chargingHours();
         var start = hours.allowStart(from, zone) ? from : hours.nextStart(from, zone);
-        return start.isBefore(deadline) ? placements.fromNow(quarters, energyKwh, charger.maxAmps(), start, deadline)
+        return start.isBefore(leaves) ? placements.fromNow(quarters, energyKwh, charger.maxAmps(), start, leaves)
                 : Optional.empty();
     }
 

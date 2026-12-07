@@ -12,7 +12,6 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -41,19 +40,19 @@ class DashboardGridAdviceTest {
     }
 
     private static DashboardView dashboard(Instant madeAt, Optional<GridAdvice> grid, double minimumPct,
-            List<OneOffAwayPeriod> away, List<Trip> trips) {
-        return dashboard(madeAt, grid, minimumPct, away, trips, 0);
+            List<OneOffAwayPeriod> away) {
+        return dashboard(madeAt, grid, minimumPct, away, 0);
     }
 
     /** The plan's days all drive {@code drivingPct} of the battery. */
     private static DashboardView dashboard(Instant madeAt, Optional<GridAdvice> grid, double minimumPct,
-            List<OneOffAwayPeriod> away, List<Trip> trips, double drivingPct) {
-        return dashboard(madeAt, grid, minimumPct, away, trips, date -> drivingPct);
+            List<OneOffAwayPeriod> away, double drivingPct) {
+        return dashboard(madeAt, grid, minimumPct, away, date -> drivingPct);
     }
 
     /** Each day of the plan drives what {@code drivingPct} gives for its date. */
     private static DashboardView dashboard(Instant madeAt, Optional<GridAdvice> grid, double minimumPct,
-            List<OneOffAwayPeriod> away, List<Trip> trips, Function<LocalDate, Double> drivingPct) {
+            List<OneOffAwayPeriod> away, Function<LocalDate, Double> drivingPct) {
         var days = List.of(TODAY, TODAY.plusDays(1), TODAY.plusDays(2)).stream()
                 .map(date -> DayPlans.of(date, new Percent(40), List.of(), new Percent(40), new Percent(80),
                         new Percent(40), drivingPct.apply(date), List.of()))
@@ -61,11 +60,11 @@ class DashboardGridAdviceTest {
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
                 ProviderRole.PRIMARY, "", Optional.empty(), List.of());
         return new Outlook.Planned(madeAt, AMSTERDAM, days, new Percent(40), false, grid, List.of(), source, 0.3,
-                new Percent(minimumPct), new Percent(100)).dashboard(away, trips);
+                new Percent(minimumPct), new Percent(100)).dashboard(away);
     }
 
     private static Optional<GridAdviceView> advice(Instant madeAt, Optional<GridAdvice> grid, double minimumPct) {
-        return dashboard(madeAt, grid, minimumPct, List.of(), List.of()).gridAdvice();
+        return dashboard(madeAt, grid, minimumPct, List.of()).gridAdvice();
     }
 
     private static GridAdviceView advice(GridAdvice grid) {
@@ -79,15 +78,14 @@ class DashboardGridAdviceTest {
     }
 
     @Test
-    void theGridAdviceDoesNotDependOnTheStoredAwayPeriodsAndTrips() {
+    void theGridAdviceDoesNotDependOnTheStoredAwayPeriods() {
         // the tray has neither and shows the same advice
         var grid = new GridAdvice(TODAY.plusDays(1), 12, 18, 3.7, 30, Optional.of(window(at(TODAY, 12, 0))),
                 Optional.of(new Percent(60)));
-        var trip = new Trip(at(TODAY.plusDays(1), 7, 0), at(TODAY.plusDays(1), 18, 0), 200, false);
         var away = new OneOffAwayPeriod(at(TODAY, 8, 0), at(TODAY, 10, 0));
 
-        var without = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of()).gridAdvice();
-        var with = dashboard(MADE_AT, Optional.of(grid), 30, List.of(away), List.of(trip)).gridAdvice();
+        var without = dashboard(MADE_AT, Optional.of(grid), 30, List.of()).gridAdvice();
+        var with = dashboard(MADE_AT, Optional.of(grid), 30, List.of(away)).gridAdvice();
 
         assertThat(without).isPresent();
         assertThat(with).isEqualTo(without);
@@ -140,7 +138,7 @@ class DashboardGridAdviceTest {
         // 50 km a day on 15 kWh is about 57%: the charge is short because of the room, the driving fits the battery
         var grid = new GridAdvice(TODAY.plusDays(2), -62.3, 92.3, 3.39, -39.7, Optional.empty(), Optional.empty());
 
-        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(), 57).gridAdvice().orElseThrow();
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), 57).gridAdvice().orElseThrow();
 
         assertThat(advice.runsEmptyCharged()).isTrue();
         assertThat(advice.drivingExceedsBattery()).isFalse();
@@ -151,7 +149,7 @@ class DashboardGridAdviceTest {
     void theDrivingExceedsTheBatteryOnlyWhenItIsMoreThanAFullOne(double drivingPct, boolean exceeds) {
         var grid = new GridAdvice(TODAY.plusDays(1), -58, 88, 55.6, -8, Optional.empty(), Optional.empty());
 
-        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(), drivingPct).gridAdvice()
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), drivingPct).gridAdvice()
                 .orElseThrow();
 
         assertThat(advice.drivingExceedsBattery()).isEqualTo(exceeds);
@@ -162,7 +160,7 @@ class DashboardGridAdviceTest {
         var adviceDay = TODAY.plusDays(1);
         var grid = new GridAdvice(adviceDay, -58, 88, 55.6, -8, Optional.empty(), Optional.empty());
 
-        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(),
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(),
                 date -> date.equals(adviceDay) ? 150.0 : 10.0).gridAdvice().orElseThrow();
 
         assertThat(advice.drivingExceedsBattery()).isTrue();
@@ -173,7 +171,7 @@ class DashboardGridAdviceTest {
         var adviceDay = TODAY.plusDays(1);
         var grid = new GridAdvice(adviceDay, -58, 88, 55.6, -8, Optional.empty(), Optional.empty());
 
-        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(), List.of(),
+        var advice = dashboard(MADE_AT, Optional.of(grid), 30, List.of(),
                 date -> date.equals(adviceDay) ? 10.0 : 150.0).gridAdvice().orElseThrow();
 
         assertThat(advice.drivingExceedsBattery()).isFalse();
@@ -226,7 +224,7 @@ class DashboardGridAdviceTest {
         var grid = new GridAdvice(TODAY.plusDays(1), -3.3, 103.30000000000001, 6.0, -3.3 + 103.30000000000001,
                 Optional.empty(), Optional.empty());
 
-        var dashboard = dashboard(MADE_AT, Optional.of(grid), minimumPct, List.of(), List.of());
+        var dashboard = dashboard(MADE_AT, Optional.of(grid), minimumPct, List.of());
 
         assertThat(dashboard.levels().minimumPct()).isEqualTo(new Percent(minimumPct));
         assertThat(dashboard.gridAdvice()).isPresent();

@@ -31,8 +31,8 @@ class ComingAwayTest {
     private static DashboardView dashboard(Instant madeAt, ZoneId zone, List<OneOffAwayPeriod> away) {
         var parts = Parts.of(madeAt, zone, List.of(), 0.3);
         return DashboardView.of(new PlanParts(parts.madeAt(), zone, parts.days(), parts.baseloadKw(),
-                parts.batteryLevelPct(), parts.batteryAssumed(), parts.gridAdvice(), parts.tripAdvice(),
-                parts.minimumPct(), parts.targetPct(), away, List.of(), parts.forecastSource()));
+                parts.batteryLevelPct(), parts.batteryAssumed(), parts.gridAdvice(),
+                parts.minimumPct(), parts.targetPct(), away, parts.forecastSource()));
     }
 
     private static List<ComingAway> listed(OneOffAwayPeriod... away) {
@@ -212,8 +212,7 @@ class ComingAwayTest {
         var periods = new ArrayList<>(List.of(part(TODAY, 11, 12)));
         var parts = Parts.of(MADE_AT, AMSTERDAM, List.of(), 0.3);
         var withPeriods = new PlanParts(MADE_AT, AMSTERDAM, List.of(), 0.3, parts.batteryLevelPct(), false,
-                parts.gridAdvice(), List.of(), parts.minimumPct(), parts.targetPct(), periods, List.of(),
-                parts.forecastSource());
+                parts.gridAdvice(), parts.minimumPct(), parts.targetPct(), periods, parts.forecastSource());
 
         periods.clear();
 
@@ -226,7 +225,7 @@ class ComingAwayTest {
                 part(TODAY, 11, 12))));
         var shown = DashboardView.of(Parts.of(MADE_AT, AMSTERDAM, List.of(), 0.3));
         var view = new DashboardView(MADE_AT, AMSTERDAM, List.of(), shown.levels(), shown.startLevel(),
-                shown.gridAdvice(), List.of(), shown.footer(), listed, List.of());
+                shown.gridAdvice(), shown.footer(), listed);
 
         listed.clear();
 

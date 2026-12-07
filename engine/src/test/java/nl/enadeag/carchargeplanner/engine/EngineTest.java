@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
+import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
@@ -45,10 +46,9 @@ import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
 import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
 import nl.enadeag.carchargeplanner.engine.notify.Notice;
-import nl.enadeag.carchargeplanner.engine.notify.ToldTrips;
+import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
+import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
@@ -61,8 +61,6 @@ import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsProblem;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
-import nl.enadeag.carchargeplanner.engine.trip.TripFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -102,7 +100,7 @@ class EngineTest {
 
     private final LockableKeychain keychain = new LockableKeychain();
     private final List<Announcement> told = new ArrayList<>();
-    private final List<Notice> toldAboutTrips = new ArrayList<>();
+    private final List<Notice> checks = new ArrayList<>();
     private final List<Outlook> rounds = new ArrayList<>();
     private FakeProvider main;
     private FakeProvider backup;
@@ -151,7 +149,7 @@ class EngineTest {
         var service = new ForecastService(known, new ForecastCache(folder.resolve("cache"), FILES, clock), apiKeys);
         return new Engine(new ConfigFile(config, FILES, clock), service, known, apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripFile(folder.resolve("trips.json"), FILES, clock),
+                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock, announcer(clock));
     }
 
@@ -170,11 +168,11 @@ class EngineTest {
     /** Kept in the test's folder, so a new engine is like the app after a restart. */
     private Announcer announcer(Clock clock) {
         return new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, clock),
-                new ToldTrips(folder.resolve("trip-notices.json"), FILES, clock), notice -> {
+                new ToldChecks(folder.resolve("battery-checks.json"), FILES, clock), notice -> {
                     if (notice instanceof Announcement announcement) {
                         told.add(announcement);
                     } else {
-                        toldAboutTrips.add(notice);
+                        checks.add(notice);
                     }
                 });
     }
@@ -625,7 +623,7 @@ class EngineTest {
                 new ForecastService(known, new ForecastCache(folder.resolve("cache"), FILES, clock), apiKeys), known,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripFile(folder.resolve("trips.json"), FILES, clock),
+                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock,
                 announcer(clock));
         withoutKeychain.saveApiKeys(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "x"))));
@@ -782,40 +780,32 @@ class EngineTest {
     }
 
     /** Tomorrow from 09:00 to 17:00, longer than a full battery reaches. */
-    private static Trip longTripTomorrow(boolean notWithThisCar) {
-        return new Trip(DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant(), 300, false, notWithThisCar);
+    private static final OneOffAwayPeriod LONG_DRIVE_TOMORROW = new OneOffAwayPeriod(
+            DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
+            DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant()).withDistance(300);
+
+    @Test
+    void aRoundAsksOnceOnTheEveningBeforeADepartureWithADistanceToCheckTheBatteryLevel() throws IOException {
+        engine(clockAt(8)).addAwayPeriod(LONG_DRIVE_TOMORROW);
+
+        startedAt(clockAt(18, 59));
+        assertThat(checks).isEmpty();
+
+        startedAt(clockAt(19));
+        startedAt(clockAt(21));
+
+        assertThat(checks).containsExactly(new BatteryCheck(LONG_DRIVE_TOMORROW, new Percent(50), BRUSSELS));
     }
 
     @Test
-    void aRoundAsksWhetherTheAssumedLevelIsRightForATripThatDependsOnIt() throws IOException {
-        var trip = longTripTomorrow(false);
-        engine(clockAt(8)).addTrip(trip);
-
-        startedAt(clockAt(8));
-
-        assertThat(toldAboutTrips).contains(new BatteryCheck(trip, new Percent(50), BRUSSELS));
-    }
-
-    @Test
-    void aLevelTheOwnerJustEnteredIsNotQuestioned() throws IOException {
+    void aLevelEnteredThatDayIsNotQuestioned() throws IOException {
         var engine = engine(clockAt(8));
-        engine.addTrip(longTripTomorrow(false));
+        engine.addAwayPeriod(LONG_DRIVE_TOMORROW);
         engine.setBatteryLevel(new Percent(50));
 
-        startedAt(clockAt(8));
-
-        assertThat(toldAboutTrips).noneMatch(BatteryCheck.class::isInstance);
-    }
-
-    @Test
-    void aTripNotWithThisCarIsNotToldAbout() throws IOException {
-        engine(clockAt(8)).addTrip(longTripTomorrow(true));
-
-        startedAt(clockAt(8));
         startedAt(clockAt(19));
 
-        assertThat(toldAboutTrips).isEmpty();
+        assertThat(checks).isEmpty();
     }
 
     @Test
@@ -980,87 +970,16 @@ class EngineTest {
     }
 
     @Test
-    void aTripIsStoredAndTheNextPlanKeepsItsTimeFree() throws IOException {
+    void thePlanHasWhatADepartureWithADistanceNeeds() throws IOException {
         var engine = engine(clockAt(7));
-        var atHome = planned(engine).days();
-        var trip = new Trip(DAY.atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant(), 300, false);
+        var drive = new OneOffAwayPeriod(DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
+                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant()).withDistance(100);
+        engine.addAwayPeriod(drive);
 
-        assertThat(engine.addTrip(trip)).containsExactly(trip);
-        assertThat(engine(clockAt(7)).trips()).containsExactly(trip);
-        var away = planned(engine).days(); // the sun shines from 10:00 to 16:00
-        assertThat(away.get(0).windows()).isEmpty();
-        assertThat(away.get(1).windows()).isEmpty();
-
-        assertThat(engine.removeTrip(trip)).isEmpty();
-        assertThat(planned(engine).days()).isEqualTo(atHome);
-    }
-
-    @Test
-    void thePlanSaysWhatItDoesForATrip() throws IOException {
-        var engine = engine(clockAt(7));
-        var trip = new Trip(DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant(), 100, false);
-        engine.addTrip(trip);
-
-        var advice = planned(engine).tripAdvice();
-        assertThat(advice).extracting(TripAdvice::trip).containsExactly(trip);
+        var departures = planned(engine).departures();
+        assertThat(departures).extracting(Departure::away).containsExactly(drive);
         // 30 % + 100 km at 0.207 kWh of the 60 kWh battery + the day's 40 km at 0.18 kWh
-        assertThat(advice.get(0).neededPct().value()).isCloseTo(30 + 34.5 + 12, within(1e-9));
-    }
-
-    @Test
-    void aTripNotWithThisCarIsKeptButLeavesThePlanAsAtHome() throws IOException {
-        var engine = engine(clockAt(7));
-        var atHome = planned(engine);
-        var trip = new Trip(DAY.atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant(), 300, false, true);
-
-        assertThat(engine.addTrip(trip)).containsExactly(trip);
-
-        var planned = planned(engine);
-        assertThat(planned.days()).isEqualTo(atHome.days());
-        assertThat(planned.tripAdvice()).isEmpty();
-    }
-
-    @Test
-    void aChangedTripTakesThePlaceOfTheOldOne() throws IOException {
-        var engine = engine(clockAt(7));
-        var atHome = planned(engine).days();
-        var trip = new Trip(DAY.atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant(), 300, false);
-        var evening = new Trip(DAY.atTime(18, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(22, 0).atZone(BRUSSELS).toInstant(), 40, true);
-        engine.addTrip(trip);
-
-        assertThat(engine.changeTrip(trip, evening)).containsExactly(evening);
-        assertThat(engine.trips()).containsExactly(evening);
-        // the evening leaves the sunny hours free
-        assertThat(planned(engine).days().get(0).windows()).isEqualTo(atHome.get(0).windows());
-    }
-
-    @Test
-    void removingATripGivesTheOnesThatAreLeft() throws IOException {
-        var engine = engine(clockAt(7));
-        var morning = new Trip(DAY.atTime(8, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(9, 0).atZone(BRUSSELS).toInstant(), 30, false);
-        var evening = new Trip(DAY.atTime(18, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(20, 0).atZone(BRUSSELS).toInstant(), 60, false);
-        engine.addTrip(evening);
-        engine.addTrip(morning);
-
-        assertThat(engine.removeTrip(morning)).containsExactly(evening);
-        assertThat(engine.trips()).containsExactly(evening);
-    }
-
-    @Test
-    void aTripIsForgottenADayAfterItsReturn() throws IOException {
-        var trip = new Trip(DAY.atTime(8, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(9, 0).atZone(BRUSSELS).toInstant(), 30, false);
-        engine(clockAt(7)).addTrip(trip);
-
-        assertThat(engine(clockAt(7)).trips()).containsExactly(trip);
-        assertThat(engine(Clock.offset(clockAt(9), Duration.ofDays(1))).trips()).isEmpty();
+        assertThat(departures.get(0).requiredPct()).isCloseTo(30 + 34.5 + 12, within(1e-9));
     }
 
     @Test
@@ -1235,43 +1154,6 @@ class EngineTest {
 
         assertThat(engine.nextNoticeDue(engine.round(ForecastUse.ASK_PROVIDERS)))
                 .contains(DAY.plusDays(1).atTime(6, 45).atZone(BRUSSELS).toInstant());
-    }
-
-    /** A trip today from 13:00 to 14:00, with the battery at 50 % from 06:00. */
-    private Engine withATripToday(int km) throws IOException {
-        var engine = engine(clockAt(6));
-        engine.addTrip(new Trip(DAY.atTime(13, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(14, 0).atZone(BRUSSELS).toInstant(), km, false));
-        engine.setBatteryLevel(new Percent(50));
-        return engine;
-    }
-
-    @Test
-    void aTripsGridChargeStartIsDueBeforeALaterWindow() throws IOException {
-        var engine = withATripToday(100);
-
-        var planned = (Outlook.Planned) engine.round(ForecastUse.ASK_PROVIDERS);
-
-        assertThat(planned.gridAdvice()).isEmpty();
-        assertThat(planned.nextWindow()).hasValueSatisfying(window ->
-                assertThat(window.start()).isEqualTo(DAY.atTime(10, 0).atZone(BRUSSELS).toInstant()));
-        var start = planned.tripAdvice().get(0).grid().orElseThrow().window().start();
-        assertThat(start).isEqualTo(DAY.atTime(8, 0).atZone(BRUSSELS).toInstant());
-        assertThat(engine.nextNoticeDue(planned)).contains(start.minus(Duration.ofMinutes(15)));
-    }
-
-    @Test
-    void aTripsGridChargeStartIsDueBeforeTheGridAdvicesWindow() throws IOException {
-        main.script(steps(days(3, 0)));
-        var engine = withATripToday(60);
-
-        var planned = (Outlook.Planned) engine.round(ForecastUse.ASK_PROVIDERS);
-
-        assertThat(planned.gridAdvice().flatMap(GridAdvice::window)).hasValueSatisfying(window ->
-                assertThat(window.start()).isEqualTo(DAY.plusDays(1).atTime(7, 0).atZone(BRUSSELS).toInstant()));
-        var start = planned.tripAdvice().get(0).grid().orElseThrow().window().start();
-        assertThat(start).isEqualTo(DAY.atTime(10, 0).atZone(BRUSSELS).toInstant());
-        assertThat(engine.nextNoticeDue(planned)).contains(start.minus(Duration.ofMinutes(15)));
     }
 
     @Test

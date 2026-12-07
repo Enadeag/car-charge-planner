@@ -20,8 +20,6 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -49,7 +47,7 @@ class PlannedDashboardTest {
     void thePlansDashboardHasItsDaysNamedFromTheDayItWasMadeInTheHomeWithTheirCharts() {
         var planned = planned(0.4);
 
-        var dashboard = planned.dashboard(List.of(), List.of());
+        var dashboard = planned.dashboard(List.of());
 
         assertThat(dashboard.days()).extracting(DashboardDay::name).containsExactly(new DayName.Today(TODAY),
                 new DayName.Tomorrow(TODAY.plusDays(1)), new DayName.Other(TODAY.plusDays(2)));
@@ -57,29 +55,23 @@ class PlannedDashboardTest {
     }
 
     @Test
-    void thePlanHandsOverItsLevelsAssumptionAdviceForecastAndTheStoredAwayPeriodsAndTrips() {
-        var leaving = new Trip(TODAY.plusDays(1).atTime(7, 0).atZone(SunnyDays.TZ).toInstant(),
-                TODAY.plusDays(2).atTime(20, 0).atZone(SunnyDays.TZ).toInstant(), 300, false);
-        var advice = new TripAdvice(leaving, new Percent(60), List.of(), new Percent(60), Optional.empty(),
-                new Percent(60), 0, new Percent(20), 60, new Percent(60), Optional.empty());
+    void thePlanHandsOverItsLevelsAssumptionAdviceForecastAndTheStoredAwayPeriods() {
         var grid = new GridAdvice(TODAY, 10, 10, 3, 20, Optional.empty(), Optional.empty());
         var plain = planned(0.4);
         var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, plain.days(), new Percent(40), true,
-                Optional.of(grid), List.of(advice), plain.forecastSource(), 0.4, new Percent(20), new Percent(80));
+                Optional.of(grid), List.of(), plain.forecastSource(), 0.4, new Percent(20), new Percent(80));
 
         var away = new OneOffAwayPeriod(TODAY.plusDays(2).atTime(9, 0).atZone(SunnyDays.TZ).toInstant(),
                 TODAY.plusDays(2).atTime(12, 0).atZone(SunnyDays.TZ).toInstant());
 
-        var dashboard = planned.dashboard(List.of(away), List.of(leaving));
+        var dashboard = planned.dashboard(List.of(away));
 
         assertThat(dashboard).isEqualTo(DashboardView.of(new PlanParts(MADE_AT, SunnyDays.TZ, planned.days(), 0.4,
-                new Percent(40), true, Optional.of(grid), List.of(advice), new Percent(20), new Percent(80),
-                List.of(away), List.of(leaving), planned.forecastSource())));
+                new Percent(40), true, Optional.of(grid), new Percent(20), new Percent(80), List.of(away),
+                planned.forecastSource())));
         assertThat(dashboard.away()).extracting(ComingAway::period).containsExactly(away);
         assertThat(dashboard.footer()).isEqualTo(Footer.of(planned.forecastSource(), MADE_AT));
-        assertThat(dashboard.days()).extracting(DashboardDay::noWindow).containsExactly(
-                Optional.of(NoWindowReason.GRID), Optional.of(NoWindowReason.DEPARTURE),
-                Optional.of(NoWindowReason.AWAY));
+        assertThat(dashboard.days().get(0).noWindow()).contains(NoWindowReason.GRID);
         assertThat(dashboard.days().get(0).assumedLevel()).contains(new Percent(40));
         assertThat(dashboard.levels()).isEqualTo(new ChargeLevels(new Percent(20), new Percent(80)));
         assertThat(dashboard.madeAt()).isEqualTo(MADE_AT);
@@ -97,14 +89,11 @@ class PlannedDashboardTest {
                 Optional.empty(), List.of(), busy, 0.4, new Percent(20), new Percent(80));
 
         assertThat(withoutDays.footer()).isEqualTo(Footer.of(busy, MADE_AT));
-        assertThat(withoutDays.footer()).isEqualTo(planned.dashboard(List.of(), List.of()).footer());
+        assertThat(withoutDays.footer()).isEqualTo(planned.dashboard(List.of()).footer());
     }
 
     @Test
-    void theStoredAwayPeriodsAndTripsAreNeeded() {
-        var planned = planned(0.4);
-
-        assertThatThrownBy(() -> planned.dashboard(null, List.of())).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> planned.dashboard(List.of(), null)).isInstanceOf(NullPointerException.class);
+    void theStoredAwayPeriodsAreNeeded() {
+        assertThatThrownBy(() -> planned(0.4).dashboard(null)).isInstanceOf(NullPointerException.class);
     }
 }

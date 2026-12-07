@@ -93,7 +93,7 @@ class AnnouncerTest {
 
     private Announcer announcer() {
         return new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                new ToldTrips(folder.resolve("trip-notices.json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
     }
 
@@ -109,7 +109,7 @@ class AnnouncerTest {
     private List<Window> check(List<DayPlan> days, Instant now) {
         var fresh = new Announcer(
                 new AnnouncedWindows(folder.resolve("fresh-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
-                new ToldTrips(folder.resolve("trips-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("checks-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
         return check(fresh, days, now, 15);
     }
@@ -308,7 +308,7 @@ class AnnouncerTest {
 
     /** When the next notice is due with a forecast fetched five minutes before now and the given lead time. */
     private static Optional<Instant> nextDue(Announcer announcer, List<DayPlan> days, Instant now, int leadMinutes) {
-        return announcer.nextDue(days, List.of(), forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now,
+        return announcer.nextDue(days, forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now,
                 config(leadMinutes));
     }
 
@@ -450,10 +450,10 @@ class AnnouncerTest {
         var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
         var now = at(DAY, 4, 0);
 
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, List.of(), forecast(now, Freshness.FRESH), now,
+        assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, forecast(now, Freshness.FRESH), now,
                 config(15))).contains(at(DAY, 5, 15));
         var withoutWindow = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.empty(), Optional.empty());
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow, List.of(),
+        assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow,
                 forecast(now, Freshness.FRESH), now, config(15))).contains(at(DAY, 5, 45));
     }
 
@@ -461,7 +461,7 @@ class AnnouncerTest {
     void nothingIsDueOnAForecastThatCouldNotBeRefreshed() {
         var now = at(DAY, 7, 0);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), forecast(now, Freshness.STALE), now,
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), forecast(now, Freshness.STALE), now,
                 config(15))).isEmpty();
     }
 
@@ -472,7 +472,7 @@ class AnnouncerTest {
         var now = at(DAY, 7, 0);
         var source = forecast(at(DAY, fetchedHour, fetchedMinute), Freshness.CACHED);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), source, now, config(15)).isPresent())
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), source, now, config(15)).isPresent())
                 .isEqualTo(due);
     }
 
@@ -481,9 +481,9 @@ class AnnouncerTest {
         var now = at(DAY, 7, 0);
         var source = forecast(at(DAY, 6, 0), Freshness.CACHED);
 
-        assertThat(announcer().nextDue(dayWith(window(10, 12)), List.of(), source, now, config(15)))
+        assertThat(announcer().nextDue(dayWith(window(10, 12)), source, now, config(15)))
                 .contains(at(DAY, 9, 45));
-        assertThat(announcer().nextDue(dayWith(window(13, 14)), List.of(), source, now, config(15))).isEmpty();
+        assertThat(announcer().nextDue(dayWith(window(13, 14)), source, now, config(15))).isEmpty();
     }
 
     /** On the last Sunday of October Brussels turns its clocks back from 03:00 to 02:00. */
@@ -494,7 +494,7 @@ class AnnouncerTest {
         var night = new Window(start, start.plus(Duration.ofHours(2)), 16, 3.7, 0, 7.4);
         var now = day.atStartOfDay(BRUSSELS).toInstant();
 
-        var due = announcer().nextDue(List.of(day(day, night)), List.of(), forecast(now, Freshness.FRESH), now,
+        var due = announcer().nextDue(List.of(day(day, night)), forecast(now, Freshness.FRESH), now,
                 config(90));
 
         // 90 minutes before 02:15 UTC is 00:45 UTC: 02:45 in summer time, before the clocks went back

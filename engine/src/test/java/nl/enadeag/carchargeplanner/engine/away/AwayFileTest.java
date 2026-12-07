@@ -177,18 +177,31 @@ class AwayFileTest {
     @ValueSource(strings = {
         "\"start\": \"1969-12-31T23:59:59.999999999Z\", \"end\": \"1970-01-01T08:00:00Z\"",
         "\"start\": \"9999-12-31T06:00:00Z\", \"end\": \"+10000-01-01T00:00:00Z\""})
-    void aPeriodOutsideATripsRangeOfMomentsIsDamaged(String entry) throws IOException {
+    void aPeriodOutsideTheRangeOfMomentsIsDamagedAndLeftOutAtTheNextChange(String entry) throws IOException {
         var path = Files.writeString(folder.resolve("away.json"), "{\"periods\": [{" + entry + "},"
                 + " {\"start\": \"2026-07-04T06:00:00Z\", \"end\": \"2026-07-04T08:00:00Z\"}]}");
+        var kept = new OneOffAwayPeriod(Instant.parse("2026-07-04T06:00:00Z"), Instant.parse("2026-07-04T08:00:00Z"));
+        assertThat(new AwayFile(path, FILES, CLOCK).periods()).containsExactly(kept);
 
-        assertThat(new AwayFile(path, FILES, CLOCK).periods()).containsExactly(
-                new OneOffAwayPeriod(Instant.parse("2026-07-04T06:00:00Z"), Instant.parse("2026-07-04T08:00:00Z")));
-        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(OneOffAwayPeriod.allDay(DAY, TZ), NOW))
-                .isInstanceOf(IOException.class).hasMessageContaining("holds 1 damaged entries");
+        var added = OneOffAwayPeriod.allDay(DAY, TZ);
+        assertThat(new AwayFile(path, FILES, CLOCK).add(added, NOW)).containsExactly(added, kept);
+        assertThat(Files.readString(path)).doesNotContain(entry.substring(10, 20));
     }
 
     @Test
-    void periodsOnTheEdgesOfATripsRangeOfMomentsAreKept() throws IOException {
+    void aDistanceIsKeptWithItsPeriodAndAPeriodWithoutOneHasNone() throws IOException {
+        var drive = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ).withDistance(320);
+        var away = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
+
+        file().add(drive, NOW);
+        file().add(away, NOW);
+
+        assertThat(file().periods()).containsExactly(drive, away);
+        assertThat(file().periods().get(1).distanceKm()).isEmpty();
+    }
+
+    @Test
+    void periodsOnTheEdgesOfTheRangeOfMomentsAreKept() throws IOException {
         var path = Files.writeString(folder.resolve("away.json"), """
                 {"periods": [{"start": "1970-01-01T00:00:00Z", "end": "1970-01-01T08:00:00Z"},
                   {"start": "9999-12-31T06:00:00Z", "end": "9999-12-31T23:59:59.999999999Z"}]}
@@ -203,7 +216,7 @@ class AwayFileTest {
     @ParameterizedTest
     @ValueSource(strings = {"1969-12-31T23:59:59.999999999Z | 1970-01-01T08:00:00Z",
         "9999-12-31T06:00:00Z | +10000-01-01T00:00:00Z"})
-    void aPeriodOutsideATripsRangeOfMomentsIsNotAdded(String entered) throws IOException {
+    void aPeriodOutsideTheRangeOfMomentsIsNotAdded(String entered) throws IOException {
         var path = folder.resolve("away.json");
         new AwayFile(path, FILES, CLOCK).add(OneOffAwayPeriod.allDay(DAY, TZ), NOW);
         var before = Files.readString(path);
@@ -229,7 +242,7 @@ class AwayFileTest {
     }
 
     @Test
-    void periodsOnTheEdgesOfATripsRangeOfMomentsAreAdded() throws IOException {
+    void periodsOnTheEdgesOfTheRangeOfMomentsAreAdded() throws IOException {
         var now = Instant.parse("1970-01-01T01:00:00Z");
         var first = new OneOffAwayPeriod(Instant.parse("1970-01-01T00:00:00Z"), Instant.parse("1970-01-01T08:00:00Z"));
         var last = new OneOffAwayPeriod(Instant.parse("9999-12-31T06:00:00Z"),
@@ -249,8 +262,7 @@ class AwayFileTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{oops", "{\"version\": 2, \"periods\": []}",
-        "{\"periods\": [{\"start\": 1}, {\"start\": \"2026-07-04T06:00:00Z\", \"end\": \"2026-07-04T08:00:00Z\"}]}"})
+    @ValueSource(strings = {"{oops", "{\"version\": 2, \"periods\": []}"})
     void aFileThatCannotBeReadWholeIsNeverOverwritten(String content) throws IOException {
         var path = Files.writeString(folder.resolve("away.json"), content);
         var period = OneOffAwayPeriod.allDay(DAY, TZ);

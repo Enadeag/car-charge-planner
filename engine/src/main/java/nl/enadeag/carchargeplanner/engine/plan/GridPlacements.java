@@ -100,7 +100,7 @@ final class GridPlacements {
      * when the car has no free time from {@code from} to {@code until}.
      *
      * @param from the moment to start, or the first free moment after it
-     * @param until the moment the charging must have stopped, the departure's deadline
+     * @param until the moment the charging must have stopped: when the car leaves
      */
     Optional<Window> fromNow(List<QuarterHour> quarters, double energyKwh, int amps, Instant from,
             Instant until) {
