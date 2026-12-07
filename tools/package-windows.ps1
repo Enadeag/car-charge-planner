@@ -15,21 +15,23 @@ if (-not $epoch) {
 }
 cmd /c "mvnw.cmd -B -q clean package -Dproject.build.outputTimestamp=$epoch"
 if ($LASTEXITCODE) { exit 1 }
-$version = (cmd /c "mvnw.cmd -B -q -N help:evaluate -Dexpression=project.version -DforceStdout") -replace "-SNAPSHOT", ""
+$version = (cmd /c "mvnw.cmd -B -q -N help:evaluate -Dexpression=project.version -DforceStdout")
 if ($LASTEXITCODE) { exit 1 }
 # the packaging's own work, beside the modules' builds (the desktop module's is in desktop\target); clean empties it
 New-Item -ItemType Directory -Force target | Out-Null
 
 # JavaFX comes from the official jmods, not from its Maven jars: jlink then puts JavaFX's native libraries in the
 # runtime, where JavaFX loads them, instead of JavaFX unpacking them from a jar into the user's .openjfx folder at every
-# start. The version is javafx.version in the parent pom.xml (PackagingTest checks it); a new version needs its checksum from the
-# same folder of the download site.
-$jmods = "openjfx-27.0.1.1_windows-x64_bin-jmods.zip"
-$sha256 = "3778bc30311a535d879f50c02146a785563910b41e0025986eda903625052dcb"
-curl.exe -fsSL --proto "=https" -o "target\$jmods" "https://download2.gluonhq.com/openjfx/27.0.1.1/$jmods"
+# start. The version is javafx.version in the parent pom.xml, the checksum in src\packaging\javafx-jmods.sha256, which
+# tools/update-dependencies.sh writes for a new version.
+$javafx = cmd /c "mvnw.cmd -B -q -N help:evaluate -Dexpression=javafx.version -DforceStdout"
 if ($LASTEXITCODE) { exit 1 }
-if ((Get-FileHash "target\$jmods" -Algorithm SHA256).Hash -ne $sha256) {
-  throw "target\$jmods does not have the expected SHA-256"
+$jmods = "openjfx-$($javafx)_windows-x64_bin-jmods.zip"
+$sha256 = (Get-Content src\packaging\javafx-jmods.sha256 | Where-Object { $_.EndsWith("  $jmods") }) -replace " .*", ""
+curl.exe -fsSL --proto "=https" -o "target\$jmods" "https://download2.gluonhq.com/openjfx/$javafx/$jmods"
+if ($LASTEXITCODE) { exit 1 }
+if (-not $sha256 -or (Get-FileHash "target\$jmods" -Algorithm SHA256).Hash -ne $sha256) {
+  throw "target\$jmods does not match its line in src\packaging\javafx-jmods.sha256, or has none: run tools/update-dependencies.sh"
 }
 Expand-Archive "target\$jmods" target\javafx
 Move-Item target\javafx\*\*.jmod target\javafx
