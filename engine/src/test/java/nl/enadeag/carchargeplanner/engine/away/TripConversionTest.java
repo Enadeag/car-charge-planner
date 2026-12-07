@@ -47,7 +47,7 @@ class TripConversionTest {
     }
 
     @Test
-    void eachTripAheadBecomesAnAwayPeriodWithItsDistanceAndTheTripsFilesGo() throws IOException {
+    void eachTripAheadWithThisCarBecomesAnAwayPeriodWithItsDistanceAndTheTripsFilesGo() throws IOException {
         Files.writeString(folder.resolve("trips.json"), TRIPS);
         Files.writeString(folder.resolve("trip-notices.json"), "{}");
 
@@ -55,8 +55,7 @@ class TripConversionTest {
 
         assertThat(away().periods()).containsExactly(
                 period("2026-07-04T07:00:00Z", "2026-07-04T18:00:00Z").withDistance(251),
-                period("2026-07-05T07:00:00Z", "2026-07-06T18:00:00Z").withDistance(151),
-                period("2026-07-07T07:00:00Z", "2026-07-07T18:00:00Z"));
+                period("2026-07-05T07:00:00Z", "2026-07-06T18:00:00Z").withDistance(151));
         assertThat(folder.resolve("trips.json")).doesNotExist();
         assertThat(folder.resolve("trip-notices.json")).doesNotExist();
     }
@@ -115,7 +114,7 @@ class TripConversionTest {
 
         assertThat(conversion().run()).isTrue();
 
-        assertThat(away().periods()).hasSize(3);
+        assertThat(away().periods()).hasSize(2);
         try (var files = Files.list(folder)) {
             assertThat(files.map(file -> file.getFileName().toString()).toList())
                     .anySatisfy(name -> assertThat(name).startsWith("trips.json.damaged-"));

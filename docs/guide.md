@@ -43,7 +43,7 @@ When the app is started hidden at login, set-up does not open by itself; one not
 
 ## Trips from an older version
 
-Trips entered in an older version become away times with their distance (half of it when you could charge at the destination) the first time the app starts. Entering a distance for a new away time comes in a later version.
+Trips entered in an older version become away times with their distance (half of it when you could charge at the destination) the first time the app starts; a trip marked **Not with this car** is dropped, as the car stays at home and charges. Entering a distance for a new away time comes in a later version.
 
 - The plan makes sure the battery holds such a drive when you leave: the drive with a fixed 15% extra, as long drives use more than the average, the daily distance of the days you are away, and your minimum charge level. Solar power may charge above your target level on the day you leave and the day before, and grid advice charges the rest, starting within the [charging hours](#charging-hours).
 - On the evening before, from 19:00, a notification asks you to check the battery level, unless you entered one that day. **Enter battery level** opens the entry; a click on the notification does the same.

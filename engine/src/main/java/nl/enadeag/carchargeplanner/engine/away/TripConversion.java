@@ -25,8 +25,8 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Turns the trips of an older version's {@code trips.json} into away periods with a distance, once (ADR 0012): a trip
  * that has not returned yet becomes an away period from its departure to its return, with its distance there and back,
- * half of it when the owner could charge at the destination, and none when it was made without this car; a trip that
- * is over is dropped, and a damaged one, such as one beyond the bounds of an away period, is left out after a copy of
+ * half of it when the owner could charge at the destination; a trip made without this car is dropped, as the car stays
+ * at home and charges, and so is a trip that is over, and a damaged one, such as one beyond the bounds of an away period, is left out after a copy of
  * the trips file is kept. Only once the away file holds them, and records that it does, are {@code trips.json} and
  * the trips' notices file {@code trip-notices.json} removed, so a failure keeps the trips for the next start, and a
  * trips file that could not be removed is not converted again; a start without {@code trips.json} finds nothing to
@@ -135,6 +135,9 @@ public final class TripConversion {
             var periods = new ArrayList<OneOffAwayPeriod>();
             int damaged = 0;
             for (var row : rows.values()) {
+                if (notWithThisCar(row)) {
+                    continue; // the car stayed at home for it, so it is not away
+                }
                 var found = period(row);
                 if (found.isPresent()) {
                     periods.add(found.get());
@@ -148,6 +151,11 @@ public final class TripConversion {
         @Override
         public ObjectNode write(Trips value) {
             throw new UnsupportedOperationException("the trips file is only read, then removed");
+        }
+
+        private static boolean notWithThisCar(JsonNode row) {
+            var notWithThisCar = row.path("notWithThisCar");
+            return notWithThisCar.isBoolean() && notWithThisCar.booleanValue();
         }
 
         private static Optional<OneOffAwayPeriod> period(JsonNode row) {
@@ -167,8 +175,7 @@ public final class TripConversion {
                 if (!Moments.within(start) || !Moments.within(end) || !(km > 0)) {
                     return Optional.empty();
                 }
-                var kept = notWithThisCar.asBoolean(false) ? OptionalInt.empty() : OptionalInt.of((int) Math.ceil(km));
-                return Optional.of(new OneOffAwayPeriod(start, end, kept));
+                return Optional.of(new OneOffAwayPeriod(start, end, OptionalInt.of((int) Math.ceil(km))));
             } catch (DateTimeException | IllegalArgumentException ignored) {
                 return Optional.empty();
             }

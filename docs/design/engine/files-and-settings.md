@@ -70,7 +70,7 @@ How the Android app's forms refuse a typed value is in [android/settings.md](../
 
 ### An older version's trips
 
-- The first time in a run the engine plans, or reads or changes the away periods, `TripConversion` turns an older version's `trips.json` into away periods: a trip that has not returned becomes one with its distance, rounded up to whole km, half of it when the owner could charge at the destination, and none when it was not with this car; a trip that is over is dropped, and so is a damaged row, such as one beyond an away period's bounds, after a copy of `trips.json` is kept as `trips.json.damaged-<time>` (ADR 0012, #604).
+- The first time in a run the engine plans, or reads or changes the away periods, `TripConversion` turns an older version's `trips.json` into away periods: a trip that has not returned becomes one with its distance, rounded up to whole km, half of it when the owner could charge at the destination; a trip that was not with this car is dropped, as away means the car is not at home, and so is a trip that is over, and so is a damaged row, such as one beyond an away period's bounds, after a copy of `trips.json` is kept as `trips.json.damaged-<time>` (ADR 0012, #604).
 - Only once `away.json` holds them, and records `"tripsConverted": true` in the same write, are `trips.json` and `trip-notices.json` removed; when the away file cannot be written, `trips.json` stays as it was and the next start tries again. When `trips.json` cannot be removed, the next start only tries to remove it, so a converted period the owner removed does not come back (#604).
 
 ### What a setting may be
