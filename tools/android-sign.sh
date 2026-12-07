@@ -1,24 +1,20 @@
 #!/bin/sh
-# Signs the Android release APK and checks it before and after, for android-release.yml (#272), which runs each step
-# below as a step of its own; it can be run by hand the same way, with a throw-away key.
+# Signs the Android release APK and checks it before and after, for release.yml (#272), which runs each step below as
+# a step of its own; it can be run by hand the same way.
 #
 #   check-unsigned APK SHA256 APP_ID VERSION_NAME VERSION_CODE
 #       the APK has that SHA-256 (the build job's), is unsigned and zip-aligned, carries that app ID, version name
 #       and version code, and is neither debuggable nor test-only
 #   sign UNSIGNED KEYSTORE SIGNED
 #       signs with the key "release" of KEYSTORE, whose password is in ANDROID_KEYSTORE_PASSWORD, with the APK
-#       Signature Schemes v2 and v3 only, for Android 10 (API 29) and newer, keeping the build's zip alignment
+#       Signature Schemes v2 and v3 only, for Android 10 (API 29) and newer
 #   check-signed APK APP_ID VERSION_NAME VERSION_CODE DEBUG_KEYSTORE [FINGERPRINT_FILE]
 #       the APK verifies with v2 and v3 and without v1, has exactly one signer, whose certificate is not that of
 #       DEBUG_KEYSTORE and, with FINGERPRINT_FILE, is the one recorded there; and it is zip-aligned, carries that app
 #       ID, version name and version code, and is neither debuggable nor test-only
-#   certificate APK
-#       prints the SHA-256 digest of the one signer's certificate of APK, as apksigner shows it
 #   fingerprint FINGERPRINT_FILE
 #       prints the SHA-256 fingerprint FINGERPRINT_FILE records, as 64 lowercase hex digits, or fails when it holds
 #       none: its one line that is not blank and does not start with #, with or without colons, in either case
-#   throwaway-key KEYSTORE
-#       makes a new PKCS12 keystore with a key "release", whose password is ANDROID_KEYSTORE_PASSWORD, for a dry run
 #
 # BUILD_TOOLS names the folder of build-tools 36.0.0 (apksigner, aapt2, zipalign); by default the one in ANDROID_HOME.
 # Also needs keytool, unzip and sha256sum. Never prints a password. A failing tool fails the script: sh has no
@@ -34,7 +30,7 @@ fail() {
 }
 
 usage() {
-  echo "usage: sh tools/android-sign.sh check-unsigned|sign|check-signed|certificate|fingerprint|throwaway-key ..." >&2
+  echo "usage: sh tools/android-sign.sh check-unsigned|sign|check-signed|fingerprint ..." >&2
   echo "(the comment at the top of tools/android-sign.sh describes each)" >&2
   exit 2
 }
@@ -113,7 +109,7 @@ read_fingerprint() {
   [ -f "$file" ] && [ -r "$file" ] || fail "$file is not a readable file"
   lines=$(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$file" || true)
   [ -n "$lines" ] || fail "$file records no certificate fingerprint yet: add the SHA-256 fingerprint of the release \
-key's certificate (docs/dev/ci-and-releasing.md, Releasing the Android app)"
+key's certificate (docs/dev/ci-and-releasing.md, The Android release key)"
   [ "$(printf '%s\n' "$lines" | wc -l)" -eq 1 ] || fail "$file records more than one line; it holds one fingerprint"
   value=$(printf '%s' "$lines" | tr -d ': \t\r' | tr 'A-F' 'a-f')
   printf '%s\n' "$value" | grep -Eqx '[0-9a-f]{64}' \
@@ -159,12 +155,10 @@ case "$command" in
     need_apk "$1"
     [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] || fail "ANDROID_KEYSTORE_PASSWORD is not set"
     [ -s "$2" ] || fail "the keystore $2 is missing or empty"
-    # --alignment-preserved keeps the build's zip alignment as it is: without it apksigner 35 and later pads the
-    # entries anew, so the signature can no longer be copied onto a rebuilt unsigned APK, as F-Droid does (#424).
     "$apksigner" sign --ks "$2" --ks-key-alias "$alias" \
       --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
       --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
-      --alignment-preserved true --min-sdk-version "$min_sdk" --out "$3" "$1"
+      --min-sdk-version "$min_sdk" --out "$3" "$1"
     echo "signed $1 as $3"
     ;;
   check-signed)
@@ -197,27 +191,10 @@ certificate $fingerprint that $6 records"
     check_manifest "$apk" "$2" "$3" "$4"
     echo "$apk: signed with v2 and v3 only, by one signer, certificate SHA-256 $digest"
     ;;
-  certificate)
-    [ $# -eq 1 ] || usage
-    need_build_tools
-    need_apk "$1"
-    signer_digest "$1"
-    printf '%s\n' "$digest"
-    ;;
   fingerprint)
     [ $# -eq 1 ] || usage
     read_fingerprint "$1"
     printf '%s\n' "$fingerprint"
-    ;;
-  throwaway-key)
-    [ $# -eq 1 ] || usage
-    [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] || fail "ANDROID_KEYSTORE_PASSWORD is not set"
-    [ ! -e "$1" ] || fail "$1 exists already"
-    umask 077
-    out=$(keytool -genkeypair -noprompt -keystore "$1" -storetype PKCS12 -storepass:env ANDROID_KEYSTORE_PASSWORD \
-      -alias "$alias" -keyalg RSA -keysize 3072 -validity 2 -dname "CN=Car charge planner dry run" 2>&1) \
-      || fail "keytool makes no key in $1: $out"
-    echo "made a throw-away key in $1"
     ;;
   *)
     usage

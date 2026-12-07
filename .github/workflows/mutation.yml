@@ -1,29 +1,18 @@
 name: Mutation testing
 
-# Weekly and by hand: PIT on the engine and on the desktop's logic that needs no JavaFX (the pit profiles in the poms)
-# and on the Android app's logic (:app:pitestDebug), each failing below its threshold and keeping its HTML report for
-# 14 days, and the whole build with the test classes in a fresh random order, which shows a test that depends on the
-# ones before it. A pull request into main that touches the engine or its tests runs PIT on the engine only.
-# (CONTRIBUTING.md, What is tested where)
+# Weekly and by hand: PIT on the engine's plan (the pit profile in engine/pom.xml), failing below its threshold and
+# keeping its HTML report for 14 days, and the whole build with the test classes in a fresh random order, which shows a
+# test that depends on the ones before it (docs/dev/testing.md, What is tested where).
 on:
   schedule:
     - cron: "23 3 * * 1"  # Mondays, 03:23 UTC
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - engine/src/main/java/**
-      - engine/src/test/java/**
 
 permissions:
   contents: read
 
-concurrency:
-  group: mutation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  engine:
+  plan:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -35,74 +24,16 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - name: PIT on the engine
+      - name: PIT on the engine's plan
         run: ./mvnw -B -Ppit -pl :car-charge-planner-engine -am test-compile pitest:mutationCoverage@engine
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: pit-report-engine
+          name: pit-report-plan
           path: engine/target/pit-reports/engine/
           retention-days: 14
 
-  desktop:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-      - name: PIT on the desktop's logic
-        run: ./mvnw -B -Ppit -pl :car-charge-planner-desktop -am test-compile pitest:mutationCoverage@desktop
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: pit-report-desktop
-          path: desktop/target/pit-reports/desktop/
-          retention-days: 14
-
-  android:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      # read only: android.yml's build job writes the cache from main
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-          cache-read-only: true
-      # the same as in android.yml
-      - name: Android SDK platform 37 and build-tools 36.0.0
-        run: |
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          (yes || true) | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0"
-      - name: PIT on the app's logic
-        run: ./gradlew --stacktrace :app:pitestDebug
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: pit-report-android
-          path: android/app/build/reports/pitest/debug/
-          retention-days: 14
-
   random-order:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

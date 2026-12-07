@@ -23,6 +23,7 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       engine: ${{ steps.diff.outputs.engine }}
+      packages: ${{ steps.diff.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,7 +35,8 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "code=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"
+            echo "packages=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # unquoted names (a non-ASCII name stays as it is), NUL-separated, and a move as its two paths; into a
           # file first, so a failing git diff fails the step
@@ -42,6 +44,7 @@ jobs:
           git -c core.quotePath=false diff --name-only -z --no-renames "$BASE" "$GITHUB_SHA" > "$list"
           code=false
           engine=false
+          packages=false
           while IFS= read -r -d '' file; do
             # after a fixed word and shell-quoted, so that no name can start a line with :: (a workflow command)
             printf 'changed: %q\n' "$file"
@@ -54,9 +57,15 @@ jobs:
             case "$file" in
               engine/*|docs/example-engine.json|pom.xml|*/pom.xml|mvnw|.mvn/*|.github/workflows/ci.yml) engine=true ;;
             esac
+            # what goes into the packages or makes them: the scripts, src/packaging (the JavaFX jmods' checksums
+            # among it), the libraries
+            case "$file" in
+              tools/*|src/packaging/*|pom.xml|*/pom.xml|.mvn/*|.github/workflows/ci.yml) packages=true ;;
+            esac
           done < "$list"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "engine=$engine" >> "$GITHUB_OUTPUT"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: changes
@@ -156,3 +165,67 @@ jobs:
             engine/target/surefire-reports/
             desktop/target/surefire-reports/
           retention-days: 7
+
+  # The packages, built as a release builds them (release.yml), and installed, run and removed again: the .deb and
+  # .rpm in fresh Debian and Fedora containers, the installer on the runner. The tests are skipped here: the jobs above
+  # run them.
+  linux-packages:
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: The packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot rpm
+      - name: Build the tar.gz, the .deb and the .rpm
+        env:
+          MAVEN_ARGS: -DskipTests
+        run: sh tools/package-linux.sh
+      - name: Install, run and remove them in debian:stable and fedora:latest
+        run: sh tools/test-linux-packages.sh target/dist
+
+  windows-installer:
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: WiX 5 and its extensions, checked against pinned checksums
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\install-wix.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build the installer
+        env:
+          MAVEN_ARGS: -DskipTests
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\package-windows.ps1
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install, smoke test and uninstall
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\test-windows-installer.ps1
+          if ($LASTEXITCODE) { exit 1 }

@@ -1,19 +1,16 @@
 name: Release
 
-# A tag vX.Y.Z builds and tests the app, packages the Linux tar.gz, .deb and .rpm and the Windows installer with an SBOM
-# for Linux and one for Windows, checks the SBOMs for known vulnerabilities, attests where the files were built, and attaches them, with SHA256SUMS, to a
-# DRAFT GitHub Release; it checks that the branch release/X.Y.Z, which the maintainer creates, is at the tag. Nothing is ever published
-# here: the maintainer reads the draft and publishes it by hand. The tag must be "v" plus the version in pom.xml, which
-# has no -SNAPSHOT at a release (CONTRIBUTING.md, Releasing).
+# A tag vX.Y.Z releases the desktop and Android apps together (docs/dev/ci-and-releasing.md, Releasing). It builds and
+# tests both, packages the Linux tar.gz, .deb and .rpm and the Windows installer with their SBOMs, runs the Android
+# instrumented tests on an API 29 emulator, checks the SBOMs for known vulnerabilities, then signs the APK once the
+# maintainer approves (environment android-release), and attaches everything, with SHA256SUMS and attestations, to a
+# DRAFT GitHub Release that the maintainer reads and publishes by hand.
 #
-# Dry run: start this workflow by hand (Actions, Release, Run workflow, on main). It builds everything and makes a draft
-# called "dry run", without the tag check, the attestations and the release branch; a missing changelog section only
-# warns.
+# By hand (Actions, Release, Run workflow) it does all of that but the signing and the draft: a check before tagging.
 #
-# The release builds use one exact Java version, which the packages bring as their runtime and the release notes name:
-# the java-version of every setup-java here, in windows-installer.yml and in linux-packages.yml (ReleaseWorkflowTest
-# keeps them the same). Moving to a new Java update is a pull request (CONTRIBUTING.md, Java updates). They use no Maven
-# cache, which another workflow run could have filled.
+# The jobs split what each may touch: the build jobs run with a read-only token and no secrets; sign has the key and
+# runs no Gradle and no third-party action; release has the token that writes the draft, and no key. Nothing caches:
+# a cache another run filled could change what is built or signed. The packages bring the exact Java of JAVA_DESKTOP.
 on:
   push:
     tags: ["v*"]
@@ -26,14 +23,18 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  JAVA_DESKTOP: "25.0.5+8"
+  JAVA_ANDROID: "21.0.13+9"
+  APP_ID: io.github.enadeag.car_charge_planner
+
 jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
-    env:
-      GH_TOKEN: ${{ github.token }}
+      version-code: ${{ steps.version.outputs.version-code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,21 +42,22 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "25.0.5+8"
+          java-version: ${{ env.JAVA_DESKTOP }}
+      # the Android version code as android/app/build.gradle.kts works it out; the signing checks the APK against it
       - name: Read the version and compare it with the tag
         id: version
         run: |
           version=$(./mvnw -B -q -N help:evaluate -Dexpression=project.version -DforceStdout)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "pom.xml version: $version"
-          [ "$GITHUB_EVENT_NAME" = "push" ] || exit 0
-          case "$version" in
-            *-SNAPSHOT)
-              echo "::error::pom.xml says $version: a release commit sets the version without -SNAPSHOT before it is tagged"
-              exit 1 ;;
-          esac
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match the version in pom.xml, $version (expected tag v$version)"
+          if ! printf '%s\n' "$version" | grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)'; then
+            echo "::error::the version in pom.xml, $version, is not X.Y.Z with a minor and patch version below 100"
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version-code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the version in pom.xml (expected tag v$version)"
             exit 1
           fi
       # here, not in the release job, which holds a token that can write to the repository
@@ -63,41 +65,42 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          notes="$RUNNER_TEMP/notes/notes.md"
           mkdir "$RUNNER_TEMP/notes"
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            java tools/ReleaseNotes.java "$VERSION" CHANGELOG.md > "$notes"
-          else
-            printf 'Dry run of the release workflow (run %s, version %s). Delete this draft.\n\n' \
-              "$GITHUB_RUN_ID" "$VERSION" > "$notes"
-            java tools/ReleaseNotes.java "${VERSION%-SNAPSHOT}" CHANGELOG.md >> "$notes" \
-              || echo "::warning::CHANGELOG.md has no section for ${VERSION%-SNAPSHOT} yet; a tag would stop here"
+          notes="$RUNNER_TEMP/notes/notes.md"
+          awk -v heading="## [$VERSION]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::CHANGELOG.md has no section ## [$VERSION], or an empty one"; exit 1
+            fi
+            echo "::warning::CHANGELOG.md has no section ## [$VERSION] yet; a tag would stop here"
           fi
+          fingerprint=$(sh tools/android-sign.sh fingerprint android/release-certificate.sha256)
+          runtime=$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.runtime\.version = //p')
+          {
+            echo
+            echo "### Installing"
+            echo
+            echo "[Installing](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/install.md) says how to install" \
+              "and check each download. The Windows and Linux downloads bring Java $runtime (Temurin). The APK's" \
+              "signing certificate has the SHA-256 fingerprint \`$fingerprint\`."
+          } >> "$notes"
           cat "$notes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
+          overwrite: true
           path: ${{ runner.temp }}/notes/notes.md
           if-no-files-found: error
           retention-days: 14
-      - name: Stop early if release/X.Y.Z already points elsewhere
-        if: github.event_name == 'push'
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          # gh prints the 404 body on stdout when the branch does not exist, so only trust its output on success.
-          if ! existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/release/$VERSION" --jq .object.sha 2>/dev/null); then
-            existing=""
-          fi
-          if [ -n "$existing" ] && [ "$existing" != "$(git rev-parse HEAD)" ]; then
-            echo "::error::release/$VERSION exists at $existing, not at this tag ($(git rev-parse HEAD)); not moving it"
-            exit 1
-          fi
 
   linux:
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,20 +108,22 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "25.0.5+8"
-      # fakeroot and rpm (with rpmbuild) for the .deb and .rpm, and desktop-file-validate for the .deb's smoke test
+          java-version: ${{ env.JAVA_DESKTOP }}
       - name: D-Bus and GNOME Keyring for the tests on a private bus, and the packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring fakeroot rpm \
-            desktop-file-utils
+          sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring fakeroot rpm desktop-file-utils
       - name: Build and test
+        env:
+          CCP_REQUIRE_PLATFORM: "1"
         run: ./mvnw -B clean verify
       - name: Package
+        env:
+          MAVEN_ARGS: -DskipTests
         run: sh tools/package-linux.sh
-      - name: Smoke test the unpacked download
-        # "quit" with no copy running starts the runtime and the app, finds nothing to quit and exits with 0; an
-        # unknown command exits with 2, which shows the exit code really comes from the app
+      # "quit" with no copy running starts the runtime and the app, finds nothing to quit and exits with 0; an unknown
+      # command exits with 2, which shows the exit code really comes from the app
+      - name: Smoke test the unpacked tar.gz
         run: |
           tarball=$(ls target/dist/car-charge-planner-*-linux.tar.gz)
           if tar --numeric-owner -tvzf "$tarball" | awk '$2 != "0/0"' | grep .; then
@@ -126,47 +131,13 @@ jobs:
           fi
           mkdir "$RUNNER_TEMP/unpacked"
           tar -C "$RUNNER_TEMP/unpacked" -xzf "$tarball"
-          if [ ! -f "$RUNNER_TEMP/unpacked/car-charge-planner/legal/LICENSE" ]; then
-            echo "::error::the tar.gz has no legal/LICENSE"; exit 1
-          fi
+          test -f "$RUNNER_TEMP/unpacked/car-charge-planner/legal/LICENSE"
           app="$RUNNER_TEMP/unpacked/car-charge-planner/bin/car-charge-planner"
           "$app" quit
           status=0; "$app" no-such-command || status=$?
           if [ "$status" -ne 2 ]; then echo "::error::unknown command: exit code $status, expected 2"; exit 1; fi
-      - name: Smoke test the .deb, installed on this runner
-        run: |
-          # the menu folders a desktop has, which xdg-desktop-menu needs (tools/test-linux-packages.sh explains)
-          sudo mkdir -p /etc/xdg/menus /usr/share/desktop-directories
-          # dpkg does not fetch what the .deb depends on; apt-get -f installs what is missing and finishes the install
-          sudo dpkg -i target/dist/car-charge-planner_*_amd64.deb || sudo apt-get install -f -y --no-install-recommends
-          dpkg -s car-charge-planner | grep -qx "Status: install ok installed"
-          app=/opt/car-charge-planner/bin/car-charge-planner
-          status=0; "$app" bogus || status=$?
-          if [ "$status" -ne 2 ]; then echo "::error::installed .deb, unknown command: exit code $status, expected 2"; exit 1; fi
-          out=$("$app" quit)
-          echo "$out"
-          if [ "$out" != "Car charge planner is not running." ]; then echo "::error::installed .deb, quit said: $out"; exit 1; fi
-          entry=$(find /usr -name car-charge-planner-car-charge-planner.desktop)
-          if [ -z "$entry" ]; then echo "::error::the .deb installed no menu entry"; exit 1; fi
-          desktop-file-validate "$entry"
-          sudo dpkg -r car-charge-planner
-          if [ -e /opt/car-charge-planner ] || [ -e "$entry" ]; then
-            echo "::error::removing the .deb left files behind"; exit 1
-          fi
-      - name: Check the files in the .rpm
-        run: |
-          rpm=$(ls target/dist/car-charge-planner-*.x86_64.rpm)
-          rpm -qip "$rpm"
-          files=$(rpm -qlp "$rpm")
-          for file in bin/car-charge-planner lib/app/car-charge-planner.jar lib/car-charge-planner.png \
-              lib/car-charge-planner-car-charge-planner.desktop lib/legal/LICENSE; do
-            if ! printf '%s\n' "$files" | grep -qx "/opt/car-charge-planner/$file"; then
-              echo "::error::the .rpm has no /opt/car-charge-planner/$file"; exit 1
-            fi
-          done
-          if ! rpm -qp --scripts "$rpm" | grep -q "xdg-desktop-menu install /opt/car-charge-planner/lib/car-charge-planner-car-charge-planner.desktop"; then
-            echo "::error::the .rpm does not install its menu entry"; exit 1
-          fi
+      - name: Install, run and remove the .deb and .rpm in debian:stable and fedora:latest
+        run: sh tools/test-linux-packages.sh target/dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-download
@@ -177,23 +148,192 @@ jobs:
             target/dist/car-charge-planner-*-linux.cdx.json
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: surefire-reports-linux
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_DESKTOP }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      # jpackage finds wix.exe on the PATH
+      - name: WiX 5 and its extensions, checked against pinned checksums
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\install-wix.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build and test, and the installer
+        env:
+          CCP_REQUIRE_PLATFORM: "1"
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\package-windows.ps1
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install, smoke test and uninstall
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\test-windows-installer.ps1
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
           path: |
-            engine/target/surefire-reports/
-            desktop/target/surefire-reports/
+            target/dist/car-charge-planner-*.exe
+            target/dist/car-charge-planner-*-windows.cdx.json
+          if-no-files-found: error
           retention-days: 14
 
-  installer:
+  android:
     needs: prepare
-    uses: ./.github/workflows/windows-installer.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      apk-sha256: ${{ steps.apk.outputs.sha256 }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_ANDROID }}
+      # Checks gradle-wrapper.jar against Gradle's published checksums.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Android SDK platform 37 and build-tools 36.0.0
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0"
+      - name: Android Lint, the unit tests and the build's checks, and the unsigned release APK
+        run: ./gradlew --stacktrace lint check assembleRelease
+      - name: Check the unsigned APK
+        id: apk
+        working-directory: .
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version-code }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          sum=$(sha256sum "$apk")
+          sh tools/android-sign.sh check-unsigned "$apk" "${sum%% *}" "$APP_ID" "$VERSION" "$VERSION_CODE"
+          echo "sha256=${sum%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-unsigned-apk
+          overwrite: true
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-reports-${{ github.run_attempt }}
+          path: |
+            android/*/build/reports/
+            android/*/build/test-results/
+          retention-days: 7
+
+  # The instrumented tests on Android 10 (API 29), the app's oldest: a library can pass the build and the unit tests
+  # and still fail on the device (Jackson 3.3.0, #489, #497).
+  android-emulator:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_ANDROID }}
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Android SDK platform 37 and build-tools 36.0.0
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0"
+      # the udev rule from the emulator action's README, so the emulator can use KVM
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # built before the emulator boots, so the emulator step's timeout covers only the tests
+      - name: Build the app and its test APK
+        working-directory: android
+        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest
+      # A new AVD, booted cold, with no snapshot: boots from a snapshot sometimes came up without the `input` service.
+      # The wait lets the tests start once the services they use are up. The timeout ends a hang on shutdown
+      # (https://github.com/ReactiveCircus/android-emulator-runner/issues/385). Each script line runs in its own shell.
+      - name: Instrumented tests on API 29
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          SERVICES_WAIT: |
+            start=$(date +%s) limit=60
+            missing=' input settings package activity'
+            while :; do
+              round_missing=
+              for name in input settings package activity; do
+                [ $(($(date +%s) - start)) -lt "$limit" ] || break 2
+                timeout 5 adb shell service check "$name" 2> /dev/null | grep -q ': found' ||
+                  round_missing="$round_missing $name"
+              done
+              missing=$round_missing
+              if [ -z "$missing" ]; then
+                echo "services ready after $(($(date +%s) - start)) s"
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "services not ready after $(($(date +%s) - start)) s, missing:$missing" >&2
+            timeout 10 adb devices >&2
+            timeout 10 adb logcat -d -t 100 >&2
+            exit 1
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          force-avd-creation: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          working-directory: android
+          script: |
+            sh -c "$SERVICES_WAIT"
+            mkdir -p build
+            adb logcat -v threadtime < /dev/null > build/logcat.txt 2>&1 &
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-emulator-reports-${{ github.run_attempt }}
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+            android/build/logcat.txt
+          retention-days: 7
 
   # The release gate on known vulnerabilities, in a job without write access: tools/scan-sbom.sh fails on any finding
   # that osv-scanner.toml does not list.
   scan:
-    needs: [linux, installer]
+    needs: [linux, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -211,26 +351,80 @@ jobs:
       - name: Check the SBOMs against the OSV vulnerability database
         run: sh tools/scan-sbom.sh release/*.cdx.json
 
-  # Signing: the installer is unsigned until the public launch (docs/adr/0003-pyinstaller-unsigned-until-signpath.md).
-  # At the launch the SignPath Foundation signs it from this runner; the step below is prepared for that and stays
-  # skipped while the secret SIGNPATH_API_TOKEN does not exist. It is deliberately not wired up yet: the SignPath
-  # organisation, project and signing-policy slugs, and signing before the checksums are made, come with the launch.
+  # Signs the APK with the release key, once everything else is green. The environment android-release asks the
+  # maintainer to approve, holds the key's secrets and lets only v* tags in. The secrets are in the env of the signing
+  # step alone.
+  sign:
+    needs: [prepare, linux, windows, android, android-emulator, scan]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: android-release
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version-code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-unsigned-apk
+          path: ${{ runner.temp }}/unsigned
+      - name: Build-tools 36.0.0
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "build-tools;36.0.0"
+      - name: Check the unsigned APK
+        env:
+          APK_SHA256: ${{ needs.android.outputs.apk-sha256 }}
+        run: |
+          sh tools/android-sign.sh check-unsigned "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$APK_SHA256" \
+            "$APP_ID" "$VERSION" "$VERSION_CODE"
+      - name: Sign the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          keystore="$RUNNER_TEMP/release-keystore.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore"
+          unset ANDROID_KEYSTORE_BASE64
+          mkdir "$RUNNER_TEMP/signed"
+          sh tools/android-sign.sh sign "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$keystore" \
+            "$RUNNER_TEMP/signed/car-charge-planner-android-$VERSION.apk"
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP:?}/release-keystore.p12"
+      - name: Check the signed APK
+        run: |
+          sh tools/android-sign.sh check-signed "$RUNNER_TEMP/signed/car-charge-planner-android-$VERSION.apk" \
+            "$APP_ID" "$VERSION" "$VERSION_CODE" android/app/debug.keystore android/release-certificate.sha256
+      # one day, as any signed-in user can download the signed APK until the maintainer has published or deleted the
+      # draft
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-signed-apk
+          overwrite: true
+          path: ${{ runner.temp }}/signed/car-charge-planner-android-*.apk
+          if-no-files-found: error
+          retention-days: 1
+
   release:
-    needs: [prepare, linux, installer, scan]
+    needs: [prepare, sign]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write  # create the draft release and push release/X.Y.Z
+      contents: write  # create the draft release
       id-token: write  # the attestations: a token that says which workflow run built the files
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      DRY_RUN: ${{ github.event_name != 'push' }}
-      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
-      # keeps the token in the checkout: the release branch is pushed with git. Nothing from the repository runs here.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-notes
@@ -243,51 +437,29 @@ jobs:
         with:
           name: windows-installer
           path: release
-      - name: Sign the installer (SignPath)
-        if: env.SIGNPATH_API_TOKEN != ''
-        run: |
-          echo "::error::SignPath signing is prepared but not wired up yet; see the comment above this job"
-          exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-signed-apk
+          path: release
       - name: Checksums
         run: |
           cd release
-          ls car-charge-planner-*-linux.tar.gz car-charge-planner_*_amd64.deb car-charge-planner-*.x86_64.rpm \
-            car-charge-planner-*.exe car-charge-planner-*-linux.cdx.json car-charge-planner-*-windows.cdx.json
-          if [ "$(ls | wc -l)" -ne 6 ]; then
-            echo "::error::expected the tar.gz, the .deb, the .rpm, the installer and the two SBOMs only"; ls -l; exit 1
+          ls "car-charge-planner-$VERSION-linux.tar.gz" "car-charge-planner_${VERSION}_amd64.deb" \
+            "car-charge-planner-$VERSION-1.x86_64.rpm" "car-charge-planner-$VERSION.exe" \
+            "car-charge-planner-$VERSION-linux.cdx.json" "car-charge-planner-$VERSION-windows.cdx.json" \
+            "car-charge-planner-android-$VERSION.apk"
+          if [ "$(ls | wc -l)" -ne 7 ]; then
+            echo "::error::expected the tar.gz, the .deb, the .rpm, the installer, the two SBOMs and the APK only"
+            ls -l; exit 1
           fi
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
-      # Not in a dry run: its files are not a release, and while the repository is private it cannot make attestations.
       - name: Attest where the files were built
-        if: env.DRY_RUN != 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            release/car-charge-planner-*-linux.tar.gz
-            release/car-charge-planner_*_amd64.deb
-            release/car-charge-planner-*.x86_64.rpm
-            release/car-charge-planner-*.exe
-            release/car-charge-planner-*.cdx.json
-      - name: Create the release branch
-        if: env.DRY_RUN != 'true'
-        # The ruleset on release/** lets only an admin create the branch, so the maintainer creates it before pushing the
-        # tag (CONTRIBUTING.md, Releasing); a push here, for a missing branch, is refused.
-        run: |
-          branch="release/$VERSION"
-          existing=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
-          if [ -z "$existing" ]; then
-            git push origin "${GITHUB_REF_NAME}^{commit}:refs/heads/$branch"
-          elif [ "$existing" != "$(git rev-parse "${GITHUB_REF_NAME}^{commit}")" ]; then
-            echo "::error::$branch exists at $existing, not at tag $GITHUB_REF_NAME; not moving it"
-            exit 1
-          fi
+            release/car-charge-planner*
       - name: Create the draft release
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            gh release create "dry-run-$GITHUB_RUN_ID" release/* --draft --target "$GITHUB_SHA" \
-              --title "dry run" --notes-file "$RUNNER_TEMP/notes/notes.md"
-          else
-            gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
-              --title "Car charge planner $VERSION" --notes-file "$RUNNER_TEMP/notes/notes.md"
-          fi
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
+            --title "Car charge planner $VERSION" --notes-file "$RUNNER_TEMP/notes/notes.md"
