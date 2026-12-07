@@ -1,13 +1,15 @@
 #!/bin/sh
 # Run on a Dependabot branch, before the pull request is merged: brings what Dependabot does not change in line with
-# the new versions, and leaves the diff for a person to read and commit. No workflow does this, on purpose: a person
-# reads new checksums before they are trusted (#484, #574).
+# the new versions, and leaves the diff for a person to read and commit. No workflow writes to a pull request (#484,
+# #574).
 #
-# Today that is the JavaFX jmods the packages are linked from: when javafx.version in pom.xml is not the version in
-# src/packaging/javafx-jmods.sha256, it downloads both jmods (Linux and Windows) and Gluon's .sha256 beside each, fails
-# when a download does not match its published checksum, and writes the checksums to that file.
+# Today that is the JavaFX jmods the packages are linked from: when src/packaging/javafx-jmods.sha256 lacks a line for
+# javafx.version of pom.xml on Linux or Windows, it downloads both jmods and Gluon's .sha256 beside each, fails when a
+# download does not match its published checksum, and writes the checksums to that file. They are trusted on first
+# download from Gluon over HTTPS, cross-checked against Gluon's published .sha256; the review of the diff catches a
+# change to an existing line or an unexpected file name.
 #
-# Usage: sh tools/update-dependencies.sh. Needs a JDK (for ./mvnw), curl and sha256sum.
+# Usage: sh tools/update-dependencies.sh. Needs curl and sha256sum.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -17,17 +19,18 @@ fail() {
 }
 
 sums=src/packaging/javafx-jmods.sha256
-javafx=$(./mvnw -B -q -N help:evaluate -Dexpression=javafx.version -DforceStdout) \
-  || fail "./mvnw cannot read javafx.version from pom.xml"
+javafx=$(sed -n 's|^ *<javafx\.version>\([^<]*\)</javafx\.version> *$|\1|p' pom.xml)
 printf '%s\n' "$javafx" | grep -Eqx '[0-9][0-9A-Za-z.+-]*' || fail "javafx.version in pom.xml is '$javafx'"
 
-if grep -Fq "openjfx-${javafx}_" "$sums"; then
+pattern=$(printf '%s' "$javafx" | sed 's/[.+]/\\&/g')
+if grep -Eq "^[0-9a-f]{64}  openjfx-${pattern}_linux-x64_bin-jmods\.zip\$" "$sums" &&
+  grep -Eq "^[0-9a-f]{64}  openjfx-${pattern}_windows-x64_bin-jmods\.zip\$" "$sums"; then
   echo "JavaFX $javafx: $sums already has its checksums"
   exit 0
 fi
 
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
+trap 'rm -rf -- "${work:?}"' EXIT
 new="$work/javafx-jmods.sha256"
 for platform in linux-x64 windows-x64; do
   jmods="openjfx-${javafx}_${platform}_bin-jmods.zip"

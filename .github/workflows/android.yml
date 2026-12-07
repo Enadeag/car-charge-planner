@@ -3,7 +3,8 @@ name: Android
 # The Android app (android/, ADR 0010): builds the app, its test APK and the release build, which R8 shrinks, runs
 # Android Lint and then check (the unit tests and the build's own checks), and keeps the debug APK for 14 days, to
 # install on a phone (not for a pull request from a fork or from Dependabot). It runs for a pull request that touches
-# android/, the engine's sources, a pom.xml (the version and the engine's libraries) or this file, on every push to
+# android/, the engine's sources, docs/example-engine.json (its tests read it), a pom.xml (the version and the
+# engine's libraries) or this file, on every push to
 # main and by hand. The instrumented tests on an emulator run in release.yml.
 on:
   push:
@@ -49,7 +50,7 @@ jobs:
               # after a fixed word and shell-quoted, so that no name can start a line with :: (a workflow command)
               printf 'changed: %q\n' "$file"
               case "$file" in
-                android/*|engine/src/*|pom.xml|*/pom.xml|.github/workflows/android.yml) build=true ;;
+                android/*|engine/src/*|docs/example-engine.json|pom.xml|*/pom.xml|.github/workflows/android.yml) build=true ;;
               esac
             done < "$list"
           fi

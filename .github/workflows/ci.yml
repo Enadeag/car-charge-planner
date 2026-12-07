@@ -60,7 +60,7 @@ jobs:
             # what goes into the packages or makes them: the scripts, src/packaging (the JavaFX jmods' checksums
             # among it), the libraries
             case "$file" in
-              tools/*|src/packaging/*|pom.xml|*/pom.xml|.mvn/*|.github/workflows/ci.yml) packages=true ;;
+              tools/*|src/packaging/*|pom.xml|*/pom.xml|mvnw|mvnw.cmd|.mvn/*|.github/workflows/ci.yml) packages=true ;;
             esac
           done < "$list"
           echo "code=$code" >> "$GITHUB_OUTPUT"

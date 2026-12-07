@@ -9,8 +9,9 @@ name: Release
 # By hand (Actions, Release, Run workflow) it does all of that but the signing and the draft: a check before tagging.
 #
 # The jobs split what each may touch: the build jobs run with a read-only token and no secrets; sign has the key and
-# runs no Gradle and no third-party action; release has the token that writes the draft, and no key. Nothing caches:
-# a cache another run filled could change what is built or signed. The packages bring the exact Java of JAVA_DESKTOP.
+# runs no Gradle and no third-party action; release has the token that writes the draft, and no key, and checks every
+# file it downloads against the SHA-256 the job that made it reported. Nothing caches: a cache another run filled could
+# change what is built or signed. The packages bring the exact Java of JAVA_DESKTOP.
 on:
   push:
     tags: ["v*"]
@@ -35,6 +36,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       version-code: ${{ steps.version.outputs.version-code }}
+      sums: ${{ steps.notes.outputs.sums }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +64,7 @@ jobs:
           fi
       # here, not in the release job, which holds a token that can write to the repository
       - name: Release notes, from the CHANGELOG.md section for this version
+        id: notes
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -89,6 +92,7 @@ jobs:
               "signing certificate has the SHA-256 fingerprint \`$fingerprint\`."
           } >> "$notes"
           cat "$notes"
+          echo "sums=$(cd "$RUNNER_TEMP/notes" && sha256sum notes.md | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
@@ -101,6 +105,8 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,6 +144,14 @@ jobs:
           if [ "$status" -ne 2 ]; then echo "::error::unknown command: exit code $status, expected 2"; exit 1; fi
       - name: Install, run and remove the .deb and .rpm in debian:stable and fedora:latest
         run: sh tools/test-linux-packages.sh target/dist
+      # the SHA-256 of each file uploaded below, for the release job to check what it downloads
+      - name: Checksums of the downloads
+        id: sums
+        working-directory: target/dist
+        run: |
+          sums=$(sha256sum car-charge-planner-*-linux.tar.gz car-charge-planner_*_amd64.deb \
+            car-charge-planner-*.x86_64.rpm car-charge-planner-*-linux.cdx.json | base64 -w0)
+          echo "sums=$sums" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-download
@@ -153,6 +167,8 @@ jobs:
     needs: prepare
     runs-on: windows-latest
     timeout-minutes: 40
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     defaults:
       run:
         shell: powershell
@@ -183,6 +199,15 @@ jobs:
         run: |
           powershell -ExecutionPolicy Bypass -File tools\test-windows-installer.ps1
           if ($LASTEXITCODE) { exit 1 }
+      # the SHA-256 of each file uploaded below, as sha256sum writes them, for the release job to check what it
+      # downloads; ASCII, as Windows PowerShell's UTF-8 would start the file with a byte-order mark
+      - name: Checksums of the downloads
+        id: sums
+        run: |
+          $files = Get-ChildItem target\dist\car-charge-planner-*.exe, target\dist\car-charge-planner-*-windows.cdx.json
+          $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
+          $sums = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(($lines -join "`n") + "`n"))
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "sums=$sums" -Encoding ascii
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer
@@ -360,6 +385,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: android-release
+    outputs:
+      sums: ${{ steps.signed.outputs.sums }}
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       VERSION_CODE: ${{ needs.prepare.outputs.version-code }}
@@ -398,9 +425,12 @@ jobs:
         if: always()
         run: rm -f "${RUNNER_TEMP:?}/release-keystore.p12"
       - name: Check the signed APK
+        id: signed
         run: |
           sh tools/android-sign.sh check-signed "$RUNNER_TEMP/signed/car-charge-planner-android-$VERSION.apk" \
             "$APP_ID" "$VERSION" "$VERSION_CODE" android/app/debug.keystore android/release-certificate.sha256
+          echo "sums=$(cd "$RUNNER_TEMP/signed" && sha256sum "car-charge-planner-android-$VERSION.apk" | base64 -w0)" \
+            >> "$GITHUB_OUTPUT"
       # one day, as any signed-in user can download the signed APK until the maintainer has published or deleted the
       # draft
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -412,7 +442,7 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [prepare, sign]
+    needs: [prepare, linux, windows, sign]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -424,6 +454,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.prepare.outputs.version }}
+      NOTES_SUMS: ${{ needs.prepare.outputs.sums }}
+      LINUX_SUMS: ${{ needs.linux.outputs.sums }}
+      WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
+      APK_SUMS: ${{ needs.sign.outputs.sums }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -441,6 +475,14 @@ jobs:
         with:
           name: android-signed-apk
           path: release
+      # every file must be the one the job that made it reported, so an artifact changed in between is not released
+      - name: Check the downloads against the SHA-256 their jobs reported
+        run: |
+          (cd "$RUNNER_TEMP/notes" && printf '%s' "$NOTES_SUMS" | base64 -d | sha256sum --strict -c -)
+          for sums in "$LINUX_SUMS" "$WINDOWS_SUMS" "$APK_SUMS"; do
+            printf '%s' "$sums" | base64 -d
+          done > "$RUNNER_TEMP/expected.sha256"
+          (cd release && sha256sum --strict -c "$RUNNER_TEMP/expected.sha256")
       - name: Checksums
         run: |
           cd release
