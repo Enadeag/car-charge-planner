@@ -98,3 +98,5 @@ Google Play is dropped as well: the app is released on GitHub only, for the main
 ## Note, 2026-12-07 (#603)
 
 Back to the basics: the Android build's catalog gives the engine's library versions itself again, the same as `pom.xml`, and an update changes both files. The pom reader (`android/maven-poms`) and `checkMavenDrift` are gone.
+
+The desktop and Android apps now have one version and one release, from one `v*` tag; this replaces "Versions per app" above and drops "One version for both apps" from the options. The Android release is built once and signed: the reproducible double build of the "Reproducible builds" bullet is gone, as no one rebuilds the release since F-Droid was dropped (#540). The emulator runs in the release only. So the `android-v*` tags, the signing on an `android-v*` tag and the emulator on `release/android-*` branches and weekly, in the bullets above, are gone: the key is used on a `v*` tag.

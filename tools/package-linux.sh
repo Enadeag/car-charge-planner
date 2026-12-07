@@ -32,17 +32,22 @@ fi
 # The jar, the SBOM and the tar.gz take the commit's time, so the same commit and JDK give the same tar.gz.
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 ./mvnw -B -q clean package -Dproject.build.outputTimestamp="$epoch"
-version=$(./mvnw -B -q -N help:evaluate -Dexpression=project.version -DforceStdout | sed 's/-SNAPSHOT//')
+version=$(./mvnw -B -q -N help:evaluate -Dexpression=project.version -DforceStdout)
 # the packaging's own work, beside the modules' builds; clean empties it with the parent's target
 mkdir -p target
 
 # JavaFX comes from the official jmods, not from its Maven jars: jlink then puts JavaFX's native libraries in the
 # runtime, where JavaFX loads them, instead of JavaFX unpacking them from a jar into ~/.openjfx at every start.
-# The version is javafx.version in the parent pom.xml (PackagingTest checks it); a new version needs its checksum from the same
-# folder of the download site.
-jmods=openjfx-27.0.1.1_linux-x64_bin-jmods.zip
-curl -fsSL --proto '=https' -o "target/$jmods" "https://download2.gluonhq.com/openjfx/27.0.1.1/$jmods"
-echo "1a20903dc231f98d01a29c6eafa2cf7cb98d3dca2dcd0603462ca89d9c631dcc  target/$jmods" | sha256sum -c --quiet -
+# The version is javafx.version in the parent pom.xml, the checksum in src/packaging/javafx-jmods.sha256, which
+# tools/update-dependencies.sh writes for a new version.
+javafx=$(./mvnw -B -q -N help:evaluate -Dexpression=javafx.version -DforceStdout)
+jmods="openjfx-${javafx}_linux-x64_bin-jmods.zip"
+curl -fsSL --proto '=https' -o "target/$jmods" "https://download2.gluonhq.com/openjfx/$javafx/$jmods"
+if ! grep -F "  $jmods" src/packaging/javafx-jmods.sha256 | (cd target && sha256sum -c --quiet -); then
+  echo "target/$jmods does not match its line in src/packaging/javafx-jmods.sha256, or has none:" \
+    "run tools/update-dependencies.sh" >&2
+  exit 1
+fi
 unzip -q -j -d target/javafx "target/$jmods"
 
 # The app's jar and its libraries, the engine among them; JavaFX is in the runtime.

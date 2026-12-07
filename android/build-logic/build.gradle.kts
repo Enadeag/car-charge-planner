@@ -1,4 +1,4 @@
-// The classes the Android build's scripts use (AndroidApiClassesCheck for engine-lint, AppVersion for app), with the
+// The classes the Android build's scripts use (AndroidApiClassesCheck for engine-lint), with the
 // tests that show they fail when they should. The root build script puts them on its classpath.
 plugins {
     `java-library`

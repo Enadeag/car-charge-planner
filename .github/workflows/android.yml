@@ -1,97 +1,60 @@
 name: Android
 
-# The Android app (android/, ADR 0010). The build job builds the app, its test APK and the release build, which R8
-# shrinks, runs Android Lint and then check (the unit tests and the build's own checks), and keeps the debug APK for 14
-# days, to install on a phone (not for a pull request from a fork). It runs for a pull request that touches android/,
-# the engine's sources, a pom.xml (the build takes the versions of the engine's libraries from pom.xml, and
-# checkMavenDrift holds it to the libraries of engine/pom.xml), tools/android-backup-check.sh or this file, and always
-# on a push, weekly and by hand.
-# The emulator job runs the instrumented tests on an Android 10 (API 29) emulator, and then the minified suite on the
-# release build as R8 makes it, signed with a key made for the run (#485): for release/android-* branches and the pull
-# requests into them, weekly, by hand, and for a pull request that changes this file, the root pom.xml, engine/pom.xml
-# or android/gradle/libs.versions.toml, as a library can pass the build and fail on the device (#497), or
-# tools/android-backup-check.sh, the app's AndroidManifest.xml, one of its two backup rule files, anything under
-# android/app/src/debug/ or android/app/build.gradle.kts, which that check runs or guards (#397).
-# (CONTRIBUTING.md, What is tested where)
+# The Android app (android/, ADR 0010): builds the app, its test APK and the release build, which R8 shrinks, runs
+# Android Lint and then check (the unit tests and the build's own checks), and keeps the debug APK for 14 days, to
+# install on a phone (not for a pull request from a fork or from Dependabot). It runs for a pull request that touches
+# android/, the engine's sources, docs/example-engine.json (its tests read it), a pom.xml (the version and the
+# engine's libraries) or this file, on every push to
+# main and by hand. The instrumented tests on an emulator run in release.yml.
 on:
   push:
-    branches: [main, "release/android-*"]
+    branches: [main]
   pull_request:
-  schedule:
-    - cron: "41 4 * * 2"  # Tuesdays, 04:41 UTC
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run it supersedes; runs on main, release branches and the weekly run finish.
+# A new push to a pull request cancels the run it supersedes; runs on main finish.
 concurrency:
   group: android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decides which jobs a pull request needs. A skipped job counts as passed, so a ruleset that requires them does not
-  # block a pull request that does not touch the app. The job names start with android-, as a ruleset tells checks
+  # Decides whether a pull request needs the build. A skipped job counts as passed, so a ruleset that requires it does
+  # not block a pull request that does not touch the app. The job names start with android-, as a ruleset tells checks
   # apart by name only, and ci.yml has a job called changes that main requires.
   android-changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       build: ${{ steps.decide.outputs.build }}
-      emulator: ${{ steps.decide.outputs.emulator }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Which jobs does this run need?
+      - name: Does this run need the build?
         id: decide
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-          BASE_REF: ${{ github.base_ref }}
         run: |
-          build=false
-          emulator=false
-          case "$GITHUB_EVENT_NAME" in
-            pull_request)
-              case "$BASE_REF" in release/android-*) emulator=true ;; esac
-              if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-                build=true
-              else
-                # unquoted names (a non-ASCII name stays as it is), NUL-separated, and a move as its two paths; into a
-                # file first, so a failing git diff fails the step
-                list=$(mktemp)
-                git -c core.quotePath=false diff --name-only -z --no-renames "$BASE" "$GITHUB_SHA" > "$list"
-                while IFS= read -r -d '' file; do
-                  # after a fixed word and shell-quoted, so that no name can start a line with :: (a workflow command)
-                  printf 'changed: %q\n' "$file"
-                  case "$file" in
-                    # what decides the libraries and build tools of the app: a library that passes the build and the
-                    # unit tests can still fail on the device (Jackson 3.3.0, #489, #497)
-                    .github/workflows/android.yml|pom.xml|engine/pom.xml) build=true; emulator=true ;;
-                    android/gradle/libs.versions.toml) build=true; emulator=true ;;
-                    # what the emulator's backup check runs or guards (#397): the debug build it installs, and the
-                    # build file's package suffix and what it starts
-                    tools/android-backup-check.sh|android/app/src/main/AndroidManifest.xml) build=true; emulator=true ;;
-                    android/app/src/main/res/xml/backup_rules.xml) build=true; emulator=true ;;
-                    android/app/src/main/res/xml/data_extraction_rules.xml) build=true; emulator=true ;;
-                    android/app/src/debug/*|android/app/build.gradle.kts) build=true; emulator=true ;;
-                    android/*|engine/src/*|*/pom.xml) build=true ;;
-                  esac
-                done < "$list"
-              fi
-              ;;
-            push)
-              build=true
-              case "$GITHUB_REF" in refs/heads/release/android-*) emulator=true ;; esac
-              ;;
-            *)
-              build=true
-              emulator=true
-              ;;
-          esac
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            build=false
+            # unquoted names (a non-ASCII name stays as it is), NUL-separated, and a move as its two paths; into a
+            # file first, so a failing git diff fails the step
+            list=$(mktemp)
+            git -c core.quotePath=false diff --name-only -z --no-renames "$BASE" "$GITHUB_SHA" > "$list"
+            while IFS= read -r -d '' file; do
+              # after a fixed word and shell-quoted, so that no name can start a line with :: (a workflow command)
+              printf 'changed: %q\n' "$file"
+              case "$file" in
+                android/*|engine/src/*|docs/example-engine.json|pom.xml|*/pom.xml|.github/workflows/android.yml) build=true ;;
+              esac
+            done < "$list"
+          fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
-          echo "emulator=$emulator" >> "$GITHUB_OUTPUT"
 
   android-build:
     needs: android-changes
@@ -124,8 +87,7 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           (yes || true) | "$sdkmanager" --licenses > /dev/null
           "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0"
-      # assembleRelease runs R8, so a class R8 misses fails here on every pull request; a missing keep rule shows in
-      # the minified suite (#485)
+      # assembleRelease runs R8, so a class R8 misses fails here on every pull request
       - name: Build the app, its test APK and the release build
         run: ./gradlew --continue --stacktrace assembleDebug assembleDebugAndroidTest assembleRelease
       - name: Android Lint
@@ -156,117 +118,4 @@ jobs:
           path: |
             android/*/build/reports/
             android/*/build/test-results/
-          retention-days: 7
-
-  android-emulator:
-    needs: android-changes
-    if: needs.android-changes.outputs.emulator == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      # Read only: the build job writes the cache, under the same key.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-          cache-read-only: true
-      # the same as in android-build
-      - name: Android SDK platform 37 and build-tools 36.0.0
-        run: |
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          (yes || true) | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" --install "platforms;android-37.1" "build-tools;36.0.0"
-      # the udev rule from the emulator action's README, so the emulator can use KVM
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      # The minified build is signed with a key made for this run and thrown away with the runner; its password is
-      # random and masked, in a variable of its own that the build reads only with -PminifiedKeystore. Gradle reads
-      # ORG_GRADLE_PROJECT_minifiedKeystore as -PminifiedKeystore, which only the minified build type uses (#485).
-      - name: A throw-away key for the minified build
-        run: |
-          password=$(openssl rand -hex 24)
-          echo "::add-mask::$password"
-          echo "MINIFIED_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
-          ANDROID_KEYSTORE_PASSWORD=$password sh tools/android-sign.sh throwaway-key "$RUNNER_TEMP/minified.p12"
-          echo "ORG_GRADLE_PROJECT_minifiedKeystore=$RUNNER_TEMP/minified.p12" >> "$GITHUB_ENV"
-      # Everything the emulator step installs, built before the emulator boots, with the same properties as the
-      # connected calls there, so they find it up to date and the emulator step's timeout covers only the tests (#485)
-      - name: Build the apps and their test APKs
-        working-directory: android
-        run: |
-          ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest
-          ./gradlew --stacktrace -PtestBuildType=minified :app:assembleMinified :app:assembleMinifiedAndroidTest
-      # whether failed boots cluster on one CPU model
-      - name: Runner CPU
-        run: lscpu | grep -m1 '^Model name' || echo "lscpu names no CPU model"
-      # A new AVD, booted cold, every run, with no snapshot: boots from a snapshot sometimes came up without the `input`
-      # service, and the action's own `input keyevent 82` right after boot failed the step. The cold boot is the fix; the
-      # wait below runs after that keyevent and cannot catch it. It only lets the tests start once the services they use
-      # are up, and logs the time, so a cold boot that comes up short shows. Each script line runs in its own shell.
-      # Upstream: https://github.com/ReactiveCircus/android-emulator-runner/pull/495 waits for the service.
-      #
-      # The step's timeout covers the boot and the tests, as the step before built the APKs; it ends a hang on
-      # shutdown, should one come back, which was seen only on snapshot boots
-      # (https://github.com/ReactiveCircus/android-emulator-runner/issues/385).
-      #
-      # After the suites, tools/android-backup-check.sh backs the debug build up with the local transport, which on
-      # Android 10 sets no device-to-device flag, and fails unless nothing of the app was saved (#397). The debug build,
-      # as run-as puts the made-up files in its folders; its manifest and backup rules are the release build's.
-      - name: Instrumented tests on API 29
-        timeout-minutes: 15
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        env:
-          SERVICES_WAIT: |
-            start=$(date +%s) limit=60
-            missing=' input settings package activity'
-            while :; do
-              round_missing=
-              for name in input settings package activity; do
-                [ $(($(date +%s) - start)) -lt "$limit" ] || break 2
-                timeout 5 adb shell service check "$name" 2> /dev/null | grep -q ': found' ||
-                  round_missing="$round_missing $name"
-              done
-              missing=$round_missing
-              if [ -z "$missing" ]; then
-                echo "services ready after $(($(date +%s) - start)) s"
-                exit 0
-              fi
-              sleep 1
-            done
-            echo "services not ready after $(($(date +%s) - start)) s, missing:$missing" >&2
-            timeout 10 adb devices >&2
-            timeout 10 adb logcat -d -t 100 >&2
-            exit 1
-        with:
-          api-level: 29
-          target: default
-          arch: x86_64
-          force-avd-creation: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          working-directory: android
-          script: |
-            sh -c "$SERVICES_WAIT"
-            mkdir -p build
-            adb logcat -v threadtime < /dev/null > build/logcat.txt 2>&1 &
-            ./gradlew --continue --stacktrace :app:connectedDebugAndroidTest
-            ./gradlew --stacktrace -PtestBuildType=minified :app:connectedMinifiedAndroidTest
-            sh ../tools/android-backup-check.sh app/build/outputs/apk/debug/app-debug.apk
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: android-emulator-reports
-          path: |
-            android/app/build/reports/androidTests/
-            android/app/build/outputs/androidTest-results/
-            android/build/logcat.txt
           retention-days: 7

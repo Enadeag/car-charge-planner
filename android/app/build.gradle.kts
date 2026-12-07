@@ -1,19 +1,17 @@
 import com.android.build.api.artifact.SingleArtifact
 import java.util.Locale
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
-import nl.enadeag.carchargeplanner.buildlogic.AppVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.pitest)
 }
 
 // the example settings file of the docs, which a JVM test and an instrumented test read through the engine
 val exampleConfig: File = file("../../docs/example-engine.json")
 
-// What the logic tests need of their JVM, for the unit-test task and for PIT's test JVMs alike. The app's slf4j provider
+// What the logic tests need of their JVM. The app's slf4j provider
 // writes to android.util.Log, which the local tests' android.jar only stubs: a call fails there, so the records of the
 // engine and of the libraries go nowhere in these tests.
 val logicTestProperties = mapOf("slf4j.provider" to "org.slf4j.helpers.NOP_FallbackServiceProvider")
@@ -50,26 +48,15 @@ val robolectricJars = tasks.register<Sync>("robolectricJars") {
     from(robolectricAndroid)
     into(robolectricJarsDir)
 }
-// for the unit-test task and for PIT's test JVMs alike
 val robolectricOffline: Provider<List<String>> = robolectricJarsDir.map {
     listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${it.asFile}")
 }
 
-// -PtestBuildType=minified runs the instrumented tests of src/androidTestMinified against the minified build, and
-// -PminifiedKeystore names the throw-away key it is signed with; without them the tests of src/androidTestDebug run
-// against debug
-val instrumentedBuildType: String = providers.gradleProperty("testBuildType").getOrElse("debug")
-if (instrumentedBuildType !in setOf("debug", "minified")) {
-    throw GradleException("-PtestBuildType=$instrumentedBuildType: the instrumented tests run on debug or minified")
-}
-val minifiedKeystore: Provider<String> = providers.gradleProperty("minifiedKeystore")
-// read only when -PminifiedKeystore is given, so no other password of the shell reaches the configuration cache
-val minifiedKeystorePassword: Provider<String> =
-    minifiedKeystore.flatMap { providers.environmentVariable("MINIFIED_KEYSTORE_PASSWORD") }.filter { it.isNotEmpty() }
-if (minifiedKeystore.isPresent && !minifiedKeystorePassword.isPresent) {
-    throw GradleException("-PminifiedKeystore needs the throw-away key's password in MINIFIED_KEYSTORE_PASSWORD, " +
-        "which is unset or empty (docs/dev/android.md, R8 and the keep rules)")
-}
+// The one version of the desktop and Android apps, <revision> in the root pom.xml (docs/dev/ci-and-releasing.md). The
+// version code is major × 10000 + minor × 100 + patch, so it grows with every release: 0.9.0 is 900.
+val (versionMajor, versionMinor, versionPatch) = providers.fileContents(layout.projectDirectory.file("../../pom.xml"))
+    .asText.get().let { Regex("<revision>(\\d+)\\.(\\d{1,2})\\.(\\d{1,2})</revision>").find(it) }?.destructured
+    ?: throw GradleException("<revision> in the root pom.xml is not X.Y.Z with a minor and patch version below 100")
 
 android {
     namespace = "nl.enadeag.carchargeplanner.android"
@@ -83,24 +70,13 @@ android {
         applicationId = "io.github.enadeag.car_charge_planner"
         minSdk = libs.versions.android.min.sdk.get().toInt()
         targetSdk = 37
-        // A release commit sets the version name without -SNAPSHOT, the next one with it (docs/dev/ci-and-releasing.md,
-        // Releasing the Android app). The version code is written out so it can be read from this file; the
-        // check stops the build when it is not the code the name gives.
-        versionName = "0.3.1-SNAPSHOT"
-        versionCode = 301
-        AppVersion.check(checkNotNull(versionCode), checkNotNull(versionName))
-        testInstrumentationRunner = if (instrumentedBuildType == "minified") {
-            "nl.enadeag.carchargeplanner.android.minified.MinifiedTestRunner"
-        } else {
-            "androidx.test.runner.AndroidJUnitRunner"
-        }
+        versionName = "$versionMajor.$versionMinor.$versionPatch"
+        versionCode = versionMajor.toInt() * 10_000 + versionMinor.toInt() * 100 + versionPatch.toInt()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // the build type the instrumented tests run against: debug, or minified for the minified suite
-    testBuildType = instrumentedBuildType
-
     // The debug build is signed with the project's public debug key (not secret: anyone can sign with it, so it proves
-    // nothing about the owner); the release build stays unsigned here, as android-release.yml signs it (#272).
+    // nothing about the owner); the release build stays unsigned here, as release.yml signs it (#272).
     // checkReleaseNotDebugSigned keeps the debug key off every build type other than debug. No git details in the
     // package.
     signingConfigs {
@@ -109,14 +85,6 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
-        }
-        // a key made for one run (tools/android-sign.sh throwaway-key), named by -PminifiedKeystore, its password in
-        // MINIFIED_KEYSTORE_PASSWORD; never committed, never the debug key, never the release key's variable
-        create("throwaway") {
-            storeFile = minifiedKeystore.orNull?.let(::file)
-            storePassword = minifiedKeystorePassword.orNull
-            keyAlias = "release"
-            keyPassword = minifiedKeystorePassword.orNull
         }
     }
 
@@ -140,13 +108,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-        // The release build as R8 makes it, signed with a throw-away key so the minified suite can run on it
-        // (-PtestBuildType=minified); an id of its own, so it never replaces an installed release
-        create("minified") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".minified"
-            signingConfig = signingConfigs.getByName("throwaway")
         }
     }
 
@@ -185,12 +146,10 @@ android {
             "StringFormatCount", "MissingQuantity", "UnusedQuantity", "ImpliedQuantity")
     }
 
-    // SunnyDayPlan, the plan of a made-up sunny day, for the JVM tests and the debug build's instrumented tests alike.
-    // The instrumented tests sit in a folder per build type, not in androidTest, so the minified suite's test APK
-    // holds only its own few tests and none of the debug suite's references to the app's classes.
+    // SunnyDayPlan, the plan of a made-up sunny day, for the JVM tests and the instrumented tests alike
     sourceSets {
         getByName("test").kotlin.directories.add("src/sharedTest/kotlin")
-        getByName("androidTestDebug").kotlin.directories.add("src/sharedTest/kotlin")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/kotlin")
     }
 
     testOptions {
@@ -254,10 +213,6 @@ val exampleConfigAsset = tasks.register<TestAssetFile>("exampleConfigAsset") {
     source = exampleConfig
 }
 
-// the logger's source, so the minified suite finds the line a stack frame of the logger names
-val loggerSourceAsset = tasks.register<TestAssetFile>("loggerSourceAsset") {
-    source = file("src/main/java/nl/enadeag/carchargeplanner/android/logging/LogcatLogger.java")
-}
 
 /**
  * Puts the licence texts in the assets' licences/ (#331), as they are: the app's own (NOTICE, LICENSE,
@@ -342,25 +297,6 @@ val checkReleaseNotDebugSigned = tasks.register<ReleaseSigningCheck>("checkRelea
 }
 tasks.named("check") { dependsOn(checkReleaseNotDebugSigned) }
 
-/** Prints the release build's version name and version code as its APK gets them, one `name=value` line each. */
-abstract class PrintReleaseVersion : DefaultTask() {
-
-    @get:Input
-    abstract val versionName: Property<String>
-
-    @get:Input
-    abstract val versionCode: Property<Int>
-
-    @TaskAction
-    fun print() {
-        println("versionName=${versionName.get()}")
-        println("versionCode=${versionCode.get()}")
-    }
-}
-
-// for android-release.yml, which compares them with the tag and hands them to the signing job (#272)
-val printReleaseVersion = tasks.register<PrintReleaseVersion>("printReleaseVersion")
-
 androidComponents {
     finalizeDsl { dsl ->
         // the signing config a build type ends up with: its own, else the first product flavor's that sets one (in the
@@ -387,17 +323,8 @@ androidComponents {
         }
         variant.sources.assets?.addGeneratedSourceDirectory(licenceAssets, LicenceAssets::assets)
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(exampleConfigAsset, TestAssetFile::assets)
-        if (variant.buildType == "minified") {
-            val testAssets = variant.androidTest?.sources?.assets
-            testAssets?.addGeneratedSourceDirectory(loggerSourceAsset, TestAssetFile::assets)
-        }
         // MergedManifestTest reads the release build's manifest, with what the libraries add to it
         if (variant.name == "release") {
-            val output = variant.outputs.single()
-            printReleaseVersion.configure {
-                versionName.set(output.versionName)
-                versionCode.set(output.versionCode)
-            }
             val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
             tasks.withType<Test>().named { it == "testDebugUnitTest" }.configureEach {
                 inputs.file(manifest).withPropertyName("releaseManifest")
@@ -447,199 +374,14 @@ dependencies {
     testImplementation(libs.androidx.test.espresso.core)
     testImplementation(libs.work.testing)
     testRuntimeOnly(libs.junit.vintage.engine)
-    // PIT's classpath (the fork's) leaves out two things the unit-test task has: the JUnit 5 engine, which the engine's
-    // test fixtures bring at run time (without it PIT finds no JUnit 5 tests), and the app's Java resources (without
-    // slf4j's service file LogcatLoggingTest.slf4jFindsTheProvider fails), which it looks for where older AGP versions
-    // put them
-    pitestRuntimeOnly(platform(libs.junit.bom))
-    pitestRuntimeOnly(libs.junit.jupiter.engine)
-    pitestRuntimeOnly(files(layout.projectDirectory.dir("src/main/resources")))
     // Compose's test manifest, for the screens' tests; it puts an exported empty activity in the debug APK only
     debugImplementation(libs.compose.ui.test.manifest)
 
-    // AndroidX Test's runner, core and JUnit 4 rules, for the debug build's instrumented tests on a device or emulator
-    // (the emulator job)
-    androidTestDebugImplementation(libs.androidx.test.runner)
-    androidTestDebugImplementation(libs.androidx.test.core)
-    androidTestDebugImplementation(libs.androidx.test.junit)
-    // the minified suite runs on JUnit 4 alone (MinifiedTestRunner)
-    "androidTestMinifiedImplementation"(libs.junit4)
-}
-
-// The app's logic, which PIT mutates (CONTRIBUTING.md, What is tested where): the classes with plain JUnit 5 tests.
-// The screens, tested on Robolectric only, are left out, and so are the notifications' words and their posting
-// (ui.notify) and the background work's alarm, WorkManager work and receivers; their tests keep hand mutants in the
-// review.
-val pitLogic = listOf("form.*", "setup.*", "settings.*", "store.*", "home.*", "start.*", "licences.*", "logging.*",
-    "secrets.*", "notify.*", "prefs.*", "OwnCode*", "MainThreadViolations*", "AndroidHttpGet*", "AndroidPlatform*",
-    // the background work's rules, its rounds and its schedule, which the engine tells of each change
-    "background.BackgroundRules*", "background.BackgroundRounds*", "background.BackgroundSchedule*",
-    // ChartGeometry.kt: the charts' geometry and the shapes they draw, apart from the Compose code in DayCharts.kt
-    "ui.home.ChartGeometryKt*", "ui.home.PlotArea*", "ui.home.CurvePoint*", "ui.home.PlacedTick*",
-    "ui.home.TimeAxis*", "ui.home.Point*", "ui.home.Shape*", "ui.home.SolarDrawing*", "ui.home.BatteryBarLayout*",
-    // the view model (AppScreen.kt, apart from the screen's Compose code) and the source colours
-    "ui.AppViewModel*", "ui.SourceColours*")
-    .map { "nl.enadeag.carchargeplanner.android.$it" }.toSet()
-
-// ./gradlew :app:pitestDebug, or with -PpitClasses=<comma-separated class names or globs> for the changed classes only
-val pitClasses: Set<String>? = providers.gradleProperty("pitClasses").orNull?.let { value ->
-    val names = value.split(",").map(String::trim).filter(String::isNotEmpty).toSet()
-    if (names.isEmpty()) throw GradleException("-PpitClasses names no class: give class names or globs, comma-separated")
-    names
-}
-
-pitest {
-    pitestVersion = libs.versions.pitest.asProvider()
-    junit5PluginVersion = libs.versions.pitest.junit5
-    // as the Maven runs: two test JVMs at once, each with a heap of 512 MB, and PIT's own JVM with as much
-    threads = 2
-    // Robolectric offline too, should one of its tests come to run here; and the example settings file, which
-    // ChangeRefreshTest reads as the unit-test task hands it
-    jvmArgs = robolectricOffline.map { offline ->
-        listOf("-Xmx512m") + logicTestProperties.map { (name, value) -> "-D$name=$value" } + offline +
-            "-Dexample.config=${exampleConfig.absolutePath}"
-    }
-    mainProcessJvmArgs = listOf("-Xmx512m")
-    outputFormats = setOf("HTML", "XML")
-    timestampedReports = false
-    targetClasses = pitClasses ?: pitLogic
-    // The floor is checkPitScore's, which leaves the Kotlin compiler's own mutants out; PIT's own share counts them
-    mutationThreshold = 0
-    targetTests = setOf("nl.enadeag.carchargeplanner.android.*")
-    excludedTestClasses = listOf(
-        // the screens' tests, JUnit 4 on Robolectric, which runs Android in the test JVM
-        "AppOnRobolectricTest", "AppWiringTest", "MainActivity*Test", "licences.AssetLicenceFilesTest", "ui.*Screen*Test",
-        "ui.AppThemeTest", "ui.BarScaffoldTest", "ui.components.FocusOnWindowTest",
-        "secrets.AndroidKeystoreKeysOnRobolectricTest",
-        "ui.home.DashboardWordsTest",
-        "ui.home.DrawnShapesTest",
-        "ui.notify.NoticeWordsTest", "ui.notify.NotificationsTest", "background.AndroidNoticeAlarmTest",
-        "background.WorkManagerRoundsTest", "background.RoundWorkerTest", "background.BackgroundReceiversTest",
-        "background.BackgroundLifecycleTest",
-        // what the build makes rather than what the code does: the resources, the manifest, the APK and the engine on
-        // the example settings file; and the ArchUnit rules, which read the classes' structure and kill no mutant
-        "StringsResourcesTest", "DataExtractionRulesTest", "ManifestTest", "MergedManifestTest",
-        "NetworkSecurityConfigTest", "licences.LicencesInTheApkTest", "AppEngineTest", "AppArchitectureTest",
-        // the build's Robolectric jars, against what Robolectric asks for
-        "RobolectricSdkJarsTest",
-    ).map { "nl.enadeag.carchargeplanner.android.$it" }.toSet()
-}
-
-/**
- * The share of mutants killed, as PIT's report has it but without the mutants of code the Kotlin compiler adds, which
- * no test can kill (and no PIT filter can drop without also dropping the real mutants on the same line): the removed
- * calls of `Intrinsics` (the null checks) and `ResultKt.throwOnFailure`, a result replaced by null where the caller
- * throws it away (a lambda's `Unit`, a suspend function's whose source declares no result or `Unit`, and a coroutine's
- * `invokeSuspend` whose class is named after such a function), and the logger's `getLOG`. A suspend function's
- * compiled result and an `invokeSuspend`'s are always `Object`, so the declaration in [sources] tells the two apart;
- * one with an inferred result (`= ...`) is counted, and so is a suspend lambda's `Unit` in a function with a result,
- * such as a `launch { }` there. An `invokeSuspend` whose class names no function in the file is left out, and so is a
- * value-returning lambda in a function without a result, such as `val x = withContext(..) { .. }` there, whose null a
- * test could see. It fails below [threshold]; a threshold of 0 only prints the share.
- */
-abstract class PitScore : DefaultTask() {
-
-    @get:InputFile
-    abstract val mutations: RegularFileProperty
-
-    /** The Kotlin sources of the mutated classes, which say what a suspend function returns. */
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: DirectoryProperty
-
-    @get:Input
-    abstract val threshold: Property<Int>
-
-    /**
-     * The result the function [method] declares, read from the nearest `fun` of that name (a `suspend fun` only, if
-     * [suspendOnly]) at or above [line] of [sourceFile], the Kotlin file of [mutatedClass]: `Unit` for none or `Unit`,
-     * `=` for one inferred from its body, else the declared type; null when there is no such `fun`.
-     */
-    private fun declaredResult(mutatedClass: String, sourceFile: String, method: String, line: Int,
-        suspendOnly: Boolean): String? {
-        val folder = mutatedClass.substringBeforeLast('.').replace('.', '/')
-        val file = sources.get().file("$folder/$sourceFile").asFile
-        if (!file.isFile) return null
-        val lines = file.readLines()
-        val plain = Regex.escape(method.substringBefore('$'))
-        val suspend = if (suspendOnly) """\bsuspend\s+""" else """\b"""
-        val name = Regex("""${suspend}fun\s+(<[^>]*>\s*)?([\w.]+\.)?$plain\s*\(""")
-        val start = (minOf(line, lines.size) - 1 downTo 0).firstOrNull { name.containsMatchIn(lines[it]) }
-            ?: return null
-        val text = lines.drop(start).joinToString("\n")
-        var at = name.find(text)!!.range.last
-        var depth = 0
-        do {
-            when (text[at]) { '(' -> depth++; ')' -> depth-- }
-            at++
-        } while (depth > 0)
-        val rest = text.substring(at).trimStart()
-        if (rest.startsWith("{")) return "Unit"
-        if (!rest.startsWith(":")) return "="
-        return rest.drop(1).takeWhile { it != '{' && it != '=' }.trim()
-    }
-
-    /**
-     * Whether the null in place of what the `invokeSuspend` of [mutatedClass] hands back, on [line] of [sourceFile],
-     * goes nowhere: true unless the function the coroutine's class is named after (a suspend lambda's or a suspend
-     * function's own continuation, such as `outlook` of `EngineOnDispatcher$outlook$2`) declares a result other than
-     * `Unit` or infers one (`= ...`), as then the value, and so the null, can reach its caller.
-     */
-    private fun resumesWithNothing(mutatedClass: String, sourceFile: String, line: Int): Boolean {
-        val function = mutatedClass.substringAfterLast('.').split('$').drop(1)
-            .lastOrNull { it.firstOrNull()?.isLowerCase() == true } ?: return true
-        val result = declaredResult(mutatedClass, sourceFile, function, line, suspendOnly = false) ?: return true
-        return result == "Unit"
-    }
-
-    @TaskAction
-    fun check() {
-        val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
-        factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true)
-        val all = factory.newDocumentBuilder().parse(mutations.get().asFile).documentElement.childNodes
-        var counted = 0
-        var killed = 0
-        for (i in 0 until all.length) {
-            val mutation = all.item(i) as? org.w3c.dom.Element ?: continue
-            fun text(name: String) = mutation.getElementsByTagName(name).item(0).textContent
-            val description = text("description")
-            val method = text("mutatedMethod")
-            val result = text("methodDescription")
-            val line = text("lineNumber").toInt()
-            val compilers = description.startsWith("removed call to kotlin/jvm/internal/Intrinsics::")
-                || description.startsWith("removed call to kotlin/ResultKt::")
-                || description.startsWith("replaced return value with null") && (result.endsWith(")Lkotlin/Unit;")
-                    || method == "invokeSuspend" && resumesWithNothing(text("mutatedClass"), text("sourceFile"), line)
-                    || result.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;") && declaredResult(
-                        text("mutatedClass"), text("sourceFile"), method, line, suspendOnly = true) == "Unit")
-                || method == "getLOG"
-            if (compilers) continue
-            counted++
-            if (mutation.getAttribute("status") in setOf("KILLED", "TIMED_OUT")) killed++
-        }
-        val share = if (counted == 0) 0.0 else 100.0 * killed / counted
-        logger.lifecycle("PIT without the Kotlin compiler's mutants: $killed of $counted killed (%.1f %%)"
-            .format(share))
-        if (share < threshold.get()) {
-            throw GradleException("PIT killed %.1f %% of the mutants, below the floor of ${threshold.get()} %%"
-                .format(share))
-        }
-    }
-}
-
-// the share of mutants killed without the compiler's own, a few points below the 86.9 % it was when set, for the full
-// run only: a run narrowed to some classes may be small or hold many survivors
-val checkPitScore = tasks.register<PitScore>("checkPitScore") {
-    mutations.set(layout.buildDirectory.file("reports/pitest/debug/mutations.xml"))
-    sources.set(layout.projectDirectory.dir("src/main/kotlin"))
-    threshold.set(if (pitClasses == null) 84 else 0)
-}
-
-// the Android PIT plugin adds the variants' tasks after this script has run
-tasks.matching { it.name == "pitestDebug" }.configureEach {
-    finalizedBy(checkPitScore)
-    dependsOn(robolectricJars)
-    inputs.file(exampleConfig).withPropertyName("exampleConfig").withPathSensitivity(PathSensitivity.NONE)
+    // AndroidX Test's runner, core and JUnit 4 rules, for the instrumented tests on a device or emulator (the release's
+    // emulator job)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.junit)
 }
 
 /**

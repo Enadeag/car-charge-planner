@@ -25,7 +25,7 @@ The tar.gz stays for other distributions and for people who want no package.
 ## Consequences
 
 - Each release has a `.deb` and an `.rpm` beside the tar.gz, in `SHA256SUMS` and in the build attestation. The tar.gz's SBOM covers them, as they hold the same libraries and runtime.
-- The release workflow installs the `.deb` on its runner, runs the app's commands and removes it, and checks the files in the `.rpm`; `linux-packages.yml` installs both in Debian and Fedora containers when the packaging changes.
+- The release workflow, and CI when the packaging changes (`ci.yml`, job `linux-packages`), install both in Debian and Fedora containers, run the app's commands and remove them again.
 - `install-launcher` in a package install says the package provides the menu entry and writes nothing; `uninstall-launcher` still removes an entry of the user's own, such as one left from the tar.gz. Start at login works unchanged: it starts `/opt/car-charge-planner/bin/car-charge-planner`, which stays the same across updates.
 - The packages are not signed, like the other downloads (ADR 0003); users check them with `SHA256SUMS` and the attestation.
 - Users update by hand until Flathub is there; the install guide and the release notes say so.

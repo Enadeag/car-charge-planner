@@ -1,6 +1,8 @@
 # Dependabot proposes new versions of the libraries and plugins in pom.xml, of those of the Android build (android/,
-# its version catalog), and of the actions in the workflows, as pull requests. A version update waits a week after its
-# release; a security update (switched on in the repository's settings) does not wait.
+# its version catalog), and of the actions in the workflows: one pull request per ecosystem a week,
+# with the minor and patch updates together, and a major update in a pull request of its own. A version update waits a
+# week after its release; a security update (switched on in the repository's settings) does not wait. On a Maven pull
+# request that changes JavaFX, run tools/update-dependencies.sh (docs/dev/ci-and-releasing.md, Dependencies).
 version: 2
 updates:
   - package-ecosystem: maven
@@ -9,13 +11,16 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
+    groups:
+      maven:
+        patterns: ["*"]
+        update-types: [minor, patch]
     # Jackson stays on 3.2 in both ecosystems: 3.3 needs API 33 (VarHandle) and breaks the app on Android 10
     ignore:
       - dependency-name: "tools.jackson*"
         versions: [">=3.3"]
-  # Jackson, slf4j, JUnit, AssertJ, ArchUnit and PIT have the same versions in pom.xml and in the catalog: an update of
-  # one of them changes both files. Robolectric's Android jars follow Robolectric's version, not a release of their own
+  # Jackson, slf4j, JUnit, AssertJ and ArchUnit have the same versions in pom.xml and in the catalog: an update of one of
+  # them changes both files. Robolectric's Android jars follow Robolectric's version, not a release of their own
   # (RobolectricSdkJarsTest).
   - package-ecosystem: gradle
     directory: /android
@@ -23,7 +28,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
+    groups:
+      gradle:
+        patterns: ["*"]
+        update-types: [minor, patch]
     ignore:
       - dependency-name: "tools.jackson*"
         versions: [">=3.3"]
@@ -37,3 +45,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: [minor, patch]

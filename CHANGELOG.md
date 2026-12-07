@@ -8,6 +8,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - The desktop app's away entry has an optional distance there and back; the battery card says the level at the departure, and the grid advice names its deadline and, when even a full battery is not enough, the km short ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #605).
 
 ### Changed
+- The desktop and Android apps are released together, with one version: the APK is in the same GitHub release as the desktop downloads (#603).
 - The Flatpak is no longer built; install from the GitHub release.
 - The desktop app shows metric units only; the units choice in Settings is gone.
 - Trips are gone, with their cards, entries and advice. Trips from an older version become away times with their distance the first time the app starts, and the plan charges for them as it did; on the evening before, a notification asks you to check the battery level. The surcharge for a drive is a fixed 15% and no longer a setting ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #604).

@@ -5,9 +5,9 @@
   <modelVersion>4.0.0</modelVersion>
 
   <!-- The parent of the two modules (ADR 0010, issue #263): the engine, which Android will share; the desktop app,
-       which builds car-charge-planner.jar. The one version of the app
-       is revision below; every module names it as ${revision} in its <parent> and inherits it, so a release sets it
-       here alone (CONTRIBUTING.md, Releasing). -->
+       which builds car-charge-planner.jar. The one version of the desktop and Android apps is revision below,
+       X.Y.Z; every module names it as ${revision} in its <parent> and inherits it, and the Android build reads it, so
+       a release sets it here alone (docs/dev/ci-and-releasing.md, Releasing). -->
   <groupId>nl.enadeag</groupId>
   <artifactId>car-charge-planner-parent</artifactId>
   <version>${revision}</version>
@@ -20,7 +20,7 @@
   </modules>
 
   <properties>
-    <revision>0.8.1-SNAPSHOT</revision>
+    <revision>0.8.0</revision>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>25</maven.compiler.release>
     <!-- surefire's test class order; see the surefire plugin below -->
@@ -354,12 +354,10 @@
         </plugins>
       </build>
     </profile>
-    <!-- Mutation testing with PIT (CONTRIBUTING.md, What is tested where), for the engine and for the desktop's logic
-         that needs no JavaFX:
-           ./mvnw -Ppit test-compile pitest:mutationCoverage@engine    report in engine/target/pit-reports/engine/
-           ./mvnw -Ppit test-compile pitest:mutationCoverage@desktop   report in desktop/target/pit-reports/desktop/
-         Each execution is in its own module, and the other module skips it. It fails when fewer mutants than the
-         threshold are killed. -Dpit.threads=4 runs more test JVMs at once; each takes a heap of pit.heap. -->
+    <!-- Mutation testing with PIT on the engine's plan (docs/dev/testing.md, What is tested where):
+           ./mvnw -Ppit -pl engine -am test-compile pitest:mutationCoverage@engine
+         report in engine/target/pit-reports/engine/. It fails when fewer mutants than the threshold are killed.
+         -Dpit.threads=4 runs more test JVMs at once; each takes a heap of pit.heap. -->
     <profile>
       <id>pit</id>
       <build>
