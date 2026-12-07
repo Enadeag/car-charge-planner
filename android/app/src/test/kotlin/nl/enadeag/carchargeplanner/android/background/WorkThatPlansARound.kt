@@ -5,7 +5,7 @@ import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
 
-/** Work in the background, which `AppArchitectureTest`'s rule on the round lets make a round. */
+/** Work in the background that makes a round, for the tests of the fake engine access. */
 internal class WorkThatPlansARound(private val access: EngineAccess) {
 
     /** Makes a round on the stored forecast and asks when the next notice is due. */

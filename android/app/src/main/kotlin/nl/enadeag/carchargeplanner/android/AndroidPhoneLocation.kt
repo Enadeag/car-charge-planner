@@ -16,8 +16,7 @@ import nl.enadeag.carchargeplanner.android.setup.PhoneLocation
 import nl.enadeag.carchargeplanner.engine.config.Coordinates
 
 /**
- * The phone's location from Android's network provider, the one class of the app that uses `android.location`
- * (`AppArchitectureTest`): coarse, from the mobile and Wi-Fi networks around the phone, as the app asks only for
+ * The phone's location from Android's network provider, the one class of the app that uses `android.location`: coarse, from the mobile and Wi-Fi networks around the phone, as the app asks only for
  * `ACCESS_COARSE_LOCATION`; never satellites, which need the fine location, and not Google's fused provider, as the
  * app needs no Play services (ADR 0010). It keeps and logs nothing of what it finds.
  *
