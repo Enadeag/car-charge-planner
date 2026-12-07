@@ -30,7 +30,7 @@ A test that only makes sense on one system says so with JUnit's `@EnabledOnOs`. 
 
 ### Architecture tests
 
-A few ArchUnit rules in each module (`EngineArchitectureTest`, the desktop's `ArchitectureTest`, the Android app's `AppArchitectureTest`) keep the engine free of any user interface and of its clients, and the packages free of cycles. The desktop's also keeps the desktop from knowing the platforms. Nothing is frozen: a rule must pass on the code as it is.
+A few ArchUnit rules in each module (`EngineArchitectureTest`, the desktop's `ArchitectureTest`, the Android app's `AppArchitectureTest`) keep the engine free of any user interface and of its clients, and the packages free of cycles. The desktop's also keeps the desktop from knowing the platforms. Plus the network, TLS and log rules that keep API keys and locations safe: only the one `HttpGet` of a client opens connections or touches TLS and the network settings of the process, and no class that handles a request's address logs. A small test-code rule keeps the tests from reading the owner's real home or environment. Nothing is frozen: a rule must pass on the code as it is.
 
 ## What is tested where
 
