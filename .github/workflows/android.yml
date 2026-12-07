@@ -3,7 +3,8 @@ name: Android
 # The Android app (android/, ADR 0010). The build job builds the app, its test APK and the release build, which R8
 # shrinks, runs Android Lint and then check (the unit tests and the build's own checks), and keeps the debug APK for 14
 # days, to install on a phone (not for a pull request from a fork). It runs for a pull request that touches android/,
-# the engine's sources, a pom.xml, tools/android-backup-check.sh or this file, and always
+# the engine's sources, a pom.xml (the build takes the versions of the engine's libraries from pom.xml, and
+# checkMavenDrift holds it to the libraries of engine/pom.xml), tools/android-backup-check.sh or this file, and always
 # on a push, weekly and by hand.
 # The emulator job runs the instrumented tests on an Android 10 (API 29) emulator, and then the minified suite on the
 # release build as R8 makes it, signed with a key made for the run (#485): for release/android-* branches and the pull
