@@ -54,13 +54,11 @@ import nl.enadeag.carchargeplanner.android.home.Dashboard
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.home.NotificationCard
-import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.store.SaveOutcome
 import nl.enadeag.carchargeplanner.android.ui.LocalSourceColours
 import nl.enadeag.carchargeplanner.android.ui.SourceColours
 import nl.enadeag.carchargeplanner.android.ui.components.AppButton
 import nl.enadeag.carchargeplanner.android.ui.components.AppOutlinedButton
-import nl.enadeag.carchargeplanner.android.ui.components.AppTextButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarIconButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarScaffold
 import nl.enadeag.carchargeplanner.android.ui.components.EnglishDetails
@@ -72,7 +70,6 @@ import nl.enadeag.carchargeplanner.engine.dashboard.DayName
 import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer
 import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 
 /**
  * The home after set-up: the dashboard. A tab per day of the plan, Today first, over a pager that swipes between them,
@@ -84,24 +81,17 @@ import nl.enadeag.carchargeplanner.engine.trip.Trip
  * entry of the level the car shows; a level saved there says so in a snackbar, and when the entry closes the focus
  * goes back to the button that opened it. Each day's "Car away" list has Add, which opens the entry of a one-off away
  * period on that day, and a Remove per period, which acts at once; a change says so in a snackbar, Remove's with Undo,
- * and the list shows the stored periods at once while the plan is made again. Below the battery card, each day's
- * Trips card lists the trips the car is away for on that day, each with its two choices, which save at once, and its
- * Remove, which acts at once with Undo in a snackbar, as the away list's; its Add opens the entry of a new trip on
- * that day, and each trip's Change the entry on that trip, a full-screen dialog after which the focus goes back to the
- * Change of the trip, or to Add, and a trip saved there says so in a snackbar. Save closes an entry at once; a store
+ * and the list shows the stored periods at once while the plan is made again. Save closes an entry at once; a store
  * that failed says so in a snackbar with Edit, which opens the entry again on what was entered, and which stays until
- * Edit or Close, the other notices waiting behind it. A provider that refused its API key
- * gets a warning in the stale warning's place, also without a plan. Below the day card, the advice of each trip that
- * leaves that day, and on today's tab of each that asks the owner to act, as the desktop's, with Adjust, which moves to
- * today's tab at once and opens the entry of the battery level; the day card tells a day the car is away on a trip,
- * and the battery the level after a trip on the day it leaves. While notifications are not allowed, a card asks
- * for them, after the warnings and before the day; it is looked at again each time the owner comes back to the app.
+ * Edit or Close, the other notices waiting behind it. A provider that refused its API key gets a warning in the stale
+ * warning's place, also without a plan. While notifications are not allowed, a card asks for them, after the warnings
+ * and before the day; it is looked at again each time the owner comes back to the app.
  *
  * @param phoneZone the phone's time zone as it is now, read each time the plan is shown
  */
 @Composable
 internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: BatteryEntry, away: AwayEntry,
-    trips: TripEntry, phoneZone: () -> ZoneId, card: NotificationCard, onSettings: () -> Unit) {
+    phoneZone: () -> ZoneId, card: NotificationCard, onSettings: () -> Unit) {
     val state by outlook.state.collectAsStateWithLifecycle()
     val refreshing by outlook.refreshing.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -140,37 +130,6 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     FailedStore(away.failed, stringResource(R.string.one_off_not_saved), snackbars, away::editFailed,
         away::closeFailed)
     val busy by away.busy.collectAsStateWithLifecycle()
-    val tripGoing = remember { Going<Trip>() }
-    val tripRestoring = remember { Restoring<Trip>() }
-    val tripKeys = remember { TripKeys() }
-    val tripNamed = tripWords(shown)
-    ChangeOutcome(trips.notice, trips::noticeShown, snackbars, tripGoing, tripRestoring, { notice ->
-        when (notice) {
-            is TripEntry.Notice.Saved ->
-                Said.Saved(resources.getString(R.string.trip_saved, tripNamed(notice.trip, notice.entered)))
-            is TripEntry.Notice.Removed ->
-                Said.Removed(resources.getString(R.string.trip_removed, tripNamed(notice.trip, null)), notice.trip)
-            is TripEntry.Notice.NotRemoved ->
-                Said.NotRemoved(resources.getString(R.string.trip_not_removed), notice.detail)
-            is TripEntry.Notice.NotSaved -> Said.NotSaved(resources.getString(R.string.trip_not_saved), notice.detail)
-        }
-    }, trips::undo)
-    val tripsBusy by trips.busy.collectAsStateWithLifecycle()
-    val pending by trips.pending.collectAsStateWithLifecycle()
-    val tripAdd = remember { FocusRequester() }
-    val tripOpeners = remember { TripOpeners() }
-    val tripDraft by trips.draft.collectAsStateWithLifecycle()
-    SideEffect { tripDraft?.let { open -> tripOpeners.entryOn = open.opened?.let(tripKeys::keyOf) } }
-    AfterClose(tripDraft != null) {
-        // the Change that opened the entry, when its row is on the page in view; otherwise that page's Add
-        val back = tripOpeners.entryOn?.let(tripOpeners::focus) == true
-        if (!back) {
-            tripAdd.requestFocus()
-        }
-    }
-    // a store that failed leaves the trip as it was, so no later change of the list moves the focus for it
-    FailedStore(trips.failed, stringResource(R.string.trip_not_saved), snackbars, trips::editFailed,
-        trips::closeFailed) { tripOpeners.storing = null }
     BarScaffold(stringResource(R.string.app_name), onUp = null, snackbars = snackbars, actions = {
         BarIconButton(Icons.Filled.Refresh, stringResource(R.string.home_refresh),
             enabled = state != HomeOutlook.State.Asking && !refreshing) { outlook.refresh() }
@@ -179,9 +138,7 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
         val askCard: @Composable () -> Unit = { NotificationsCard(card) }
         when (val now = state) {
             is HomeOutlook.State.Planned -> Days(now.dashboard, refreshing, phoneZone(), outlook::refresh,
-                BatteryAction(battery::open, update), AwayAction(away, add, busy, going, restoring),
-                TripAction(trips, tripsBusy, pending, tripGoing, tripRestoring, tripKeys, tripAdd, tripOpeners),
-                askCard) {
+                BatteryAction(battery::open, update), AwayAction(away, add, busy, going, restoring), askCard) {
                 Notice(notice)
             }
             else -> Refreshable(refreshing, outlook::refresh) {
@@ -194,12 +151,6 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
     }
     BatteryEntryDialog(battery)
     AwayEntryDialog(away)
-    TripEntryDialog(trips, phoneZone()) { saved ->
-        tripOpeners.entryOn?.let { row ->
-            tripKeys.saving(row, saved)
-            tripOpeners.storing = TripOpeners.Storing(row, saved)
-        }
-    }
 }
 
 /**
@@ -252,23 +203,13 @@ private class Seen(var open: Boolean)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZone: ZoneId, refresh: () -> Unit,
-    battery: BatteryAction, away: AwayAction, trips: TripAction, card: @Composable () -> Unit,
+    battery: BatteryAction, away: AwayAction, card: @Composable () -> Unit,
     notice: @Composable () -> Unit) {
     val words = dashboardWords(dashboard.zone)
     val days = dashboard.days
     val pager = rememberPagerState { days.size }
     val scope = rememberCoroutineScope()
     val selected = pager.currentPage.coerceIn(0, days.lastIndex)
-    // at once, not swiped across the days, so the entry opens over today's page and closes onto its Update battery
-    // level; the entry's open ignores a second call while it is open
-    val adjust: () -> Unit = {
-        scope.launch {
-            if (pager.currentPage != 0) {
-                pager.scrollToPage(0)
-            }
-            battery.open()
-        }
-    }
     PrimaryScrollableTabRow(selectedTabIndex = selected) {
         days.forEachIndexed { index, day ->
             Tab(selected = index == selected, onClick = { scope.launch { pager.animateScrollToPage(index) } },
@@ -297,16 +238,9 @@ private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZon
                     Text(stringResource(R.string.home_zone, dashboard.zone.id))
                 }
                 DayCard(day, words)
-                // by the trip, so a card keeps its place in the composition when a trip before it goes
-                dashboard.tripAdviceOn(day).forEach {
-                    key(it.trip().departure(), it.trip().distanceKm()) {
-                        TripAdviceCard(words.tripAdvice(it, day.name(), dashboard.startLevel), it.source(), adjust)
-                    }
-                }
                 dashboard.adviceOn(day)?.let { GridAdviceCard(it, dashboard.levels, words) }
                 SolarCard(day, words)
                 BatteryCard(day, dashboard.levels, words, battery.takeIf { day.name() is DayName.Today })
-                TripsCard(dashboard, day, words, trips, inView = index == selected)
                 AwayList(dashboard, day, words, away, inView = index == selected)
                 FooterLine(dashboard.footer, words)
             }
@@ -405,27 +339,6 @@ private fun GridAdviceCard(advice: GridAdviceView, levels: ChargeLevels, words: 
             SourceChip(stringResource(R.string.advice_label), LocalSourceColours.current.of(EnergySource.GRID))
             Text(words.adviceTitle(advice), style = MaterialTheme.typography.titleMedium)
             Text(words.adviceDetail(advice, levels), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-/**
- * A trip's advice, below the day card, as the desktop's: its heading in the colours of where the charge comes from,
- * the trip, what to charge and when, and the battery level it starts from, with Adjust under it.
- *
- * @param adjust moves to today's tab and opens the entry of the battery level
- */
-@Composable
-private fun TripAdviceCard(advice: TripAdviceText, source: EnergySource, adjust: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SourceChip(advice.label, LocalSourceColours.current.of(source))
-            Text(advice.title, style = MaterialTheme.typography.titleMedium)
-            Text(advice.plan, style = MaterialTheme.typography.bodyMedium)
-            Text(advice.level, style = MaterialTheme.typography.bodyMedium)
-            AppTextButton(onClick = adjust, modifier = Modifier.align(Alignment.End)) {
-                Text(stringResource(R.string.trip_advice_adjust))
-            }
         }
     }
 }

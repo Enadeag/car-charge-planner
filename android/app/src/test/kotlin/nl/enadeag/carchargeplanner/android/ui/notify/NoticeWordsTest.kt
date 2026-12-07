@@ -10,17 +10,14 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.Optional
 import nl.enadeag.carchargeplanner.android.notify.NoticePlan
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind
 import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
 import nl.enadeag.carchargeplanner.engine.notify.Notice
-import nl.enadeag.carchargeplanner.engine.notify.TripChargeStart
-import nl.enadeag.carchargeplanner.engine.notify.TripShort
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge
 import nl.enadeag.carchargeplanner.engine.plan.Window
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,12 +36,8 @@ class NoticeWordsTest {
         2.3, 7.3, 0.6)
 
     /** Sunday at 14:00 in Amsterdam. */
-    private val trip = Trip(Instant.parse("2026-06-07T12:00:00Z"), Instant.parse("2026-06-07T20:00:00Z"), 240.0,
-        false)
-
-    /** 09:00 to 11:00 in Amsterdam, 16 A at 3.7 kW from the grid. */
-    private val tripWindow = Window(Instant.parse("2026-06-07T07:00:00Z"), Instant.parse("2026-06-07T09:00:00Z"), 16,
-        3.7, 0.0, 7.4)
+    private val departure = OneOffAwayPeriod(Instant.parse("2026-06-07T12:00:00Z"),
+        Instant.parse("2026-06-07T20:00:00Z")).withDistance(240)
 
     private fun words(language: String, twentyFour: Boolean = true): NoticeWords {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -113,67 +106,26 @@ class NoticeWordsTest {
     }
 
     @Test
-    fun aTripsPlannedGridChargeSaysWhenToStartForWhichTripAndTheChargeLimitThenWhatToSet() {
-        val start = TripChargeStart(trip, tripWindow, TripGridCharge.Start.PLANNED, amsterdam, Phases.ONE,
-            Percent(80.0))
-
-        assertThat(words("en").of(start)).isEqualTo(NoticeText("Grid charge window 09:00 to 11:00",
-            "Start charging at 09:00 for your trip on Sunday at 14:00, and set the charge limit to 80%. Set the " +
-                "charge current to 16 A (3.7 kW) in your charger's app.", "Charge window soon"))
-        assertThat(words("nl").of(start).body).isEqualTo("Start het laden om 09:00 voor je rit van zondag 14:00, en " +
-            "zet de laadlimiet op 80%. Stel in de app van je laadpaal de laadstroom in op 16 A (3,7 kW).")
-    }
-
-    @Test
-    fun aTripsGridChargeThatStartsNowSaysWhy() {
-        val now = TripChargeStart(trip, tripWindow, TripGridCharge.Start.NOW, amsterdam, Phases.ONE, Percent(80.0))
-        val outside = TripChargeStart(trip, tripWindow, TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS, amsterdam,
-            Phases.ONE, Percent(80.0))
-        val setting = "Set the charge current to 16 A (3.7 kW) in your charger's app."
-
-        assertThat(words("en").of(now)).isEqualTo(NoticeText("Start charging now", "Start charging now for your " +
-            "trip on Sunday at 14:00, and set the charge limit to 80%: little time is left before the departure. " +
-            setting, "Start charging now"))
-        assertThat(words("en").of(outside).body).isEqualTo("Start charging now for your trip on Sunday at 14:00, and " +
-            "set the charge limit to 80%, although that is outside your charging hours: waiting for them would leave " +
-            "too little time. $setting")
-        assertThat(words("en").of(outside).publicTitle).isEqualTo("Start charging now")
-        assertThat(words("nl").of(now).publicTitle).isEqualTo("Start nu met laden")
-        assertThat(words("nl").of(outside).title).isEqualTo("Start nu met laden")
-        assertThat(words("nl").of(outside).publicTitle).isEqualTo("Start nu met laden")
-    }
-
-    @Test
     fun aBatteryCheckAsksWhetherTheAssumedLevelIsRightAndShowsItsTitleOnTheLockScreen() {
-        val check = BatteryCheck(trip, Percent(40.0), amsterdam)
+        val check = BatteryCheck(departure, Percent(40.0), amsterdam)
 
-        assertThat(words("en").of(check)).isEqualTo(NoticeText("Check the battery level", "Your trip on Sunday at " +
-            "14:00 needs charging. Is the battery at about 40%? Tap to enter the level the car shows.",
-            "Check the battery level"))
-        assertThat(words("nl").of(check)).isEqualTo(NoticeText("Controleer het accuniveau", "Je rit van zondag " +
-            "14:00 vraagt laden. Staat de accu op ongeveer 40%? Tik om het accuniveau in te vullen dat de auto " +
-            "aangeeft.", "Controleer het accuniveau"))
+        assertThat(words("en").of(check)).isEqualTo(NoticeText("Check the battery level", "You leave on Sunday at " +
+            "14:00. Is the battery at about 40%? Tap to enter the level the car shows.", "Check the battery level"))
+        assertThat(words("nl").of(check)).isEqualTo(NoticeText("Controleer het accuniveau", "Je vertrekt zondag om " +
+            "14:00. Staat de accu op ongeveer 40%? Tik om het accuniveau in te vullen dat de auto aangeeft.",
+            "Controleer het accuniveau"))
         assertThat(words("en").enterLevel()).isEqualTo("Enter battery level")
         assertThat(words("nl").enterLevel()).isEqualTo("Accuniveau invullen")
     }
 
     @Test
-    fun aShortTripSaysTheDistanceInWholeKmRoundedUp() {
-        val short = TripShort(trip, 11.2, amsterdam)
-
-        assertThat(words("en").of(short)).isEqualTo(NoticeText("Plan a charging stop", "For your trip on Sunday at " +
-            "14:00 you are 12 km short: plan a charging stop.", "Plan a charging stop"))
-        assertThat(words("nl").of(short).body)
-            .isEqualTo("Voor je rit van zondag 14:00 kom je 12 km tekort: plan een laadstop.")
-    }
-
-    @Test
-    fun theTripsWeekdayIsTheHomesNotTheMomentsInUtc() {
+    fun theDeparturesWeekdayIsTheHomesNotTheMomentsInUtc() {
         // 23:30 in UTC on Saturday is Sunday 01:30 in Amsterdam
-        val late = Trip(Instant.parse("2026-06-06T23:30:00Z"), Instant.parse("2026-06-07T08:00:00Z"), 100.0, false)
+        val late = OneOffAwayPeriod(Instant.parse("2026-06-06T23:30:00Z"), Instant.parse("2026-06-07T08:00:00Z"))
+            .withDistance(100)
 
         assertThat(words("en").of(BatteryCheck(late, Percent(40.0), amsterdam)).body)
-            .startsWith("Your trip on Sunday at 01:30 needs charging.")
+            .startsWith("You leave on Sunday at 01:30.")
     }
 
     @Test

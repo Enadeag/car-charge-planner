@@ -90,9 +90,9 @@ class AndroidPlatformTest {
 
     @Test
     fun theEngineFilesGoInTheFilesFolderWithoutPrivacyOfTheirOwnAndTheNetworkThroughTheAppsHttpGet() {
-        platform.files().write(platform.dataFolder().resolve("trips.json"), "{}")
+        platform.files().write(platform.dataFolder().resolve("away.json"), "{}")
 
-        assertThat(filesFolder.listDirectoryEntries()).containsExactly(filesFolder.resolve("trips.json"))
+        assertThat(filesFolder.listDirectoryEntries()).containsExactly(filesFolder.resolve("away.json"))
         assertThat(platform.http()).isInstanceOf(AndroidHttpGet::class.java)
     }
 

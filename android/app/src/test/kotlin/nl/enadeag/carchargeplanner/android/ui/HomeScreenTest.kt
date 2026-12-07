@@ -75,7 +75,6 @@ import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.home.NotificationCard
 import nl.enadeag.carchargeplanner.android.home.Plans
-import nl.enadeag.carchargeplanner.android.home.TripEntry
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
@@ -175,17 +174,16 @@ class HomeScreenTest {
         shownOutlook = outlook
         battery = BatteryEntry(kept, NumberText(Locale.ENGLISH), access, scope) { outlook.planAgain() }
         away = AwayEntry(kept, access, scope, clock, outlook::awayChanged)
-        val trips = TripEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope, clock) { }
         val notice = HomeNotice(saves, scope) { }
         compose.setContent {
             AppTheme {
                 focus = LocalFocusManager.current
                 if (fontScaleTwo) {
                     AtFontScaleTwo {
-                        HomeScreen(outlook, notice, battery, away, trips, { phoneZone }, card) { settingsOpened++ }
+                        HomeScreen(outlook, notice, battery, away, { phoneZone }, card) { settingsOpened++ }
                     }
                 } else {
-                    HomeScreen(outlook, notice, battery, away, trips, { phoneZone }, card) { settingsOpened++ }
+                    HomeScreen(outlook, notice, battery, away, { phoneZone }, card) { settingsOpened++ }
                 }
             }
         }
@@ -1092,13 +1090,12 @@ class HomeScreenTest {
         val notice = HomeNotice(saves, scope) { }
         val battery = entry()
         val away = awayEntry()
-        val trips = TripEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope, clock) { }
         compose.setContent {
             AppTheme {
                 if (twice) {
-                    AtFontScaleTwo { HomeScreen(outlook, notice, battery, away, trips, { amsterdam }, noCard) { } }
+                    AtFontScaleTwo { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
                 } else {
-                    HomeScreen(outlook, notice, battery, away, trips, { amsterdam }, noCard) { }
+                    HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { }
                 }
             }
         }
@@ -1207,10 +1204,9 @@ class HomeScreenTest {
         val notice = HomeNotice(saves, scope) { }
         val battery = entry()
         val away = awayEntry()
-        val trips = TripEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope, clock) { }
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                AppTheme { HomeScreen(outlook, notice, battery, away, trips, { amsterdam }, noCard) { } }
+                AppTheme { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
             }
         }
         compose.waitForIdle()
@@ -1232,11 +1228,10 @@ class HomeScreenTest {
         val notice = HomeNotice(saves, scope) { }
         val battery = entry()
         val away = awayEntry()
-        val trips = TripEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope, clock) { }
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides
                 if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                AppTheme { HomeScreen(outlook, notice, battery, away, trips, { amsterdam }, noCard) { } }
+                AppTheme { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
             }
         }
         compose.waitForIdle()

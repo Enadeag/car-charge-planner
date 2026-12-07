@@ -34,17 +34,15 @@ import nl.enadeag.carchargeplanner.android.notify.EpisodeFlag
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.EngineOnDispatcher
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
-import nl.enadeag.carchargeplanner.android.store.TripSave
 import nl.enadeag.carchargeplanner.android.ui.notify.Notifications
 import nl.enadeag.carchargeplanner.android.ui.notify.createNoticeChannels
 import nl.enadeag.carchargeplanner.engine.Engine
 import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles
-import nl.enadeag.carchargeplanner.engine.plan.TripGridCharge
-import nl.enadeag.carchargeplanner.engine.trip.Trip
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -197,55 +195,21 @@ class RoundWorkerTest {
     }
 
     /**
-     * A trip saved through the app's engine access asks for a round now, and that round sets the alarm at the moment
-     * the trip's grid charge is to be told: its start less the example's lead of 15 minutes.
+     * The hourly round, on the app's engine with a departure with a distance saved through its access, asks on the
+     * evening before it for the battery level, by a notification whose action opens the level's entry, as no level
+     * was entered.
      */
     @Test
-    fun aSavedTripLeadsToARoundNowAndThenAnAlarmAtTheTripsChargeStart() {
-        // today's window has passed and tomorrow's lies beyond the six hours a forecast is trusted for
-        val evening = DAY.atTime(20, 0).atZone(ZONE).toInstant()
-        val access = appAccess("trip-alarm", evening)
-        assertThat(runBlocking { access.nextNoticeDue(access.outlook()) }).isNull()
-        // tomorrow early, farther than the battery holds, so a grid charge tonight
-        val trip = Trip(DAY.plusDays(1).atTime(7, 0).atZone(ZONE).toInstant(),
-            DAY.plusDays(1).atTime(13, 0).atZone(ZONE).toInstant(), 150.0, false)
-
-        assertThat(runBlocking { access.addTrip(trip) }).isEqualTo(TripSave.Saved(listOf(trip)))
-        assertThat(background.done).containsExactly("hourly any", "once any")
-
-        assertThat(work()).isEqualTo(ListenableWorker.Result.success())
-
-        val grid = (runBlocking { access.outlook() } as Outlook.Planned).tripAdvice().single().grid().orElseThrow()
-        assertThat(grid.start()).isEqualTo(TripGridCharge.Start.PLANNED)
-        assertThat(grid.window().start()).isEqualTo(DAY.atTime(21, 30).atZone(ZONE).toInstant())
-        assertThat(background.done.last()).isEqualTo("alarm ${DAY.atTime(21, 15).atZone(ZONE).toInstant()}")
-    }
-
-    /**
-     * The hourly round, on the app's engine with trips saved through its access, tells a trip that a full battery
-     * cannot make to plan a charging stop, and asks for the battery level for a trip that depends on it, by a
-     * notification whose action opens the level's entry, as no level was entered.
-     */
-    @Test
-    fun theHourlyRoundTellsATripTooFarAndAsksTheBatteryLevelForATightOne() {
+    fun theHourlyRoundAsksTheBatteryLevelOnTheEveningBeforeADeparture() {
         val evening = DAY.atTime(19, 30).atZone(ZONE).toInstant()
-        val access = appAccess("trip-notices", evening)
-        val tight = Trip(DAY.plusDays(1).atTime(7, 0).atZone(ZONE).toInstant(),
-            DAY.plusDays(1).atTime(11, 0).atZone(ZONE).toInstant(), 150.0, false)
-        val tooFar = Trip(DAY.plusDays(1).atTime(12, 0).atZone(ZONE).toInstant(),
-            DAY.plusDays(1).atTime(22, 0).atZone(ZONE).toInstant(), 1000.0, false)
-        runBlocking {
-            access.addTrip(tight)
-            access.addTrip(tooFar)
-        }
+        val access = appAccess("battery-check", evening)
+        val departure = OneOffAwayPeriod(DAY.plusDays(1).atTime(7, 0).atZone(ZONE).toInstant(),
+            DAY.plusDays(1).atTime(11, 0).atZone(ZONE).toInstant()).withDistance(150)
+        runBlocking { access.addAwayPeriod(departure) }
 
         assertThat(work()).isEqualTo(ListenableWorker.Result.success())
 
-        val notifications = shadowOf(notificationManager)
-        val short = notifications.getNotification("trip_short:${tooFar.departure().epochSecond}", 0)
-        assertThat(short.extras.getCharSequence(Notification.EXTRA_TITLE).toString()).isEqualTo("Plan a charging stop")
-        assertThat(short.channelId).isEqualTo("battery_trip_checks")
-        val check = notifications.getNotification("battery_check:${tight.departure().epochSecond}", 0)
+        val check = shadowOf(notificationManager).getNotification("battery_check:${departure.start().epochSecond}", 0)
         assertThat(check.channelId).isEqualTo("battery_trip_checks")
         assertThat(check.actions.map { it.title.toString() }).containsExactly("Enter battery level")
         assertThat(shadowOf(check.actions[0].actionIntent).savedIntent.action)

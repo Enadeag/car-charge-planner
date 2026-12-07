@@ -6,8 +6,8 @@ import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting
 
 /**
- * The car: its battery in kWh, its use per 100 km, its daily distance in km and the trip surcharge in %.
- * The first three may hold typical values.
+ * The car: its battery in kWh, its use per 100 km and its daily distance in km, each of which may hold a typical
+ * value.
  *
  * @param handle where the fields' texts are kept
  * @param numbers how the screen's language writes numbers
@@ -26,22 +26,19 @@ class CarForm(handle: SavedStateHandle, numbers: NumberText) :
         BATTERY(ConfigSetting.CAR_BATTERY, 1),
         /** The energy used per 100 km, in kWh. */
         CONSUMPTION(ConfigSetting.CAR_CONSUMPTION, 1),
-        /** How far the car is driven on a normal day, trips apart, in km. */
+        /** How far the car is driven on a normal day, in km. */
         DAILY_DISTANCE(ConfigSetting.CAR_DAILY_DISTANCE, 0),
-        /** The share added for a trip's energy, in %. */
-        TRIP_SURCHARGE(ConfigSetting.CAR_TRIP_SURCHARGE, 0),
     }
 
     private companion object {
-        /** The settings that may be typical; the trip surcharge never is. */
+        /** The settings that may be typical. */
         val OWN = setOf(ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION, ConfigSetting.CAR_DAILY_DISTANCE)
     }
 
     override fun load(config: EngineConfig) {
         show(config.system().car())
         val typical = config.typical().system()
-        state.markTypical(Field.entries.filter { it.setting in typical && it.setting in OWN }.toSet())
-        state.fill(Field.TRIP_SURCHARGE, numbers.write(config.system().car().tripSurcharge().value(), 0))
+        state.markTypical(Field.entries.filter { it.setting in typical }.toSet())
     }
 
     /** Fills the battery, the use and the distance with typical values and marks them, as the owner asked. */
@@ -58,10 +55,8 @@ class CarForm(handle: SavedStateHandle, numbers: NumberText) :
         val battery = reader.number(Field.BATTERY, stored.usableBatteryKwh(), Field.BATTERY.decimals)
         val consumption = reader.number(Field.CONSUMPTION, stored.consumptionKwhPer100km(), Field.CONSUMPTION.decimals)
         val distance = reader.number(Field.DAILY_DISTANCE, stored.kmPerDay(), Field.DAILY_DISTANCE.decimals)
-        val surcharge = reader.percent(Field.TRIP_SURCHARGE, Field.TRIP_SURCHARGE.setting, stored.tripSurcharge(),
-            Field.TRIP_SURCHARGE.decimals)
         val car = reader.records({ setting -> Field.entries.first { it.setting == setting } }) {
-            Car(battery, consumption, distance, surcharge)
+            Car(battery, consumption, distance)
         } ?: return null
         val marked = state.typical().map { it.setting }.toSet()
         return config.withSystem(config.system().withHouseAndCar(config.system().house(), car),

@@ -102,7 +102,7 @@ data class Limit(val low: Double, val lowIncluded: Boolean, val high: Double, va
             ConfigSetting.CAR_CONSUMPTION ->
                 fromTo(Car.MIN_CONSUMPTION_KWH_PER_100KM.toDouble(), Car.MAX_CONSUMPTION_KWH_PER_100KM.toDouble())
             ConfigSetting.CAR_DAILY_DISTANCE -> fromTo(Car.MIN_KM_PER_DAY.toDouble(), Car.MAX_KM_PER_DAY.toDouble())
-            ConfigSetting.CAR_TRIP_SURCHARGE, ConfigSetting.MINIMUM_CHARGE, ConfigSetting.TARGET_CHARGE ->
+            ConfigSetting.MINIMUM_CHARGE, ConfigSetting.TARGET_CHARGE ->
                 fromTo(Percent.MIN.toDouble(), Percent.MAX.toDouble())
             ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT ->
                 fromTo(Charger.MIN_CURRENT_AMPS.toDouble(), Charger.MAX_CURRENT_AMPS.toDouble())

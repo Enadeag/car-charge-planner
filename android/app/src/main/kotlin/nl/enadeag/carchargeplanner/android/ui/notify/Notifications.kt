@@ -153,8 +153,8 @@ internal fun createNoticeChannels(context: Context) {
         val (name, description) = when (channel) {
             NoticeChannel.CHARGE_WINDOWS ->
                 R.string.channel_charge_windows to R.string.channel_charge_windows_description
-            NoticeChannel.BATTERY_TRIP_CHECKS ->
-                R.string.channel_battery_trip_checks to R.string.channel_battery_trip_checks_description
+            NoticeChannel.BATTERY_CHECKS ->
+                R.string.channel_battery_checks to R.string.channel_battery_checks_description
             NoticeChannel.PROBLEMS -> R.string.channel_problems to R.string.channel_problems_description
         }
         val importance = if (channel.quiet) NotificationManagerCompat.IMPORTANCE_LOW

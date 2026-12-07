@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The steps an entry of the dashboard goes through, the same for the trip, away and battery entries, which each
+ * The steps an entry of the dashboard goes through, the same for the away and battery entries, which each
  * compose one: Save, which closes the entry at once and stores what was entered as one of the entry's changes, in
  * turn; a store that failed, kept with what was entered until Edit opens the entry on it again; "Discard changes?"
  * with Back, Keep editing and Discard; and how many times Save refused what was entered. What is entered stays the
@@ -65,8 +65,7 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
 
     /**
      * Why the store of what the open entry holds failed, which the entry shows after Edit opened it on what that store
-     * kept, the trip entry at its top, the battery and away entries under their field; null otherwise, and once the
-     * entry closes.
+     * kept, under the entry's field; null otherwise, and once the entry closes.
      */
     val reason: StateFlow<String?> = reasonNow.asStateFlow()
 

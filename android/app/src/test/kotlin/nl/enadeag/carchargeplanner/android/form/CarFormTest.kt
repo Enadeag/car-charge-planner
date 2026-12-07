@@ -6,7 +6,6 @@ import java.util.Locale
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
 import nl.enadeag.carchargeplanner.engine.config.Car
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.config.TypicalValues
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting
@@ -22,8 +21,8 @@ class CarFormTest {
     /** A car whose values have more decimals than the fields show, nothing typical. */
     private val stored = EngineConfig.setUpDraft(ZoneId.of("Europe/Amsterdam"), ProviderId("open-meteo"))
         .let { draft ->
-            draft.withSystem(draft.system().withHouseAndCar(draft.system().house(), Car(77.456, 16.24, 42.7,
-                Percent(12.5))), TypicalValues.NONE)
+            draft.withSystem(draft.system().withHouseAndCar(draft.system().house(), Car(77.456, 16.24, 42.7)),
+                TypicalValues.NONE)
         }
 
     @Test
@@ -33,7 +32,6 @@ class CarFormTest {
         assertThat(form.text(CarForm.Field.BATTERY)).isEqualTo("77,5")
         assertThat(form.text(CarForm.Field.CONSUMPTION)).isEqualTo("16,2")
         assertThat(form.text(CarForm.Field.DAILY_DISTANCE)).isEqualTo("43")
-        assertThat(form.text(CarForm.Field.TRIP_SURCHARGE)).isEqualTo("13")
     }
 
     @Test
@@ -137,27 +135,6 @@ class CarFormTest {
     }
 
     @Test
-    fun aSurchargeOutsideZeroToAHundredPercentIsOutOfRange() {
-        form.load(stored)
-        form.edit(CarForm.Field.TRIP_SURCHARGE, "101")
-
-        assertThat(form.check(stored)).isNull()
-        assertThat(form.problems.value).containsExactlyEntriesOf(mapOf(
-            CarForm.Field.TRIP_SURCHARGE to FieldProblem.OutOfRange(Limit.fromTo(0.0, 100.0))))
-
-        form.edit(CarForm.Field.TRIP_SURCHARGE, "100")
-        assertThat(form.check(stored)!!.system().car().tripSurcharge()).isEqualTo(Percent(100.0))
-
-        form.edit(CarForm.Field.TRIP_SURCHARGE, "-1")
-        assertThat(form.check(stored)).isNull()
-        assertThat(form.problems.value).containsExactlyEntriesOf(mapOf(
-            CarForm.Field.TRIP_SURCHARGE to FieldProblem.OutOfRange(Limit.fromTo(0.0, 100.0))))
-
-        form.edit(CarForm.Field.TRIP_SURCHARGE, "0")
-        assertThat(form.check(stored)!!.system().car().tripSurcharge()).isEqualTo(Percent(0.0))
-    }
-
-    @Test
     fun typicalValuesAreMarkedUntilTheOwnerEntersTheirOwn() {
         val draft = EngineConfig.setUpDraft(ZoneId.of("Europe/Amsterdam"), ProviderId("open-meteo"))
         form.load(draft)
@@ -181,7 +158,7 @@ class CarFormTest {
         assertThat(form.typical()).hasSize(3)
         val read = form.read(stored)!!
         assertThat(read.system().car()).isEqualTo(Car(Car.TYPICAL.usableBatteryKwh(),
-            Car.TYPICAL.consumptionKwhPer100km(), Car.TYPICAL.kmPerDay(), Percent(12.5)))
+            Car.TYPICAL.consumptionKwhPer100km(), Car.TYPICAL.kmPerDay()))
         assertThat(read.typical().system()).contains(ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION,
             ConfigSetting.CAR_DAILY_DISTANCE)
     }

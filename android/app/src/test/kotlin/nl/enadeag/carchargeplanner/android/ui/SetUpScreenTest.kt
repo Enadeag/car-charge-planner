@@ -262,12 +262,6 @@ class SetUpScreenTest {
             if (step == SetUpStep.PANELS) {
                 fillPanels()
             }
-            if (step == SetUpStep.CAR) {
-                click(R.string.more_settings)
-                compose.waitForIdle()
-                compose.assertScrolls()
-                compose.assertEveryControlIsNamedAndLargeEnough()
-            }
             if (step == SetUpStep.CHARGER) {
                 click(R.string.more_settings)
                 compose.waitForIdle()
@@ -1102,11 +1096,6 @@ class SetUpScreenTest {
         repeat(3) {
             session.next()
             compose.waitForIdle()
-            if (session.flow.step.value == SetUpStep.CAR) {
-                compose.assertOnlyTheLastFieldIsDone()
-                click(R.string.more_settings)
-                compose.waitForIdle()
-            }
             if (session.flow.step.value == SetUpStep.CHARGER) {
                 click(R.string.more_settings)
                 compose.waitForIdle()
@@ -1159,27 +1148,6 @@ class SetUpScreenTest {
         val away = session.flow.away
         assertThat(away.time(away.rowIds.value.single(), WeeklyAwayForm.Field.START)).isEqualTo(LocalTime.of(10, 0))
         awayField(R.string.away_from, 1).assertIsFocused()
-    }
-
-    @Test
-    fun theTripSurchargeIsFoldedOnTheCarStepAndAProblemInItOpensTheFoldAndTakesTheFocus() {
-        val session = show()
-        session.next()
-        session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
-        session.flow.panels.fillIn()
-        repeat(2) { session.next() }
-        compose.waitForIdle()
-        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CAR)
-        field(R.string.car_daily_distance).assertExists()
-        field(R.string.car_trip_surcharge).assertDoesNotExist()
-        session.flow.car.edit(CarForm.Field.TRIP_SURCHARGE, "-1")
-
-        click(R.string.action_next)
-        compose.waitForIdle()
-
-        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CAR)
-        field(R.string.car_trip_surcharge).assertIsFocused()
-            .assert(hasText(text(R.string.problem_from_to, "0", "100")))
     }
 
     private fun toTheCheck(session: SetUpSession) {

@@ -191,10 +191,10 @@ internal fun SemanticsNodeInteractionsProvider.dayTab(day: String): SemanticsNod
     onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))[TAB_PLACES.getValue(day)]
 
 /**
- * A row's control, such as a trip's Remove or one of its choices: of those that match, the first beside or below the
+ * A row's control, such as an away period's Remove: of those that match, the first beside or below the
  * row's line, outside any dialog. Matches nothing when the line is not shown.
  *
- * @param line the row's line, whole, such as a trip as the Trips card lists it
+ * @param line the row's line, whole, such as an away period as its list shows it
  * @param control which controls to look among
  */
 internal fun SemanticsNodeInteractionsProvider.controlFor(line: String, control: SemanticsMatcher):
