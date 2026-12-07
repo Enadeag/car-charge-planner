@@ -35,6 +35,8 @@
     <javafx.platform>linux</javafx.platform>
     <atlantafx.version>3.0.0</atlantafx.version>
     <dbus-java.version>5.2.2</dbus-java.version>
+    <!-- Jackson, slf4j, JUnit, AssertJ, ArchUnit and PIT: the same versions in android/gradle/libs.versions.toml -->
+    <!-- stays on 3.2: Jackson 3.3 needs API 33 (VarHandle) and breaks Android 10, the app's minSdk (#489, #497) -->
     <jackson.version>3.2.4</jackson.version>
     <slf4j.version>2.0.20</slf4j.version>
 

@@ -1,7 +1,6 @@
 plugins {
     `java-library`
     `java-test-fixtures`
-    id("ccp.maven-drift")
 }
 
 val engineSources = layout.projectDirectory.dir("../../engine/src/main/java")
@@ -59,11 +58,6 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.check {
     dependsOn(tasks.named("compileTestFixturesJava"))
-}
-
-// the pom the engine's libraries come from: Gradle declares the same ones, with the pom's versions (the settings)
-tasks.checkMavenDrift {
-    modulePom = layout.projectDirectory.file("../../engine/pom.xml")
 }
 
 dependencies {

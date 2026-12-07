@@ -79,7 +79,7 @@ A mutant that survives is a missing test or code that does nothing; look at it b
 
 The engine run leaves out what only a power cut would show (`engine/pom.xml`): the method `flushFolder`, by its name in any class (there is one), which flushes a folder after a file was moved into it, and every line that calls `FileChannel` (`avoidCallsTo`), for the flush of the file itself (`force`). That also leaves out the other lines that call `FileChannel`, in `PrivateFiles` those that open a file and write to it; `PrivateFilesTest` checks what they do. The call of `flushFolder` in `PrivateFiles.write` stays a survivor.
 
-The Android app's logic runs from Gradle, in `android/`, with the same PIT and JUnit 5 plugin as Maven (their versions come from `pom.xml`, see [Dependencies](ci-and-releasing.md#dependencies)), PIT's default mutators, two test JVMs of 512 MB each, on the debug variant only:
+The Android app's logic runs from Gradle, in `android/`, with the same PIT and JUnit 5 plugin as Maven (the same versions as `pom.xml`, see [Dependencies](ci-and-releasing.md#dependencies)), PIT's default mutators, two test JVMs of 512 MB each, on the debug variant only:
 
 ```bash
 ./gradlew :app:pitestDebug                                                                    # report: android/app/build/reports/pitest/debug/index.html
