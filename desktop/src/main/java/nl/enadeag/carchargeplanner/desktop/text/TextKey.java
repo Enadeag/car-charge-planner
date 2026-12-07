@@ -616,7 +616,7 @@ public enum TextKey {
     FIELD_CAR_CONSUMPTION,
     /** What the consumption is. */
     FIELD_CAR_CONSUMPTION_HINT,
-    /** The daily distance: how far the car is driven on a normal day, trips apart. */
+    /** The daily distance: how far the car is driven on a normal day. */
     FIELD_CAR_DAILY_DISTANCE,
     /** What the daily distance is. */
     FIELD_CAR_DAILY_DISTANCE_HINT,

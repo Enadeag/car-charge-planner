@@ -98,7 +98,7 @@
   <string name="car_consumption">Verbruik</string>
   <string name="car_consumption_hint">kWh per 100 km, meestal 14 tot 22.</string>
   <string name="car_daily_distance">Dagelijkse afstand</string>
-  <string name="car_daily_distance_hint">Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport. Ritten die je apart invoert, tellen niet mee.</string>
+  <string name="car_daily_distance_hint">Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport.</string>
 
   <string name="setup_charger_title">Je laadpaal</string>
   <string name="charge_power">Laadvermogen thuis</string>
@@ -269,7 +269,6 @@
   <string name="one_off_not_saved">Niet opgeslagen: de afwezige tijd kon niet worden geschreven.</string>
   <string name="one_off_not_removed">Niet verwijderd: de afwezige tijd kon niet worden geschreven.</string>
   <string name="one_off_discard_text">De afwezige tijd die je invulde is nog niet opgeslagen.</string>
-  <string name="picker_calendar">Kalender</string>
 
   <string name="footer_fallback">%1$s niet beschikbaar</string>
   <string name="footer_fallback_unknown">de gekozen dienst niet beschikbaar</string>

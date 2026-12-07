@@ -81,10 +81,8 @@ class MessagesBundleTest {
         var texts = file(language);
         var dailyDistance = language == Language.DUTCH ? "Dagelijkse afstand" : "Daily distance";
         var shopping = language == Language.DUTCH ? "boodschappen" : "shopping";
-        var tripsApart = language == Language.DUTCH ? "Ritten die je apart invoert, tellen niet mee."
-                : "Trips you enter separately do not count.";
 
         assertThat(texts.getProperty("FIELD_CAR_DAILY_DISTANCE")).isEqualTo(dailyDistance);
-        assertThat(texts.getProperty("FIELD_CAR_DAILY_DISTANCE_HINT")).contains(shopping, tripsApart);
+        assertThat(texts.getProperty("FIELD_CAR_DAILY_DISTANCE_HINT")).contains(shopping);
     }
 }

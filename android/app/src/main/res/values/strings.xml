@@ -133,7 +133,7 @@
   <string name="car_consumption">Consumption</string>
   <string name="car_consumption_hint">kWh per 100 km, usually 14 to 22.</string>
   <string name="car_daily_distance">Daily distance</string>
-  <string name="car_daily_distance_hint">How far you drive on a normal day, for example for shopping, school or sport. Trips you enter separately do not count.</string>
+  <string name="car_daily_distance_hint">How far you drive on a normal day, for example for shopping, school or sport.</string>
 
   <string name="setup_charger_title">Your charger</string>
   <string name="charge_power">Charge power at home</string>
@@ -387,10 +387,6 @@
   <string name="one_off_not_removed">Not removed: the away time could not be written.</string>
   <!-- asked by Back in the entry with the choice or a time changed, under discard_question -->
   <string name="one_off_discard_text">The away time you entered is not saved yet.</string>
-
-  <!-- the date picker's button under the calendar or the typed date, named for what it switches to, as
-       one_off_keyboard and one_off_clock: one_off_keyboard switches to typing the date, this back to the calendar -->
-  <string name="picker_calendar">Calendar</string>
 
   <!-- the footer's parts, after the provider's own credit; %1$s the primary provider's name, such as Open-Meteo -->
   <string name="footer_fallback">%1$s unavailable</string>

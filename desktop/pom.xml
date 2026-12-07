@@ -407,12 +407,6 @@
                     <param>nl.enadeag.carchargeplanner.desktop.dashboard.solar.SolarChartModel*</param>
                     <param>nl.enadeag.carchargeplanner.desktop.dashboard.tray.TrayStatusMapper*</param>
                     <param>nl.enadeag.carchargeplanner.desktop.dashboard.tray.TrayPresenter*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceMapper*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripAdviceModel*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripCheck*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripMapper*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripOrigin*</param>
-                    <param>nl.enadeag.carchargeplanner.desktop.dashboard.trip.TripsModel*</param>
                     <param>nl.enadeag.carchargeplanner.desktop.notify.*</param>
                     <param>nl.enadeag.carchargeplanner.desktop.settings.form.*</param>
                     <param>nl.enadeag.carchargeplanner.desktop.settings.page.WindowSize*</param>
