@@ -92,6 +92,19 @@ class BatteryCardTest {
     }
 
     @Test
+    void theDepartureLineShowsOnlyOnADayWithADeparture() throws Exception {
+        var departure = new BatteryModel(TODAY.levelPct(), TODAY.afterPct(), TODAY.minimumPct(), TODAY.targetPct(),
+                TODAY.levels(), TODAY.minimumText(), TODAY.targetText(), "85% at the departure", true);
+
+        show(departure, true);
+        assertThat(Fx.call(() -> Scenes.visibleTexts(card))).contains("85% at the departure");
+
+        Fx.run(() -> card.show(TODAY));
+        assertThat(Fx.call(() -> Scenes.visibleTexts(card))).doesNotContain("85% at the departure");
+        assertThat(Fx.call(() -> card.departureLine().isManaged())).isFalse();
+    }
+
+    @Test
     void theBarIsNoTabStopAsUpdateEntersTheLevel() throws Exception {
         show(TODAY, true);
 

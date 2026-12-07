@@ -39,21 +39,21 @@ public final class Models {
                     new ChipModel(EnergySource.GRID, "0.6 kWh from the grid")),
             "The plan assumes the battery is at 50 %.",
             curve(3.6, List.of(window(11.25, 14.5)), OptionalDouble.of(8.2)),
-            new BatteryModel(50, 74, 30, 80, "50 → 74 %", "min 30", "target 80", true),
+            new BatteryModel(50, 74, 30, 80, "50 → 74 %", "min 30", "target 80", "", true),
             Optional.empty());
 
     public static final DayModel CLOUDY_TOMORROW = new DayModel(TODAY.plusDays(1), "Sat", "Tomorrow", DayKind.NONE, "No charge window", "",
             List.of(), List.of(),
             "There is too little solar power while the car is home.",
             curve(0.9, List.of(), OptionalDouble.empty()),
-            new BatteryModel(62, 62, 30, 80, "62 → 62 %", "min 30", "target 80", false),
+            new BatteryModel(62, 62, 30, 80, "62 → 62 %", "min 30", "target 80", "", false),
             Optional.empty());
 
     public static final DayModel GRID_SUNDAY = new DayModel(TODAY.plusDays(2), "Sun", "Sunday", DayKind.GRID, "No good window", "01:00 – 04:00",
             List.of("Set 16 A (3.7 kW)"), List.of(new ChipModel(EnergySource.GRID, "11.0 kWh from the grid")),
             "Charge from the grid to stay above the minimum.",
             curve(2.0, List.of(), OptionalDouble.empty()),
-            new BatteryModel(20, 20, 30, 80, "20 → 20 %", "min 30", "target 80", false),
+            new BatteryModel(20, 20, 30, 80, "20 → 20 %", "min 30", "target 80", "", false),
             Optional.empty());
 
     public static final GridAdviceModel ADVICE = new GridAdviceModel("Grid advice", "Charge from the grid on Saturday night.",

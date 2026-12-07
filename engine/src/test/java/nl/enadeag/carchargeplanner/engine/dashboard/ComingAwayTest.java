@@ -69,6 +69,13 @@ class ComingAwayTest {
                 new ComingAway.Days(new DayName.Other(TODAY.plusDays(2)), new DayName.Other(TODAY.plusDays(4)), days));
     }
 
+    @Test
+    void aWholeDayWithADistanceIsStillAllDay() {
+        var allDay = OneOffAwayPeriod.allDay(TODAY.plusDays(1), AMSTERDAM).withDistance(300);
+
+        assertThat(listed(allDay)).containsExactly(new ComingAway.AllDay(new DayName.Tomorrow(TODAY.plusDays(1)), allDay));
+    }
+
     @ParameterizedTest
     @CsvSource({"-1, false", "0, false", "1, true"})
     void aPeriodIsListedOnlyWhenItEndsAfterTheMomentThePlanWasMade(long secondsAfter, boolean shown) {

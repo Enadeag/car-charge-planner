@@ -10,6 +10,8 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.battery;
  * @param levels the levels in words, such as "50 → 74 %"
  * @param minimumText the minimum's mark, such as "min 30"
  * @param targetText the target's mark, such as "target 80"
+ * @param departure the level at the day's first departure with a distance, such as "85% at the departure"; empty
+ *     on a day without one
  * @param editable true for today, whose level the owner can enter
  */
 public record BatteryModel(
@@ -20,6 +22,7 @@ public record BatteryModel(
         String levels,
         String minimumText,
         String targetText,
+        String departure,
         boolean editable) {
 
     /**

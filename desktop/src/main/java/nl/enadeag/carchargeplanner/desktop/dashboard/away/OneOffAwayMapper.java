@@ -38,6 +38,14 @@ public final class OneOffAwayMapper {
     }
 
     private String describe(ComingAway away) {
+        var text = times(away);
+        return away.period().distanceKm().isPresent()
+                ? messages.text(TextKey.ONE_OFF_LISTED_WITH_DISTANCE, text,
+                        messages.whole(away.period().distanceKm().getAsInt()))
+                : text;
+    }
+
+    private String times(ComingAway away) {
         return switch (away) {
             case ComingAway.AllDay allDay -> messages.text(TextKey.ONE_OFF_ALL_DAY, messages.date(allDay.day()));
             case ComingAway.PartOfDay part -> messages.text(TextKey.ONE_OFF_PART, messages.date(part.day()),

@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Outlook;
+import nl.enadeag.carchargeplanner.engine.config.Percent;
+import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels;
+import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,7 +31,7 @@ class BatteryMapperTest {
     void todaysBatteryIsNowAndCanBeEntered() {
         var battery = map(TWO_DAYS, 0, ENGLISH);
 
-        assertThat(battery).isEqualTo(new BatteryModel(50, 74, 30, 80, "50 → 74%", "min 30%", "target 80%", true));
+        assertThat(battery).isEqualTo(new BatteryModel(50, 74, 30, 80, "50 → 74%", "min 30%", "target 80%", "", true));
     }
 
     @Test
@@ -44,5 +47,20 @@ class BatteryMapperTest {
         var battery = map(TWO_DAYS, 1, new Messages(Language.DUTCH));
 
         assertThat(battery.minimumText()).isEqualTo("min. 30%");
+    }
+
+    @Test
+    void aDepartureDayTellsTheLevelAtTheDepartureAndAnotherDayDoesNot() {
+        var dashboard = TWO_DAYS.dashboard(List.of());
+        var plain = dashboard.days().get(0);
+        var departure = new DashboardDay(plain.name(), plain.main(), plain.later(), plain.noWindow(),
+                new BatteryLevels(plain.battery().startPct(), plain.battery().afterPct(), Optional.of(new Percent(85))),
+                plain.assumedLevel(), plain.chart());
+
+        assertThat(new BatteryMapper(ENGLISH).map(departure, dashboard.levels()).departure())
+                .isEqualTo("85% at the departure");
+        assertThat(new BatteryMapper(new Messages(Language.DUTCH)).map(departure, dashboard.levels()).departure())
+                .isEqualTo("85% bij vertrek");
+        assertThat(new BatteryMapper(ENGLISH).map(plain, dashboard.levels()).departure()).isEmpty();
     }
 }
