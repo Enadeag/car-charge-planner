@@ -149,7 +149,8 @@ public final class SettingsStorage {
      * system, the keychain and the files answer.
      *
      * @param changes what to write
-     * @return saved, saying whether the API keys went to the private file; refused by the system's start at login, with its reason; not saved as the API keys could not be
+     * @return saved, saying whether the API keys went to the private file, or into the keychain with the file left
+     *     behind; refused by the system's start at login, with its reason; not saved as the API keys could not be
      *     stored, whose English reason goes to the log; or failed with the system's error when a file could not be
      *     written
      */
@@ -167,10 +168,12 @@ public final class SettingsStorage {
             }
         }
         var keysInFile = false;
+        var fileNotRemoved = false;
         try {
             if (changes.keys().isPresent()) {
                 stores.engine().applyKeyChanges(changes.keys().get());
                 keysInFile = keyStorage() == KeyStorage.FILE;
+                fileNotRemoved = stores.engine().keysFileLeftBehind().isPresent();
             }
             if (changes.config().isPresent()) {
                 stores.engine().saveConfig(changes.config().get());
@@ -184,6 +187,6 @@ public final class SettingsStorage {
         } catch (IOException e) {
             return new SaveOutcome.Failed(String.valueOf(e.getMessage()));
         }
-        return new SaveOutcome.Saved(keysInFile);
+        return new SaveOutcome.Saved(keysInFile, fileNotRemoved);
     }
 }

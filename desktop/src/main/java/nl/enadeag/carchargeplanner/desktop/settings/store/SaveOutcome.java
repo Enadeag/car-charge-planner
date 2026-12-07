@@ -7,8 +7,10 @@ public sealed interface SaveOutcome {
      * Everything was stored.
      *
      * @param keysInFile whether the API keys went to the private file, as no system keychain could be used
+     * @param fileNotRemoved whether the API keys went into the keychain but the private file with the older keys could
+     *     not be removed, so the owner removes it by hand
      */
-    record Saved(boolean keysInFile) implements SaveOutcome {
+    record Saved(boolean keysInFile, boolean fileNotRemoved) implements SaveOutcome {
     }
 
     /**

@@ -24,12 +24,17 @@ import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
 import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
+import nl.enadeag.carchargeplanner.engine.secrets.MemoryKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
+import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -47,6 +52,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The forecast providers with their keys, the weekly away periods, and running set-up again. */
@@ -123,6 +130,64 @@ class ForecastAwayPagesTest {
         assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(
                 TextKey.SETTINGS_SAVED_IN_FILE, folder.resolve("secrets.json").toString()))
                 .doesNotContain(settings.messages.text(TextKey.SETTINGS_SAVED));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void aFileThatCannotBeRemovedAfterASaveIntoTheKeychainIsLeftAsItWasAndTheStatusSaysSo() throws Exception {
+        var secrets = folder.resolve("secrets.json");
+        Files.writeString(secrets, "{\"open-meteo\": {\"api_key\": \"OM-SECRET-1\"}}");
+        Files.setPosixFilePermissions(secrets, PosixFilePermissions.fromString("rw-------"));
+        // the folder is read-only from the index's write until the index is read for the second time after it, after
+        // its read-back: then the save has tried to remove the file and reads the keys again, so only the removal fails
+        var indexReads = new AtomicInteger(-1);
+        var keychain = new MemoryKeychain() {
+            @Override
+            public void write(String name, String value) throws KeychainException {
+                super.write(name, value);
+                if (name.equals("index")) {
+                    indexReads.set(0);
+                    setMode("r-x------");
+                }
+            }
+
+            @Override
+            public Optional<String> read(String name) throws KeychainException {
+                if (name.equals("index") && indexReads.get() >= 0 && indexReads.incrementAndGet() == 2) {
+                    setMode("rwx------");
+                }
+                return super.read(name);
+            }
+        };
+        settings = new SettingsFixture(folder, Language.ENGLISH,
+                List.of(provider("open-meteo", "Open-Meteo"), provider("forecast-solar", "Forecast.Solar")), keychain,
+                new Background(Runnable::run, Runnable::run));
+        var view = settings.open();
+        var before = Files.readString(secrets);
+
+        boolean saved;
+        try {
+            saved = Fx.call(() -> {
+                ((TextInputControl) SettingsFixture.field(view, "API key")).setText("OM-NEW");
+                return SettingsFixture.save(view);
+            });
+        } finally {
+            setMode("rwx------");
+        }
+
+        assertThat(saved).isTrue();
+        assertThat(keychain.entries).containsEntry("forecast/open-meteo/api_key", "OM-NEW");
+        assertThat(secrets).hasContent(before);
+        assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(
+                settings.messages.text(TextKey.SETTINGS_SAVED_FILE_LEFT, secrets.toString()));
+    }
+
+    private void setMode(String mode) {
+        try {
+            Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString(mode));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Test

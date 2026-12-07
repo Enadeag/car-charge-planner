@@ -335,6 +335,8 @@ public enum TextKey {
     SETTINGS_SAVED,
     /** Said after a save that put the API keys in the private file: {0} the file. */
     SETTINGS_SAVED_IN_FILE,
+    /** Said after a save that put the API keys in the keychain but could not remove the private file: {0} the file. */
+    SETTINGS_SAVED_FILE_LEFT,
     /** Said when a value was refused and nothing was saved: the refused values are marked. */
     SETTINGS_REFUSED,
     /** Said when a file could not be written: {0} the system's error. */

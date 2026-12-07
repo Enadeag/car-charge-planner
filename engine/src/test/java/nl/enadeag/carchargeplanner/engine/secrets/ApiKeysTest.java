@@ -203,13 +203,15 @@ class ApiKeysTest {
     @DisabledOnOs(OS.WINDOWS)
     void aFileThatCannotBeRemovedAfterTheKeysWentIntoTheKeychainGivesNoOldKeysBack() throws Exception {
         file().write(KEYS);
+        var before = Files.readString(file().path());
         var keychain = new MemoryKeychain();
         var keys = keys(keychain);
         Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("r-x------"));
         try {
             keys.applyChanges(NEW_OPEN_METEO_KEY);
 
-            assertThat(file().path()).exists();
+            assertThat(file().path()).hasContent(before);
+            assertThat(keys.fileLeftBehind()).contains(file().path());
             assertThat(keychain.entries).containsEntry(OPEN_METEO_ENTRY, "OM-NEW")
                     .containsEntry(FORECAST_SOLAR_ENTRY, "FS-SECRET-2");
             assertThat(keys.storage()).isEqualTo(KeyStorage.KEYCHAIN);
@@ -220,6 +222,7 @@ class ApiKeysTest {
                     OPEN_METEO, Map.of("api_key", "OM-NEW"),
                     FORECAST_SOLAR, Map.of("api_key", "FS-SECRET-2"),
                     SOLCAST, Map.of("api_key", "SC-NEW"))));
+            assertThat(file().path()).hasContent(before);
         } finally {
             Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("rwx------"));
         }

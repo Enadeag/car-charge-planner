@@ -101,6 +101,7 @@ class EngineChangeListenerTest {
             named("searchPlaces(ProviderId, String, String)", engine -> engine.searchPlaces(MAIN, "Brussels", "nl")),
             named("hasPlaceSearch(ProviderId)", engine -> engine.hasPlaceSearch(MAIN)),
             named("keyStorage()", Engine::keyStorage),
+            named("keysFileLeftBehind()", Engine::keysFileLeftBehind),
             named("providers()", Engine::providers),
             named("storedApiKeys()", Engine::storedApiKeys),
             named("addChangeListener(ChangeListener)", engine -> engine.addChangeListener(() -> { }))));

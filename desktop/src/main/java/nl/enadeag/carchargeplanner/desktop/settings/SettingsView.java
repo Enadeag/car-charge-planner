@@ -96,7 +96,7 @@ final class SettingsView extends BorderPane {
      * The pages are not loaded here: see {@link #reload()}.
      *
      * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
-     *     private file, so the owner reads where
+     *     private file or the file could not be removed, so the owner reads it
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
      * @param keysFile the file the API keys are kept in when no system keychain can be used, to tell the owner
@@ -173,7 +173,7 @@ final class SettingsView extends BorderPane {
      * @param stores where the settings are kept; nothing is read until {@link #reload()}
      * @param openLink opens a web page in the owner's browser; called on the JavaFX thread, so it should not block
      * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
-     *     private file, so the owner reads where
+     *     private file or the file could not be removed, so the owner reads it
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
      * @param runSetUp opens set-up, after Settings closed
@@ -194,7 +194,7 @@ final class SettingsView extends BorderPane {
      * @param stores where the settings are kept; nothing is read until {@link #reload()}
      * @param openLink opens a web page in the owner's browser; called on the JavaFX thread, so it should not block
      * @param close closes Settings; called after Cancel, or after Save and close unless the API keys went to the
-     *     private file, so the owner reads where
+     *     private file or the file could not be removed, so the owner reads it
      * @param saved gets the app settings as stored after something was saved, so the app can follow them and the plan
      *     is made again
      * @param background does the slow work, such as reading the stores, away from the JavaFX thread
@@ -320,10 +320,10 @@ final class SettingsView extends BorderPane {
             written.stored().ifPresent(form::show);
             goTo(State.READY);
             afterSave(written.outcome());
-            if (written.outcome() instanceof SaveOutcome.Saved(var keysInFile)) {
+            if (written.outcome() instanceof SaveOutcome.Saved(var keysInFile, var fileNotRemoved)) {
                 saved.accept(written.stored().orElseThrow().app());
-                if (!keysInFile) {
-                    then.run(); // Settings stays open to say where the keys went
+                if (!keysInFile && !fileNotRemoved) {
+                    then.run(); // else Settings stays open to say where the keys went
                 }
             }
         }, failure -> {
@@ -374,6 +374,8 @@ final class SettingsView extends BorderPane {
         refused.clear();
         status.getStyleClass().remove("problem");
         switch (result) {
+            case SaveOutcome.Saved saved when saved.fileNotRemoved() ->
+                    status.setText(messages.text(TextKey.SETTINGS_SAVED_FILE_LEFT, keysFile.toString()));
             case SaveOutcome.Saved saved when saved.keysInFile() ->
                     status.setText(messages.text(TextKey.SETTINGS_SAVED_IN_FILE, keysFile.toString()));
             case SaveOutcome.Saved _ -> status.setText(messages.text(TextKey.SETTINGS_SAVED));

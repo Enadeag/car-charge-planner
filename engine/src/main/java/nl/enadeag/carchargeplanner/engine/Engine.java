@@ -521,6 +521,16 @@ public final class Engine {
     }
 
     /**
+     * The private file that still holds older API keys after a save put them in the keychain, as it could not be
+     * removed; this engine ignores it, but after a restart it would be read again, so the owner should remove it.
+     *
+     * @return the file; empty when there is none
+     */
+    public Optional<Path> keysFileLeftBehind() {
+        return apiKeys.fileLeftBehind();
+    }
+
+    /**
      * What the known forecast providers tell about themselves, for a client that lets the owner choose.
      *
      * @return their information, in the order they are offered

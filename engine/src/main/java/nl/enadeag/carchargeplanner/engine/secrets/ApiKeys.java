@@ -1,9 +1,11 @@
 package nl.enadeag.carchargeplanner.engine.secrets;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -122,8 +124,8 @@ public final class ApiKeys implements SecretsSource {
     /**
      * Applies the owner's changes to the stored keys: every key they did not enter or empty stays as it is, also one
      * the keychain cannot read. Into the keychain when it can be used, with the file's keys, after which the file is
-     * removed; when it cannot be removed, it is written with the stored keys instead, or else ignored from then on,
-     * with a warning in the log. Into the file only when there is no keychain at all and the file is the fallback.
+     * removed; when it cannot be removed, it is left as it was and ignored from then on, with a warning in the log, and
+     * {@link #fileLeftBehind()} names it so the owner can remove it. Into the file only when there is no keychain at all and the file is the fallback.
      * Always asks the keychain. Blocks while it answers: call it away from the user interface's thread.
      *
      * @param changes what the owner entered and emptied
@@ -164,31 +166,34 @@ public final class ApiKeys implements SecretsSource {
                     + ").");
         }
         if (stored != null) {
-            leaveTheFile(stored);
+            leaveTheFile();
         }
         keptIn(KeyStorage.KEYCHAIN);
     }
 
     /**
-     * Removes the file once its keys are in the keychain. A file that cannot be removed is written with the keys just
-     * stored, so a later save cannot lay older keys over newer ones; one that cannot be written either is ignored from
-     * now on.
+     * Removes the file once its keys are in the keychain. A file that cannot be removed is never written, so no newly
+     * entered key lands on disk, and is ignored from now on, so a later save cannot lay its older keys over newer ones.
      */
-    private void leaveTheFile(Secrets stored) {
+    private void leaveTheFile() {
         try {
             file.delete();
             LOG.info("the API keys from " + file.path() + " are in the system keychain now; the file was removed");
         } catch (SecretsProblem notRemoved) {
-            try {
-                file.write(stored);
-                LOG.warn("the API keys are in the system keychain now, but " + file.path() + " could not be removed:"
-                        + " it holds the same keys");
-            } catch (SecretsProblem notWritten) {
-                fileOutdated = true;
-                LOG.warn("the API keys are in the system keychain now, but " + file.path() + " could neither be "
-                        + "removed nor written: remove it, or it gives older keys at the next start");
-            }
+            fileOutdated = true;
+            LOG.warn("the API keys are in the system keychain now, but " + file.path() + " could not be removed: "
+                    + "remove it by hand, or it gives older keys at the next start");
         }
+    }
+
+    /**
+     * The file that still holds older keys after they went into the keychain, as it could not be removed; this store
+     * ignores it, but after a restart it would be read again, so the owner should remove it by hand.
+     *
+     * @return the file; empty when there is none
+     */
+    public synchronized Optional<Path> fileLeftBehind() {
+        return fileOutdated ? Optional.of(file.path()) : Optional.empty();
     }
 
     /**
