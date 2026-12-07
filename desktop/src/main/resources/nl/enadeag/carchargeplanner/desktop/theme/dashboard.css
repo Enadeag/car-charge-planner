@@ -309,6 +309,11 @@
     -fx-text-fill: -car-text;
 }
 
+.battery-departure {
+    -fx-font-size: 0.9em;
+    -fx-text-fill: -car-text;
+}
+
 .battery-track {
     -fx-fill: -line;
 }
@@ -358,6 +363,7 @@
 }
 
 .away-kinds,
+.away-distance-row,
 .away-actions {
     -fx-hgap: 0.75em;
     -fx-vgap: 0.4em;

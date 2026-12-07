@@ -25,7 +25,8 @@ public sealed interface ComingAway {
      * @param period the period, never null
      * @param zone the home's time zone, never null, in which its days are told
      * @param today the day the plan was made in {@code zone}, never null, from which its days are named
-     * @return {@link AllDay} for a period from one midnight to the next, so 23 or 25 hours on a daylight saving day;
+     * @return {@link AllDay} for a period from one midnight to the next, with or without a distance, so 23 or 25
+     *     hours on a daylight saving day;
      *     {@link PartOfDay} for one whose end day is not after its start day, so also for one that ends on the day
      *     before, as a zone such as America/St_Johns once set its clock back from just after midnight; {@link Days}
      *     otherwise, also for one that ends at midnight
@@ -33,7 +34,8 @@ public sealed interface ComingAway {
     static ComingAway describe(OneOffAwayPeriod period, ZoneId zone, LocalDate today) {
         var startDay = period.start().atZone(zone).toLocalDate();
         var endDay = period.end().atZone(zone).toLocalDate();
-        if (period.equals(OneOffAwayPeriod.allDay(startDay, zone))) {
+        var wholeDay = OneOffAwayPeriod.allDay(startDay, zone);
+        if (period.start().equals(wholeDay.start()) && period.end().equals(wholeDay.end())) {
             return new AllDay(DayName.of(startDay, today), period);
         }
         if (!endDay.isAfter(startDay)) {

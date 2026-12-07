@@ -83,6 +83,14 @@ public enum TextKey {
     ONE_OFF_DAYS,
     /** The button that removes an away period. */
     ONE_OFF_REMOVE,
+    /** The label of the optional distance of an away period, in km there and back. */
+    ONE_OFF_DISTANCE,
+    /** An away period in the list with its distance: {0} the period in words, {1} the distance in km. */
+    ONE_OFF_LISTED_WITH_DISTANCE,
+    /** Why a distance that is not a whole number is not saved. */
+    ONE_OFF_DISTANCE_NOT_WHOLE,
+    /** Why a distance of 0 or less, or above the longest, is not saved: {0} the longest distance in km. */
+    ONE_OFF_DISTANCE_OUT_OF_RANGE,
     /** The chip above the grid advice. */
     ADVICE_LABEL,
     /** The grid advice's title with a window: {0} kWh, {1} the day in a sentence, {2} the window's times. */
@@ -96,6 +104,16 @@ public enum TextKey {
     ADVICE_SET,
     /** The grid advice when no day has room for a grid charge. */
     ADVICE_NO_ROOM,
+    /** The title of the advice for a departure with a distance, with a window: {0} the limit in %, {1} the day, {2} the time. */
+    ADVICE_DEADLINE_TITLE,
+    /** The title of that advice without a window: {0} kWh, {1} the day, {2} the time of the deadline. */
+    ADVICE_DEADLINE_TITLE_NO_WINDOW,
+    /** The title of that advice when nothing can be charged in time: {0} the day, {1} the time of the deadline. */
+    ADVICE_DEADLINE_TITLE_NOTHING,
+    /** What that advice charges, with its window: {0} kWh, {1} the window's day, {2} its times. */
+    ADVICE_DEADLINE_WINDOW,
+    /** What the departure's charge cannot fix: {0} the km short. */
+    ADVICE_DEADLINE_SHORT,
     /** Why the grid charge, when the battery would run empty: {0} the day in a sentence, {1} the minimum in %. */
     ADVICE_RUNS_EMPTY,
     /** Why the grid charge: {0} the day in a sentence, {1} the end level in %, {2} the minimum in %. */
@@ -196,6 +214,8 @@ public enum TextKey {
     DAY_TOO_LITTLE_SOLAR,
     /** The battery chip: {0} the level at the start of the day, {1} after charging, both in %. */
     DAY_BATTERY,
+    /** The line on a day with a departure with a distance: {0} the battery level at the departure in %. */
+    BATTERY_DEPARTURE,
     /** A later window of the same day: {0} its times, {1} the current in A. */
     DAY_LATER_WINDOW,
     /** The later windows of the same day: {0} the windows, separated by commas. */

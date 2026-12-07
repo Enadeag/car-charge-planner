@@ -15,13 +15,15 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * The card with the selected day's battery: its heading, the levels in figures and the bar. On today's card the owner
+ * The card with the selected day's battery: its heading, the levels in figures and the bar, and on a day with a
+ * departure with a distance the level at the departure. On today's card the owner
  * can enter the level the car shows, with the Update button or by tapping the bar.
  */
 public final class BatteryCard extends VBox {
 
     private final BatteryBar bar;
     private final Label levels = line("", "battery-levels");
+    private final Label departure = line("", "battery-departure");
     private final Button update;
     private final BatteryEditor editor;
     private IntConsumer entered = _ -> { };
@@ -55,7 +57,7 @@ public final class BatteryCard extends VBox {
         levels.setWrapText(true);
         var header = new HBox(heading, spacer, levels, update);
         header.getStyleClass().add("chart-header");
-        getChildren().setAll(header, bar, editor);
+        getChildren().setAll(header, bar, departure, editor);
         getStyleClass().addAll("card", "battery-card");
         closeEditor();
     }
@@ -68,6 +70,9 @@ public final class BatteryCard extends VBox {
     public void show(BatteryModel day) {
         model = day;
         levels.setText(day.levels());
+        departure.setText(day.departure());
+        departure.setVisible(!day.departure().isEmpty());
+        departure.setManaged(departure.isVisible());
         bar.show(day);
         refreshUpdateButton();
         if (!canEnterLevel()) {
@@ -103,6 +108,15 @@ public final class BatteryCard extends VBox {
         if (canEnterLevel()) {
             openEditor();
         }
+    }
+
+    /**
+     * The departure line, for the tests.
+     *
+     * @return the card's line with the level at the departure; shown only on a day with a departure
+     */
+    Label departureLine() {
+        return departure;
     }
 
     /**

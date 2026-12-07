@@ -4,10 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+- The desktop app's away entry has an optional distance there and back; the battery card says the level at the departure, and the grid advice names its deadline and, when even a full battery is not enough, the km short ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #605).
+
 ### Changed
 - The Flatpak is no longer built; install from the GitHub release.
 - The desktop app shows metric units only; the units choice in Settings is gone.
-- Trips are gone, with their cards, entries and advice. Trips from an older version become away times with their distance the first time the app starts, and the plan charges for them as it did; on the evening before, a notification asks you to check the battery level. Entering a distance for a new away time comes in a later version. The surcharge for a drive is a fixed 15% and no longer a setting ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #604).
+- Trips are gone, with their cards, entries and advice. Trips from an older version become away times with their distance the first time the app starts, and the plan charges for them as it did; on the evening before, a notification asks you to check the battery level. The surcharge for a drive is a fixed 15% and no longer a setting ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #604).
 
 ### Fixed
 - The result of a provider's Test on the Forecast page goes when you change one of its values, and a Test still under way no longer shows its answer for the old values; the Test button is usable again at once (#513).
