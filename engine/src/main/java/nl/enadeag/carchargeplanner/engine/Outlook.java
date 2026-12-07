@@ -149,12 +149,10 @@ public sealed interface Outlook {
      * No forecast provider had a usable forecast.
      *
      * @param reason in English: the reason of each provider asked, which may quote the provider's own reply
-     * @param keychainLocked true when the API keys were not available because the system keychain that holds them is
-     *     locked, so the owner should unlock it
      * @param keyRefusedBy the providers that refused their API key, in the order they were asked, so the owner can be
      *     told that only a new key helps; empty when none did, also when no provider was asked
      */
-    record NoForecast(String reason, boolean keychainLocked, List<ProviderId> keyRefusedBy) implements Outlook {
+    record NoForecast(String reason, List<ProviderId> keyRefusedBy) implements Outlook {
 
         /** Copies the providers that refused their key. */
         public NoForecast {
@@ -165,20 +163,9 @@ public sealed interface Outlook {
          * No forecast, for a reason other than a refused API key.
          *
          * @param reason in English: the reason of each provider asked, which may quote the provider's own reply
-         * @param keychainLocked true when the API keys were not available because the system keychain that holds
-         *     them is locked, so the owner should unlock it
-         */
-        public NoForecast(String reason, boolean keychainLocked) {
-            this(reason, keychainLocked, List.of());
-        }
-
-        /**
-         * No forecast, for a reason other than a locked keychain or a refused API key.
-         *
-         * @param reason in English: the reason of each provider asked, which may quote the provider's own reply
          */
         public NoForecast(String reason) {
-            this(reason, false);
+            this(reason, List.of());
         }
     }
 }

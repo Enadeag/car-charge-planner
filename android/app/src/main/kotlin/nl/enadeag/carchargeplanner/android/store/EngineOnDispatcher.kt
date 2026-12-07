@@ -67,8 +67,7 @@ class EngineOnDispatcher(private val engine: Engine, private val dispatcher: Cor
     }
 
     override suspend fun applyKeyChanges(changes: KeyChanges) = withContext(dispatcher) {
-        // the Android keychain has no locked state, so there is never a prompt to unlock it
-        engine.applyKeyChanges(changes) { }
+        engine.applyKeyChanges(changes)
     }
 
     override suspend fun outlook(): Outlook = withContext(dispatcher) { engine.outlook() }

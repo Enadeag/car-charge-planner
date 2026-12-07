@@ -9,8 +9,7 @@ import java.util.TreeSet;
 
 /**
  * What the owner changed in the API keys: the values they entered and the ones they emptied, by setting name. A save
- * applies them to what is stored, so every other stored key stays as it is, also one the app could not read, such as
- * from a locked keychain.
+ * applies them to what is stored, so every other stored key stays as it is, also one the app could not read.
  *
  * @param entered the values entered, new or changed; empty values are left out
  * @param removed per provider, the setting names whose stored value the owner emptied

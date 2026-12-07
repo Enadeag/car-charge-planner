@@ -11,6 +11,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile
@@ -59,7 +60,7 @@ class KeysNotInLogcatOnTheDeviceTest {
     @Test
     fun aKeyStoredReadAndLostNeverReachesLogcat() {
         val keys = Secrets(mapOf(ProviderId("open-meteo") to mapOf("api_key" to madeUpKey)))
-        apiKeys().save(keys)
+        apiKeys().applyChanges(KeyChanges.entering(keys))
         assertEquals(keys, apiKeys().load())
         keyStore().deleteEntry(alias)
         val lost = try {
@@ -68,7 +69,7 @@ class KeysNotInLogcatOnTheDeviceTest {
         } catch (e: SecretsProblem) {
             e
         }
-        apiKeys().save(keys)
+        apiKeys().applyChanges(KeyChanges.entering(keys))
 
         // the lines before the marker are in Logcat once the marker is
         val marker = "the keychain test is done ${UUID.randomUUID()}"

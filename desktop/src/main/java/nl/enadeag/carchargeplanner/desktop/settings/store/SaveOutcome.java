@@ -16,15 +16,8 @@ public sealed interface SaveOutcome {
     }
 
     /**
-     * The API keys were not stored, because the system keychain is locked and was not unlocked when the system asked;
-     * nothing after them was stored either.
-     */
-    record KeychainLocked() implements SaveOutcome {
-    }
-
-    /**
-     * The API keys could not be stored, in the keychain or in their file, for another reason than a locked keychain;
-     * nothing after them was stored. The reason, in English, is in the log.
+     * The API keys could not be stored, such as while the keychain is locked; nothing after them was stored. The
+     * reason, in English, is in the log.
      */
     record KeysNotSaved() implements SaveOutcome {
     }

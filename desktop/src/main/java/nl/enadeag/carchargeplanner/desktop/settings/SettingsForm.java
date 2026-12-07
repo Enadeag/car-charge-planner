@@ -62,8 +62,7 @@ final class SettingsForm {
 
     void show(SettingsStorage.Stored stored) {
         var keys = stored.keys().keys();
-        stored.keys().problem().ifPresentOrElse(problem -> forecast.loadKeys(keys, stored.keyStorage(), problem),
-                () -> forecast.loadKeys(keys, stored.keyStorage()));
+        forecast.loadKeys(keys, stored.keyStorage(), stored.keys().unreadable());
         this.stored = stored.all();
         if (stored.config().isPresent()) {
             configPages.forEach(page -> page.load(stored.config().get()));
@@ -123,23 +122,13 @@ final class SettingsForm {
     /**
      * Stores the changes, and reads the stores again after a save; see {@link SettingsStorage#save} for the order.
      * Blocks while the system, the keychain and the files answer; may be called from any thread.
-     *
-     * @param prompting runs, on the saving thread, once the system asks the owner to unlock the keychain
      */
-    Written write(SettingsChanges changes, Runnable prompting) {
-        var outcome = storage.save(changes, prompting);
+    Written write(SettingsChanges changes) {
+        var outcome = storage.save(changes);
         if (!(outcome instanceof SaveOutcome.Saved)) {
             return new Written(outcome, Optional.empty());
         }
         return new Written(outcome, Optional.of(storage.read()));
-    }
-
-    /**
-     * Stops a write that waits for the owner to unlock the system keychain, which then comes to
-     * {@link SaveOutcome.KeychainLocked}; nothing happens when none waits. Never blocks for long.
-     */
-    void stopUnlocking() {
-        storage.stopUnlocking();
     }
 
     void showStartAtLoginFailure(String detail) {

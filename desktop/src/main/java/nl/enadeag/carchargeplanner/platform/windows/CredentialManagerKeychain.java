@@ -21,7 +21,7 @@ import java.util.Optional;
  *
  * <p>Over ssh, without an interactive logon session, Windows refuses with error 1312, which counts as no keychain
  * ({@link KeychainException.Kind#UNAVAILABLE}); the engine then keeps the API keys in its private file. Other errors
- * are refusals. The Credential Manager is never locked while its user is logged on, so it has no unlocking.
+ * are refusals. The Credential Manager is never locked while its user is logged on.
  *
  * <p>One call at a time: with one process writing from several threads at once, Windows was seen to lose a write it
  * reported as done, so a read straight after it found nothing. The lock covers this object only; the app makes one,

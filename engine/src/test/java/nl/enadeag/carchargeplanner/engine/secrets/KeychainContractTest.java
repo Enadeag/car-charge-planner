@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * What every {@link Keychain} must do, as its Javadoc lists it: a platform's store passes when its test extends this
  * class and hands it a fresh, usable store per test. It checks only what holds for every store, on a store that works;
- * the failure paths (no store, one that does not answer, a refusal) and locking and unlocking, which only some stores
+ * the failure paths (no store, one that does not answer, a refusal) and locking, which only some stores
  * have, are each platform's own tests. A subclass whose store keeps its entries after the test, such as one in the
  * system's own keychain, removes the {@link #NAMES} again.
  */

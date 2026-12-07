@@ -308,8 +308,7 @@ final class SettingsView extends BorderPane {
         var changes = form.changes();
         goTo(State.SAVING);
         working = true;
-        Runnable prompting = () -> background.onFx(this::showUnlockPrompt);
-        background.run("saving the settings", () -> form.write(changes, prompting), written -> {
+        background.run("saving the settings", () -> form.write(changes), written -> {
             working = false;
             written.stored().ifPresent(form::show);
             goTo(State.READY);
@@ -333,13 +332,6 @@ final class SettingsView extends BorderPane {
      */
     Optional<SaveOutcome> outcome() {
         return state == State.SAVING ? Optional.empty() : Optional.ofNullable(outcome);
-    }
-
-    /** The system asks the owner to unlock the keychain for the Save that runs: the status says where. */
-    private void showUnlockPrompt() {
-        if (state == State.SAVING) {
-            showBusy(messages.text(TextKey.SETTINGS_SAVING_UNLOCK));
-        }
     }
 
     private void afterSave(SaveOutcome result) {
@@ -378,7 +370,6 @@ final class SettingsView extends BorderPane {
                 refused.add(Category.APP);
                 showProblem(messages.text(TextKey.SETTINGS_REFUSED));
             }
-            case SaveOutcome.KeychainLocked _ -> showProblem(messages.text(TextKey.SETTINGS_KEYCHAIN_LOCKED));
             case SaveOutcome.KeysNotSaved _ -> showProblem(messages.text(TextKey.SETTINGS_KEYS_NOT_SAVED));
             case SaveOutcome.Failed failure ->
                     showProblem(messages.text(TextKey.SETTINGS_SAVE_FAILED, failure.detail()));
@@ -431,14 +422,11 @@ final class SettingsView extends BorderPane {
 
     /**
      * Closes Settings and then runs an action, after asking when closing would throw edits away; the owner may keep
-     * editing instead. While a Save runs nothing closes, but a Save that waits for the owner to unlock the keychain
-     * stops waiting.
+     * editing instead. While a Save runs nothing closes: in a moment the edits are either stored or the reason they are
+     * not shows.
      */
     void closeThen(Runnable next) {
         if (state == State.SAVING) {
-            // a save that waits for the keychain to be unlocked stops waiting; in a moment the edits are either stored
-            // or the reason they are not shows
-            form.stopUnlocking();
             return;
         }
         afterClose = next;

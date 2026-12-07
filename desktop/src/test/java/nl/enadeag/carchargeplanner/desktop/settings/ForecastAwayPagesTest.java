@@ -23,6 +23,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import java.nio.file.Files;
@@ -335,8 +336,8 @@ class ForecastAwayPagesTest {
         var ownServer = Map.of(OPEN_METEO, Map.of("base_url", "https://forecast.example.org"));
         settings.engine.saveConfig(stored().withForecast(
                 new ForecastSelection(OPEN_METEO, Optional.of(FORECAST_SOLAR), ownServer)));
-        settings.engine.saveApiKeys(new Secrets(Map.of(OPEN_METEO, Map.of("api_key", "OMSTORED"),
-                FORECAST_SOLAR, Map.of("api_key", "FSSTORED"))));
+        settings.engine.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(
+                OPEN_METEO, Map.of("api_key", "OMSTORED"), FORECAST_SOLAR, Map.of("api_key", "FSSTORED")))));
         var view = settings.open();
         Fx.run(() -> view.show(Category.FORECAST));
         var folds = Fx.call(() -> folds(view));

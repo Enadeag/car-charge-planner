@@ -299,7 +299,7 @@ class DashboardViewTest {
     void withoutAForecastTheWarningIsAboveTheMessageInTheOwnersLanguage(Language language) throws Exception {
         var messages = new Messages(language);
         var model = new OutlookMapper(messages, Models.PROVIDERS).map(new Outlook.NoForecast(
-                "Forecast.Solar refused the request (status 401)", false,
+                "Forecast.Solar refused the request (status 401)",
                 List.of(new ProviderId("forecast-solar"), new ProviderId("open-meteo"))));
         var view = shown(model, messages);
 

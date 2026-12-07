@@ -60,8 +60,7 @@ class DashboardPreviewTest {
 
     @Test
     void thePreviewWithoutAForecastLeavesOutTheWarningToo() throws Exception {
-        var view = shown(new Outlook.NoForecast("Open-Meteo refused the request (status 401)", false,
-                List.of(OPEN_METEO)));
+        var view = shown(new Outlook.NoForecast("Open-Meteo refused the request (status 401)", List.of(OPEN_METEO)));
 
         assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains("No forecast")
                 .noneMatch(text -> text.contains("refused the API key"));

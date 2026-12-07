@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.engine.secrets;
 
-import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -21,27 +20,14 @@ import java.util.Optional;
  *   <li><b>Failures are a {@link KeychainException}, never a runtime exception.</b> Its kind says what went wrong.
  *       {@link KeychainException.Kind#UNAVAILABLE UNAVAILABLE}: the store cannot be used at all, such as no keychain
  *       on the system or one that does not answer. {@link KeychainException.Kind#LOCKED LOCKED}: only a store that can
- *       be locked, while it is; the owner can unlock it. {@link KeychainException.Kind#REFUSED REFUSED}: the store
- *       answered and failed, such as a value it cannot decrypt or one it did not keep. Only {@code LOCKED}, or an
- *       {@link #unlock(Duration, Runnable) unlock} the store refuses (which the engine counts as not answered, so the
- *       save ends locked), makes the engine wait for the owner. Any other failure of a save sends the API keys to the
- *       private file ({@code secrets.json}) instead, unless the save changes only some keys and found keys in the
- *       store, readable or not: the file would hide those keys, so that save fails, without the file. A save that
- *       finds entries the store refuses to read keeps them as they are and listed in the {@code index}, unless the
- *       owner entered or removed them, and stores the rest.
- *       A load whose first read of the {@code index} fails takes the file as their place; a failure later in a load,
- *       of an entry or from a damaged index, is reported as keys that could not be read, and the file is not used.
- *       That file is the engine's {@link KeyFallback}; without it ({@link KeyFallback#NONE}, as on Android) such a
- *       save fails instead, a load from a store that cannot be used is reported as keys that could not be read, and
- *       a {@code REFUSED} read of the {@code index} counts as a damaged index, so a save starts a new one and the
- *       entries the old one listed stay until their names are written again. Such a store therefore gives
- *       {@code REFUSED} only for what is lost for good, and {@code UNAVAILABLE} for a failure that may pass. A
- *       store without a locked state never throws {@code LOCKED} and keeps the refusing
- *       {@link #unlock(Duration, Runnable)}. A null name or value is the caller's mistake, not a failure of the
- *       store.</li>
+ *       be locked, while it is; the owner unlocks it outside the app. {@link KeychainException.Kind#REFUSED REFUSED}:
+ *       the store answered and failed, such as a value it cannot decrypt or one it did not keep. What the engine does
+ *       with each kind is in {@link ApiKeys}. A store used without the file as fallback ({@link KeyFallback#NONE})
+ *       gives {@code REFUSED} only for what is lost for good, and {@code UNAVAILABLE} for a failure that may pass. A
+ *       null name or value is the caller's mistake, not a failure of the store.</li>
  *   <li><b>Threads.</b> A store is safe to use from several threads at once; of writes to one name at the same time,
  *       one value is kept whole, never a mix of them. A call may block for a while (on Linux up to about 5 seconds
- *       for a call, and an unlock as long as its prompt shows), so it is never made on the user interface's thread.
+ *       for a call), so it is never made on the user interface's thread.
  *       On a thread that is interrupted, a call either works or ends with a {@code KeychainException}, and the thread
  *       stays interrupted.</li>
  *   <li><b>Closing.</b> {@link #close()} may be called more than once. A call after it works as before: the store
@@ -77,34 +63,7 @@ public interface Keychain extends AutoCloseable {
     void delete(String name) throws KeychainException;
 
     /**
-     * Asks the owner to unlock the keychain with the system's own prompt, and waits for their answer. Only a keychain
-     * that can be locked, such as a desktop's keychain, can do this; the others refuse. Blocks for as long as the
-     * prompt shows, up to {@code wait}: call it away from the user interface's thread, and never while holding a lock
-     * that reading the keychain needs.
-     *
-     * @param wait how long to wait for the owner's answer, more than zero; then the prompt is dismissed
-     * @param prompting runs once the prompt shows, before the wait, so the app can tell the owner; not when the
-     *     keychain unlocks without one; never null
-     * @return unlocked, dismissed by the owner, or not answered in time or no longer waited for
-     * @throws KeychainException {@link KeychainException.Kind#UNAVAILABLE} when there is no keychain to unlock;
-     *     {@link KeychainException.Kind#REFUSED} when this keychain cannot be unlocked by the app, or the unlocking
-     *     failed at once
-     */
-    default UnlockOutcome unlock(Duration wait, Runnable prompting) throws KeychainException {
-        throw new KeychainException(KeychainException.Kind.REFUSED, "this keychain cannot be unlocked by the app");
-    }
-
-    /**
-     * Stops waiting for the owner's answer to {@link #unlock(Duration, Runnable)}, which then ends as not answered and
-     * dismisses its prompt; nothing happens when it is not waiting. Never blocks for long and never throws.
-     */
-    default void stopUnlocking() {
-        // nothing waits for an answer
-    }
-
-    /**
-     * Lets go of what the client keeps between calls, such as a connection, and stops waiting for an unlock; most keep
-     * nothing. Never throws, and may be called again; a later call opens again what it needs.
+     * Lets go of what the client keeps between calls, such as a connection; most keep nothing. Never throws, and may be called again; a later call opens again what it needs.
      */
     @Override
     default void close() {

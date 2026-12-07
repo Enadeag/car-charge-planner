@@ -7,6 +7,7 @@ import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
@@ -111,7 +112,7 @@ class PrivateFilesOnTheDesktopTest {
 
     @Test
     void theSecretsFileIsWrittenForItsOwnerOnly() throws Exception {
-        keys().save(secrets(SECRET));
+        keys().applyChanges(KeyChanges.entering(secrets(SECRET)));
 
         assertThat(mode(folder.resolve("secrets.json"))).isEqualTo("rw-------");
         assertThat(keys().load().of(OPEN_METEO)).containsEntry("api_key", SECRET);
@@ -122,14 +123,14 @@ class PrivateFilesOnTheDesktopTest {
         var leftover = Files.writeString(folder.resolve("secrets.json.tmp"), "old leftover");
         setMode(leftover, "rw-rw-rw-");
 
-        keys().save(secrets(SECRET));
+        keys().applyChanges(KeyChanges.entering(secrets(SECRET)));
 
         assertThat(mode(folder.resolve("secrets.json"))).isEqualTo("rw-------");
     }
 
     @Test
     void aSecretsFileOpenToOthersIsCorrectedWhenRead() throws Exception {
-        keys().save(secrets(SECRET));
+        keys().applyChanges(KeyChanges.entering(secrets(SECRET)));
         setMode(folder.resolve("secrets.json"), "rw-r--r--");
 
         assertThat(keys().load().of(OPEN_METEO)).containsEntry("api_key", SECRET);

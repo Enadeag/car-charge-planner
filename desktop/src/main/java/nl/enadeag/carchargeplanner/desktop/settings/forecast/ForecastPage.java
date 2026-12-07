@@ -21,7 +21,6 @@ import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyStorage;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
-import nl.enadeag.carchargeplanner.engine.secrets.SecretsProblem;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 import java.net.URI;
@@ -56,8 +55,6 @@ public final class ForecastPage implements ConfigPage {
     private final Path keysFile;
     private ForecastSelection stored;
     private Secrets storedKeys = Secrets.NONE;
-    /** Whether the stored keys could not be read because the keychain is locked. */
-    private boolean keysLocked;
 
     /**
      * Makes the page, empty until {@link #load(EngineConfig)}.
@@ -123,36 +120,21 @@ public final class ForecastPage implements ConfigPage {
         primary.load(stored.primary());
         fallback.load(stored.fallback());
         fallbackRow.clearProblem();
-        cards.forEach((id, card) -> card.load(stored.settingsOf(id), storedKeys.of(id), keysLocked));
+        cards.forEach((id, card) -> card.load(stored.settingsOf(id), storedKeys.of(id)));
         showChosenCards();
     }
 
     /**
-     * Shows the stored API keys and where they are kept. Call before {@link #load(EngineConfig)}, which fills the
-     * cards. While the keychain is locked, the key fields without a value show as locked.
+     * Shows the stored API keys and where they are kept, or that they could not be read. Call before
+     * {@link #load(EngineConfig)}, which fills the cards.
      *
-     * @param keys the stored secret settings
+     * @param keys the stored secret settings; none when they could not be read
      * @param storage where the keys are kept now
+     * @param unreadable true when the stored keys could not be read
      */
-    public void loadKeys(Secrets keys, KeyStorage storage) {
-        loadKeys(keys, storage, KeysNote.of(storage, keysFile, messages));
-    }
-
-    /**
-     * Shows that the API keys could not be read, and where they are kept, as {@link #loadKeys(Secrets, KeyStorage)}.
-     *
-     * @param keys the secret settings to show; none, as they could not be read
-     * @param storage where the keys are kept now; a locked keychain also says why they could not be read
-     * @param problem the kind of problem that kept the keys from being read
-     */
-    public void loadKeys(Secrets keys, KeyStorage storage, SecretsProblem.Kind problem) {
-        loadKeys(keys, storage, KeysNote.of(storage, problem, keysFile, messages));
-    }
-
-    private void loadKeys(Secrets keys, KeyStorage storage, String note) {
+    public void loadKeys(Secrets keys, KeyStorage storage, boolean unreadable) {
         storedKeys = keys;
-        keysLocked = storage == KeyStorage.LOCKED_KEYCHAIN;
-        keysNote.setText(note);
+        keysNote.setText(KeysNote.of(storage, unreadable, keysFile, messages));
     }
 
     /**

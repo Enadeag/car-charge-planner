@@ -172,8 +172,7 @@ public final class Engine {
     /**
      * Adds a listener that is told after each change of the stored data the plan depends on, also one that failed:
      * {@link #saveConfig(EngineConfig)}, {@link #setConfigAside()}, {@link #setBatteryLevel(Percent)}, the changes to
-     * the away periods, {@link #saveApiKeys(Secrets)} and {@link #applyKeyChanges(KeyChanges,
-     * Runnable)}. Each listener is told once per change, on the thread that made it, in the order they were added; one
+     * the away periods and {@link #applyKeyChanges(KeyChanges)}. Each listener is told once per change, on the thread that made it, in the order they were added; one
      * that throws an exception (not an {@link Error}) is logged by its class, and neither fails the change nor keeps
      * the others from being told. A listener stays as long as the engine.
      *
@@ -202,11 +201,9 @@ public final class Engine {
 
     /**
      * One planning round, for a client that plans at moments of its own, such as every minute and after each change
-     * its {@linkplain #addChangeListener(ChangeListener) listener} hears of: first, in a round that may ask the
-     * providers, the API keys move from their file into the keychain when they can, so the move follows the keychain's
-     * unlocking within a round, while a round on the stored forecast only reads no key at all; then the outlook, and
-     * on a plan the owner is told what is due: each window within the notification lead time before its start, and
-     * the battery check before a departure with a distance. What was told is kept, so no round tells it again. Blocks while the forecast is
+     * its {@linkplain #addChangeListener(ChangeListener) listener} hears of: the outlook, and on a plan the owner is
+     * told what is due: each window within the notification lead time before its start, and the battery check before a
+     * departure with a distance. What was told is kept, so no round tells it again. Blocks while the forecast is
      * fetched: call it away from the user interface's thread.
      *
      * @param use where the forecast may come from: the providers as their rules allow, or only the stored forecast,
@@ -218,9 +215,6 @@ public final class Engine {
     public Outlook round(ForecastUse use) {
         if (use == null) {
             throw new IllegalArgumentException("the forecast use must not be null");
-        }
-        if (use == ForecastUse.ASK_PROVIDERS) {
-            apiKeys.moveFileIntoKeychain();
         }
         EngineConfig config;
         try {
@@ -288,7 +282,7 @@ public final class Engine {
                     : forecasts.get(site, config.forecast(), now);
             return planned(config, forecast, now);
         } catch (ForecastUnavailable e) {
-            return new Outlook.NoForecast(e.getMessage(), e.keychainLocked(), e.keyRefusedBy());
+            return new Outlook.NoForecast(e.getMessage(), e.keyRefusedBy());
         }
     }
 
@@ -327,7 +321,7 @@ public final class Engine {
             var forecast = forecasts.getWithKeys(SolarSite.of(config.system()), config.forecast(), keys, now);
             return planned(config, forecast, now);
         } catch (ForecastUnavailable e) {
-            return new Outlook.NoForecast(e.getMessage(), e.keychainLocked(), e.keyRefusedBy());
+            return new Outlook.NoForecast(e.getMessage(), e.keyRefusedBy());
         }
     }
 
@@ -517,13 +511,10 @@ public final class Engine {
     }
 
     /**
-     * Where the API keys are kept, so a client can tell the owner when it is a file rather than the keychain, or when
-     * the keychain is locked. May ask the keychain, which can take a few seconds: call it away from the user
-     * interface's thread.
+     * Where the API keys are kept, so a client can tell the owner when it is a file rather than the keychain. May ask
+     * the keychain, which can take a few seconds: call it away from the user interface's thread.
      *
-     * @return the keychain, the locked keychain, or the private file; or, without the file as fallback
-     *     ({@link nl.enadeag.carchargeplanner.engine.secrets.KeyFallback#NONE}), unavailable while the keychain cannot
-     *     be used
+     * @return the keychain, or the private file
      */
     public KeyStorage keyStorage() {
         return apiKeys.storage();
@@ -544,56 +535,29 @@ public final class Engine {
      * keychain, which can take a few seconds: call it away from the user interface's thread.
      *
      * @return every provider's secret settings, possibly none
-     * @throws SecretsProblem when the keychain or the private file could not be read, or of the kind
-     *     {@link SecretsProblem.Kind#LOCKED} while the keychain that holds them is locked; the message says so in words
-     *     for the owner
+     * @throws SecretsProblem when the keychain or the private file could not be read, also while the keychain is
+     *     locked; the message says so in words for the owner
      */
     public Secrets storedApiKeys() throws SecretsProblem {
         return apiKeys.load();
     }
 
     /**
-     * Stores the providers' secret settings, replacing all of them; a provider that failed before is asked again at
-     * the next plan instead of after its wait. Its listeners are told after it, also when it fails. When the system
-     * keychain is locked, the system asks the owner to unlock it, and this waits for their answer, up to
-     * {@link ApiKeys#UNLOCK_WAIT}: call it away from the user interface's thread.
-     *
-     * @param secrets every provider's secret settings; what is left out is forgotten
-     * @throws SecretsProblem when neither the keychain nor the private file could store them; of the kind
-     *     {@link SecretsProblem.Kind#LOCKED} when the keychain stayed locked and nothing was stored
-     */
-    public void saveApiKeys(Secrets secrets) throws SecretsProblem {
-        thenTell(() -> {
-            apiKeys.save(secrets);
-            forecasts.forgetFailures();
-            return null;
-        });
-    }
-
-    /**
      * Applies the owner's changes to the stored secret settings: every key they did not enter or empty stays, also one
-     * that could not be read, such as from a locked keychain. Otherwise as {@link #saveApiKeys(Secrets)}: it also waits
-     * for the owner to unlock a locked keychain.
+     * that could not be read. A provider that failed before is asked again at the next plan instead of after its wait.
+     * Its listeners are told after it, also when it fails. May ask the keychain, which can take a few seconds: call it
+     * away from the user interface's thread.
      *
      * @param changes what the owner entered and emptied
-     * @param prompting runs, on the calling thread, once the system's prompt to unlock the keychain shows
-     * @throws SecretsProblem as {@link #saveApiKeys(Secrets)}, and also when the keychain holds keys and refuses the
-     *     write: the private file, which would hide those keys, is then not used
+     * @throws SecretsProblem when nothing was stored, such as while the keychain is locked; the message says why in
+     *     words for the owner
      */
-    public void applyKeyChanges(KeyChanges changes, Runnable prompting) throws SecretsProblem {
+    public void applyKeyChanges(KeyChanges changes) throws SecretsProblem {
         thenTell(() -> {
-            apiKeys.applyChanges(changes, prompting);
+            apiKeys.applyChanges(changes);
             forecasts.forgetFailures();
             return null;
         });
-    }
-
-    /**
-     * Stops a save of the keys that waits for the owner to unlock the system keychain, such as when the window that
-     * saves closes; that save then stores nothing. Nothing happens when no save waits.
-     */
-    public void stopUnlocking() {
-        apiKeys.stopUnlocking();
     }
 
     /** Runs a change of the stored data, then tells the listeners, also when the change failed. */

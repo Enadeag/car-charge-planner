@@ -402,15 +402,6 @@ class OutlookMapperTest {
     }
 
     @Test
-    void withoutAForecastBecauseTheKeychainIsLockedTheOwnerIsToldToUnlockIt() {
-        var message = (DashboardModel.NoPlan) MAPPER.map(new Outlook.NoForecast(
-                "API key is required; The system keychain is locked.", true));
-
-        assertThat(message.headline()).isEqualTo("No forecast");
-        assertThat(message.detail()).isEqualTo("Unlock your keychain so the app can read your API key.");
-    }
-
-    @Test
     void aPlanWithoutDaysIsShownAsNoForecast() {
         assertThat(MAPPER.map(planned(false))).isInstanceOf(DashboardModel.NoPlan.class);
     }
@@ -461,7 +452,7 @@ class OutlookMapperTest {
         var reason = "Forecast.Solar refused the request (status 401); Open-Meteo refused the request (status 403)";
 
         var message = (DashboardModel.NoPlan) MAPPER.map(
-                new Outlook.NoForecast(reason, false, List.of(FORECAST_SOLAR, OPEN_METEO)));
+                new Outlook.NoForecast(reason, List.of(FORECAST_SOLAR, OPEN_METEO)));
 
         assertThat(message.keyRefused()).containsExactly(FORECAST_SOLAR_REFUSED, Models.OPEN_METEO_REFUSED);
         assertThat(message.headline()).isEqualTo("No forecast");
@@ -495,7 +486,7 @@ class OutlookMapperTest {
 
     @Test
     void aProviderThisVersionDoesNotKnowIsNamedByItsId() {
-        var message = MAPPER.map(new Outlook.NoForecast("refused", false, List.of(new ProviderId("example-solar"))));
+        var message = MAPPER.map(new Outlook.NoForecast("refused", List.of(new ProviderId("example-solar"))));
 
         assertThat(message.keyRefused())
                 .containsExactly("example-solar refused the API key. Check it under Forecast in Settings.");
@@ -503,7 +494,7 @@ class OutlookMapperTest {
 
     @Test
     void theWarningIsInTheOwnersLanguage() {
-        var message = DUTCH.map(new Outlook.NoForecast("refused", false, List.of(FORECAST_SOLAR, OPEN_METEO)));
+        var message = DUTCH.map(new Outlook.NoForecast("refused", List.of(FORECAST_SOLAR, OPEN_METEO)));
 
         assertThat(message.keyRefused()).containsExactly(
                 "Forecast.Solar weigert de API-sleutel. Controleer de sleutel bij Voorspelling in Instellingen.",

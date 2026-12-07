@@ -11,7 +11,6 @@ import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ProviderEntryTest {
@@ -27,27 +26,21 @@ class ProviderEntryTest {
     @Test
     void everyRequiredSettingWithAValueOfTheRightFormHasNoProblem() {
         var entry = new ProviderEntry(INFO, Map.of("site", "home", "base_url", "https://example.org"),
-                Map.of("api_key", "abc123"), Set.of());
+                Map.of("api_key", "abc123"));
 
         assertThat(entry.problems(ENGLISH)).isEmpty();
     }
 
     @Test
     void aRequiredSettingWithoutAValueIsRequired() {
-        assertThat(new ProviderEntry(INFO, Map.of(), Map.of(), Set.of()).problems(ENGLISH))
+        assertThat(new ProviderEntry(INFO, Map.of(), Map.of()).problems(ENGLISH))
                 .containsExactly(Map.entry("api_key", REQUIRED), Map.entry("site", REQUIRED));
-    }
-
-    @Test
-    void aLockedSecretCountsAsThere() {
-        assertThat(new ProviderEntry(INFO, Map.of("site", "home"), Map.of(), Set.of("api_key")).problems(ENGLISH))
-                .isEmpty();
     }
 
     @Test
     void aValueOfTheWrongFormSaysWhatItShouldLookLike() {
         var problems = new ProviderEntry(INFO, Map.of("site", "home\nrow", "base_url", "http://example.org"),
-                Map.of("api_key", "abc-123"), Set.of()).problems(ENGLISH);
+                Map.of("api_key", "abc-123")).problems(ENGLISH);
 
         assertThat(problems).containsOnlyKeys("api_key", "base_url", "site");
         assertThat(problems.get("api_key")).startsWith("Use only letters and digits");
@@ -59,13 +52,13 @@ class ProviderEntryTest {
     void aServerOnThisComputerMayBeReachedOverPlainHttp() {
         for (var address : List.of("http://localhost:8080", "http://127.0.0.1:8080/om", "http://[::1]:8080")) {
             assertThat(new ProviderEntry(INFO, Map.of("site", "home", "base_url", address),
-                    Map.of("api_key", "abc123"), Set.of()).problems(ENGLISH)).as(address).isEmpty();
+                    Map.of("api_key", "abc123")).problems(ENGLISH)).as(address).isEmpty();
         }
     }
 
     @Test
     void aSecretTypedAmongThePlainSettingsIsNotUsed() {
-        assertThat(new ProviderEntry(INFO, Map.of("site", "home", "api_key", "abc123"), Map.of(), Set.of())
+        assertThat(new ProviderEntry(INFO, Map.of("site", "home", "api_key", "abc123"), Map.of())
                 .problems(ENGLISH)).containsExactly(Map.entry("api_key", REQUIRED));
     }
 }

@@ -26,7 +26,6 @@ import nl.enadeag.carchargeplanner.engine.config.PlaceName;
 import nl.enadeag.carchargeplanner.engine.config.PanelSize;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
-import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
 import nl.enadeag.carchargeplanner.engine.secrets.LockableKeychain;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
@@ -537,14 +536,12 @@ class SetUpViewTest {
     }
 
     @Test
-    void finishWhileTheKeychainStaysLockedSavesNothingAndSaysToUnlockItAndFinishAgain() throws Exception {
+    void finishWhileTheKeychainIsLockedSavesNothingAndSaysTheKeysWereNotSaved() throws Exception {
         var keychain = new LockableKeychain();
         keychain.locked = true;
-        keychain.unlockFails = KeychainException.Kind.REFUSED;
         setUp = new SetUpFixture(folder, Language.ENGLISH, keychain, new Background(Runnable::run, Runnable::run));
         var view = atSolar();
         Fx.run(() -> view.show(SetUpStep.FORECAST));
-        Fx.run(() -> setUp.button(view, TextKey.SECRET_REPLACE).fire());
         Fx.run(() -> Scenes.all(view).stream().filter(node -> node instanceof TextField field && field.isVisible()
                         && SettingsFixture.named(field, setUp.messages.text(TextKey.PROVIDER_API_KEY)))
                 .map(TextField.class::cast).findFirst().orElseThrow().setText("TYPED-KEY"));
@@ -555,7 +552,7 @@ class SetUpViewTest {
         next(view, 1);
 
         assertThat(Fx.call(() -> SetUpFixture.texts(view)))
-                .contains(setUp.messages.text(TextKey.SETTINGS_KEYCHAIN_LOCKED));
+                .contains(setUp.messages.text(TextKey.SETTINGS_KEYS_NOT_SAVED));
         assertThat(setUp.finished).isZero();
         assertThat(setUp.configPath).as("nothing after the keys is saved").doesNotExist();
         assertThat(setUp.keysFile()).doesNotExist();

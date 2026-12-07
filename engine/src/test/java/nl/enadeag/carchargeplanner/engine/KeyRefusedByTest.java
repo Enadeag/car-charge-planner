@@ -39,7 +39,7 @@ class KeyRefusedByTest {
 
     @Test
     void aForecastThatIsUnavailableKeepsTheProvidersAsTheyWereWhenItWasMade() {
-        var unavailable = new ForecastUnavailable("Main: refused", false, refused);
+        var unavailable = new ForecastUnavailable("Main: refused", refused);
 
         refused.add(BACKUP);
 
@@ -48,7 +48,7 @@ class KeyRefusedByTest {
 
     @Test
     void anOutlookWithoutAForecastKeepsTheProvidersAsTheyWereWhenItWasMade() {
-        var none = new Outlook.NoForecast("Main: refused", false, refused);
+        var none = new Outlook.NoForecast("Main: refused", refused);
 
         refused.add(BACKUP);
 

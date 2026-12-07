@@ -1026,14 +1026,13 @@ class ForecastServiceTest {
         var reads = new AtomicInteger();
         secrets = () -> {
             reads.incrementAndGet();
-            throw new SecretsProblem(SecretsProblem.Kind.LOCKED, "the keychain is locked");
+            throw new SecretsProblem("The system keychain is locked");
         };
 
         var failure = catchThrowableOfType(ForecastUnavailable.class, () -> stored(T0));
 
         assertThat(failure).hasMessage("Main: no stored forecast that is still useful; "
                 + "Backup: no stored forecast that is still useful");
-        assertThat(failure.keychainLocked()).isFalse();
         assertThat(failure.keyRefusedBy()).isEmpty();
         assertThat(main.callCount() + backup.callCount()).isZero();
         assertThat(reads).hasValue(0);

@@ -14,6 +14,7 @@ import nl.enadeag.carchargeplanner.engine.secrets.KeyStorage;
 import nl.enadeag.carchargeplanner.engine.secrets.Keychain;
 import nl.enadeag.carchargeplanner.engine.secrets.KeychainContractTest;
 import nl.enadeag.carchargeplanner.engine.secrets.KeychainException;
+import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsFile;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
@@ -82,7 +83,7 @@ class CredentialManagerKeychainTest extends KeychainContractTest {
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
         var secrets = new Secrets(Map.of(new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1")));
 
-        keys.save(secrets);
+        keys.applyChanges(KeyChanges.entering(secrets));
 
         assertThat(keys.load()).isEqualTo(secrets);
         assertThat(keys.storage()).isEqualTo(KeyStorage.KEYCHAIN);
@@ -98,7 +99,7 @@ class CredentialManagerKeychainTest extends KeychainContractTest {
                 KeyFallback.PRIVATE_FILE, Clock.systemUTC());
         var secrets = new Secrets(Map.of(new ProviderId("open-meteo"), Map.of("api_key", "OM-SECRET-1")));
 
-        keys.save(secrets);
+        keys.applyChanges(KeyChanges.entering(secrets));
 
         assertThat(keys.storage()).isEqualTo(KeyStorage.FILE);
         assertThat(keys.load()).isEqualTo(secrets);

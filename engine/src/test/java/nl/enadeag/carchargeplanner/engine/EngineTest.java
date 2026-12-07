@@ -76,7 +76,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -500,7 +499,7 @@ class EngineTest {
 
         assertThat(engine.checkConnection(needyId, exampleSystem(), Map.of()))
                 .isEqualTo(new ConnectionResult(false, 0, "API key is required."));
-        engine.saveApiKeys(new Secrets(Map.of(needyId, Map.of("api_key", "STORED-KEY"))));
+        engine.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(needyId, Map.of("api_key", "STORED-KEY")))));
         assertThat(engine.checkConnection(needyId, exampleSystem(), Map.of()).worked()).isTrue();
         assertThat(engine.checkConnection(needyId, exampleSystem(), Map.of("api_key", "TYPED-KEY")).worked()).isTrue();
         assertThat(needy.calls).extracting(call -> call.settings().get("api_key")).containsExactly("STORED-KEY", "TYPED-KEY");
@@ -573,7 +572,6 @@ class EngineTest {
 
         assertThat(preview).isInstanceOfSatisfying(Outlook.NoForecast.class, none -> {
             assertThat(none.keyRefusedBy()).containsExactly(new ProviderId("main"));
-            assertThat(none.keychainLocked()).isFalse();
         });
     }
 
@@ -626,7 +624,7 @@ class EngineTest {
                 new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock,
                 announcer(clock));
-        withoutKeychain.saveApiKeys(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "x"))));
+        withoutKeychain.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "x")))));
         assertThat(withoutKeychain.keyStorage()).isEqualTo(KeyStorage.FILE);
     }
 
@@ -636,65 +634,17 @@ class EngineTest {
                 List.of(new SettingSpec("api_key", "API key", "Your key.", false, true))), steps(days(2, 4.0)));
         backup.script(error(new ProviderError.Unavailable("down")));
         choose("needy", "backup");
-        engine(clockAt(7), needy, backup).saveApiKeys(new Secrets(Map.of(new ProviderId("needy"),
-                Map.of("api_key", "STORED-KEY"))));
+        engine(clockAt(7), needy, backup).applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(
+                new ProviderId("needy"), Map.of("api_key", "STORED-KEY")))));
         keychain.locked = true;
 
         var outlook = engine(clockAt(7), needy, backup).outlook(); // as after a login that left the keychain locked
 
         assertThat(outlook).isInstanceOfSatisfying(Outlook.NoForecast.class,
-                none -> assertThat(none.keychainLocked()).isTrue());
+                none -> assertThat(none.reason()).contains("The system keychain is locked"));
         assertThat(needy.calls).isEmpty();
         assertThat(folder.resolve("secrets.json")).doesNotExist();
-        assertThat(engine(clockAt(7), needy, backup).keyStorage()).isEqualTo(KeyStorage.LOCKED_KEYCHAIN);
-    }
-
-    @Test
-    void eachRoundMovesKeysKeptInTheFileIntoTheKeychainOnceItIsUnlocked() throws IOException {
-        var file = Files.writeString(folder.resolve("secrets.json"),
-                "{\"version\": 1, \"main\": {\"api_key\": \"KEPT-IN-FILE\"}}");
-        keychain.locked = true;
-        var engine = startedAt(clockAt(7));
-        assertThat(file).exists();
-
-        keychain.locked = false; // by the owner, outside the app
-        round(engine);
-
-        assertThat(file).doesNotExist();
-        assertThat(keychain.entries).containsEntry("forecast/main/api_key", "KEPT-IN-FILE");
-    }
-
-    @Test
-    void anOutlookLeavesKeysKeptInTheFileWhereTheyAre() throws IOException {
-        var file = Files.writeString(folder.resolve("secrets.json"),
-                "{\"version\": 1, \"main\": {\"api_key\": \"KEPT-IN-FILE\"}}");
-
-        engine(clockAt(7)).outlook();
-
-        assertThat(file).exists();
-        assertThat(keychain.entries).isEmpty();
-    }
-
-    @Test
-    void aRoundOnTheStoredForecastOnlyLeavesKeysKeptInTheFileWhereTheyAre() throws IOException {
-        var file = Files.writeString(folder.resolve("secrets.json"),
-                "{\"version\": 1, \"main\": {\"api_key\": \"KEPT-IN-FILE\"}}");
-
-        engine(clockAt(7)).round(ForecastUse.STORED_ONLY);
-
-        assertThat(file).exists();
-        assertThat(keychain.entries).isEmpty();
-    }
-
-    @Test
-    void aMissingKeyIsNotALockedKeychain() throws Exception {
-        var needy = new FakeProvider(FakeProvider.info("needy", "Needy",
-                List.of(new SettingSpec("api_key", "API key", "Your key.", false, true))), steps(days(2, 4.0)));
-        backup.script(error(new ProviderError.Unavailable("down")));
-        choose("needy", "backup");
-
-        assertThat(engine(clockAt(7), needy, backup).outlook()).isInstanceOfSatisfying(Outlook.NoForecast.class,
-                none -> assertThat(none.keychainLocked()).isFalse());
+        assertThat(engine(clockAt(7), needy, backup).keyStorage()).isEqualTo(KeyStorage.KEYCHAIN);
     }
 
     @Test
@@ -703,7 +653,7 @@ class EngineTest {
         var engine = engine(clockAt(7));
         assertThat(source(engine).providerRole()).isEqualTo(ProviderRole.FALLBACK);
 
-        engine.saveApiKeys(Secrets.NONE);
+        engine.applyKeyChanges(KeyChanges.NONE);
 
         assertThat(source(engine).providerRole()).isEqualTo(ProviderRole.PRIMARY);
         assertThat(main.callCount()).isEqualTo(2);
@@ -868,7 +818,7 @@ class EngineTest {
         assertThat(asked.await(10, TimeUnit.SECONDS)).as("the provider is being asked").isTrue();
 
         var keys = new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "NEW-KEY")));
-        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> engine.saveApiKeys(keys));
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> engine.applyKeyChanges(KeyChanges.entering(keys)));
 
         answer.countDown();
         assertThat(planning.get(10, TimeUnit.SECONDS)).isInstanceOf(Outlook.Planned.class);
@@ -894,7 +844,7 @@ class EngineTest {
         assertThat(source(engine).providerRole()).isEqualTo(ProviderRole.FALLBACK);
         var keys = new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "NEW-KEY")));
 
-        engine.applyKeyChanges(KeyChanges.entering(keys), () -> { });
+        engine.applyKeyChanges(KeyChanges.entering(keys));
 
         assertThat(engine.storedApiKeys()).isEqualTo(keys);
         assertThat(source(engine).providerRole()).isEqualTo(ProviderRole.PRIMARY);
@@ -906,39 +856,9 @@ class EngineTest {
         var engine = engine(clockAt(7));
         var keys = new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "NEW-KEY")));
 
-        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> engine.saveApiKeys(keys));
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> engine.applyKeyChanges(KeyChanges.entering(keys)));
 
         assertThat(keychain.entries).containsEntry("forecast/main/api_key", "NEW-KEY");
-    }
-
-    @Test
-    void stoppingTheUnlockingTellsTheKeychain() {
-        var engine = engine(clockAt(7));
-
-        assertTimeoutPreemptively(Duration.ofSeconds(2), engine::stopUnlocking);
-
-        assertThat(keychain.stops).hasValue(1);
-    }
-
-    @Test
-    void aSaveThatWaitsForTheKeychainToBeUnlockedStopsWhenAsked() throws Exception {
-        var engine = engine(clockAt(7));
-        engine.saveApiKeys(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "OLD-KEY"))));
-        keychain.locked = true;
-        keychain.answer = null;
-        var saving = CompletableFuture.runAsync(() -> {
-            try {
-                engine.saveApiKeys(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "NEW-KEY"))));
-            } catch (SecretsProblem e) {
-                throw new CompletionException(e);
-            }
-        });
-        assertThat(keychain.prompting.await(10, TimeUnit.SECONDS)).as("the prompt shows").isTrue();
-
-        engine.stopUnlocking();
-
-        assertThatThrownBy(() -> saving.get(10, TimeUnit.SECONDS)).hasCauseInstanceOf(SecretsProblem.class);
-        assertThat(keychain.entries).doesNotContainValue("NEW-KEY").containsValue("OLD-KEY");
     }
 
     @Test
@@ -947,7 +867,7 @@ class EngineTest {
                 List.of(new SettingSpec("api_key", "API key", "Your key.", false, true))), steps(days(2, 4.0)));
         var engine = engine(clockAt(7), needy);
         var needyId = new ProviderId("needy");
-        engine.saveApiKeys(new Secrets(Map.of(needyId, Map.of("api_key", "STORED-KEY"))));
+        engine.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(needyId, Map.of("api_key", "STORED-KEY")))));
         keychain.locked = true;
 
         assertThat(engine(clockAt(7), needy).checkConnection(needyId, exampleSystem(), Map.of()))
@@ -1056,7 +976,6 @@ class EngineTest {
 
         assertThat(outlook).isInstanceOfSatisfying(Outlook.NoForecast.class, none -> {
             assertThat(none.keyRefusedBy()).containsExactly(new ProviderId("main"));
-            assertThat(none.keychainLocked()).isFalse();
         });
         assertThat(engine(clockAt(7)).outlook()).isInstanceOfSatisfying(Outlook.NoForecast.class,
                 none -> assertThat(none.keyRefusedBy()).containsExactly(new ProviderId("main")));

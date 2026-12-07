@@ -668,7 +668,7 @@ class HomeScreenTest {
 
     @Test
     fun withoutAPlanARefusedKeyIsSaidAboveNoForecast() {
-        show(Outlook.NoForecast("Open-Meteo: 401 Unauthorized", false, listOf(ProviderId("open-meteo"))))
+        show(Outlook.NoForecast("Open-Meteo: 401 Unauthorized", listOf(ProviderId("open-meteo"))))
 
         val warning = text(R.string.key_refused_warning, "Open-Meteo")
         compose.onNodeWithText(warning).assertIsDisplayed()

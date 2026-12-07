@@ -295,14 +295,11 @@ final class SetUpView extends BorderPane {
     }
 
     /**
-     * Leaves set-up without saving, after asking once the owner started. While Finish saves nothing closes, but a
-     * Finish that waits for the owner to unlock the keychain stops waiting.
+     * Leaves set-up without saving, after asking once the owner started. While Finish saves nothing closes: in a moment
+     * it is saved, or the reason it is not shows.
      */
     void cancel() {
         if (state == State.SAVING) {
-            // a save that waits for the keychain to be unlocked stops waiting; in a moment it is saved, or the reason
-            // it is not shows
-            form.stopUnlocking();
             return;
         }
         if (state != State.READY || step == SetUpStep.WELCOME && !form.isChanged()) {
@@ -330,8 +327,7 @@ final class SetUpView extends BorderPane {
         goTo(State.SAVING);
         status.getStyleClass().remove("problem");
         status.setText(messages.text(TextKey.SETTINGS_SAVING));
-        Runnable prompting = () -> background.onFx(this::showUnlockPrompt);
-        background.run("saving set-up", () -> form.write(changes, prompting), outcome -> {
+        background.run("saving set-up", () -> form.write(changes), outcome -> {
             goTo(State.READY);
             status.setText("");
             afterFinish(outcome, chosen);
@@ -339,13 +335,6 @@ final class SetUpView extends BorderPane {
             goTo(State.READY);
             afterFinish(new SaveOutcome.Failed(Background.describe(failure, messages)), chosen);
         });
-    }
-
-    /** The system asks the owner to unlock the keychain for the Finish that runs: the status says where. */
-    private void showUnlockPrompt() {
-        if (state == State.SAVING) {
-            status.setText(messages.text(TextKey.SETTINGS_SAVING_UNLOCK));
-        }
     }
 
     private void afterFinish(SaveOutcome outcome, AppSettings chosen) {
@@ -359,7 +348,6 @@ final class SetUpView extends BorderPane {
                 show(SetUpStep.APP);
                 showRefused();
             }
-            case SaveOutcome.KeychainLocked _ -> showProblem(messages.text(TextKey.SETTINGS_KEYCHAIN_LOCKED));
             case SaveOutcome.KeysNotSaved _ -> showProblem(messages.text(TextKey.SETTINGS_KEYS_NOT_SAVED));
             case SaveOutcome.Failed failure ->
                     showProblem(messages.text(TextKey.SETTINGS_SAVE_FAILED, failure.detail()));

@@ -7,7 +7,6 @@ import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * A forecast provider's settings as its card holds them.
@@ -15,21 +14,18 @@ import java.util.Set;
  * @param info what the provider tells about itself, with the settings it asks for
  * @param plain the settings that are not secret, as entered, per key; empty ones left out
  * @param secret the secret settings, as entered, per key; empty ones left out
- * @param locked the keys of secret settings that are stored but cannot be read while the keychain is locked
  */
-public record ProviderEntry(ProviderInfo info, Map<String, String> plain, Map<String, String> secret,
-        Set<String> locked) {
+public record ProviderEntry(ProviderInfo info, Map<String, String> plain, Map<String, String> secret) {
 
-    /** Copies the maps and the set. */
+    /** Copies the maps. */
     public ProviderEntry {
         plain = Map.copyOf(plain);
         secret = Map.copyOf(secret);
-        locked = Set.copyOf(locked);
     }
 
     /**
      * The problems the card's fields show: a required setting without a value, and a value of the wrong form, such as
-     * a server address a key may not be sent to. A locked secret counts as there: it is stored, only not readable now.
+     * a server address a key may not be sent to.
      *
      * @param messages the texts, in the owner's language
      * @return per setting key the problem its field shows, the wrong form over the missing value; empty when every
@@ -40,7 +36,7 @@ public record ProviderEntry(ProviderInfo info, Map<String, String> plain, Map<St
         var entered = info.settingsFrom(plain, secret);
         var missing = info.missingRequired(entered);
         for (var setting : info.settings()) {
-            if (missing.contains(setting.label()) && !locked.contains(setting.name())) {
+            if (missing.contains(setting.label())) {
                 problems.put(setting.name(), messages.text(TextKey.PROBLEM_REQUIRED));
             }
         }

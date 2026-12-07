@@ -17,7 +17,7 @@ The engine's tests are in `engine/src/test/java/` and the desktop app's in `desk
 The tests never touch the network, your keychain or your desktop:
 
 - the providers replay recorded answers (`engine/src/test/resources/.../engine/forecast/providers/`);
-- the Linux keychain test runs a throwaway GNOME Keyring on a private D-Bus; it has no prompter there, so the unlock prompt's outcomes are tested against a fake Secret Service on a private D-Bus, and the notification tests run against a fake notification server on a private D-Bus that cannot start a real one;
+- the Linux keychain test runs a throwaway GNOME Keyring on a private D-Bus, and the notification tests run against a fake notification server on a private D-Bus that cannot start a real one;
 - the Windows keychain test uses an entry of its own that it removes again (over ssh, where Windows has no logon session for the Credential Manager, it checks only that this counts as no keychain);
 - `DesktopAppSmokeTest` (Linux) starts the app in a JVM of its own with the example config, on a private D-Bus with a fake tray host, headless JavaFX, private XDG folders and a proxy that refuses every connection, waits for the tray icon, sends `quit` and checks that both end cleanly; and, with a fake notification server, sends `test-notification` and checks the notification it shows;
 - no test may put a window or a tray icon on the developer's desktop: the JavaFX tests run on JavaFX's headless platform, and AWT runs with `java.awt.headless`.
