@@ -9,7 +9,6 @@ import nl.enadeag.carchargeplanner.instance.Owner;
 import nl.enadeag.carchargeplanner.platform.linux.LinuxStartAtLogin;
 import nl.enadeag.carchargeplanner.platform.linux.LocaleClock;
 import nl.enadeag.carchargeplanner.platform.linux.PortalClock;
-import nl.enadeag.carchargeplanner.platform.linux.PortalStartAtLogin;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -27,8 +26,7 @@ class FreedesktopPartsTest {
     Path temp;
 
     private FreedesktopParts parts(Optional<Path> launcher) {
-        return new FreedesktopParts(new Host(Os.LINUX, Map.of(), temp, temp, new Owner.Unchecked(), launcher, false,
-                false));
+        return new FreedesktopParts(new Host(Os.LINUX, Map.of(), temp, temp, new Owner.Unchecked(), launcher, false));
     }
 
     @Test
@@ -50,17 +48,7 @@ class FreedesktopPartsTest {
     }
 
     @Test
-    void inAFlatpakTheNotificationsAreTiedToItsMenuEntryAndThePortalStartsItAtLogin() {
-        var host = new Host(Os.LINUX, Map.of("XDG_CONFIG_HOME", temp.toString()), temp, temp, new Owner.Unchecked(),
-                Optional.of(Path.of("/app/bin/car-charge-planner")), false, true);
-        var parts = new FreedesktopParts(host);
-
-        assertThat(parts.desktopEntry()).isEqualTo(AppName.FLATPAK_ID);
-        assertThat(parts.startAtLogin()).containsInstanceOf(PortalStartAtLogin.class);
-    }
-
-    @Test
-    void outsideAFlatpakTheAutostartFolderStartsIt() {
+    void theAutostartFolderStartsIt() {
         assertThat(parts(Optional.of(temp.resolve("car-charge-planner/bin/car-charge-planner"))).startAtLogin())
                 .containsInstanceOf(LinuxStartAtLogin.class);
         assertThat(parts(Optional.empty()).startAtLogin()).isEmpty();
@@ -68,7 +56,7 @@ class FreedesktopPartsTest {
 
     private FreedesktopParts on(String desktops) {
         return new FreedesktopParts(new Host(Os.LINUX, Map.of("XDG_CURRENT_DESKTOP", desktops), temp, temp,
-                new Owner.Unchecked(), Optional.empty(), false, false));
+                new Owner.Unchecked(), Optional.empty(), false));
     }
 
     @Test

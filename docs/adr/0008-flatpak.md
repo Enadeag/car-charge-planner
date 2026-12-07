@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: superseded
 ---
+
+Superseded 2026-12-07: the app is released on GitHub only; the Flatpak is removed.
 
 # The Flatpak: its sandbox, start at login through the portal, and its ID
 

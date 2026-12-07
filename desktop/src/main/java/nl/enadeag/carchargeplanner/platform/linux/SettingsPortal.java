@@ -8,15 +8,15 @@ import org.freedesktop.dbus.types.Variant;
 
 /**
  * The XDG desktop portal's Settings API (https://flatpak.github.io/xdg-desktop-portal/), which hands the desktop's
- * settings to an app, also inside a Flatpak sandbox. The names are the protocol's.
+ * settings to an app. The names are the protocol's.
  */
 @DBusInterfaceName("org.freedesktop.portal.Settings")
 public interface SettingsPortal extends DBusInterface {
 
     /** The bus name the desktop portal owns. */
-    String BUS_NAME = BackgroundPortal.BUS_NAME;
+    String BUS_NAME = "org.freedesktop.portal.Desktop";
     /** The object that offers the portal's interfaces. */
-    String OBJECT_PATH = BackgroundPortal.OBJECT_PATH;
+    String OBJECT_PATH = "/org/freedesktop/portal/desktop";
 
     /**
      * Reads one setting; from version 2 of the interface.
