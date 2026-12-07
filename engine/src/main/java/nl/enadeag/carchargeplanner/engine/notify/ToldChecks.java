@@ -13,6 +13,8 @@ import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -22,6 +24,8 @@ import tools.jackson.databind.JsonNode;
  * worst the owner is asked once more after a restart.
  */
 public final class ToldChecks {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ToldChecks.class);
 
     private final StoredFile<List<Instant>> file;
 
@@ -46,15 +50,16 @@ public final class ToldChecks {
     }
 
     /**
-     * Replaces the departures in the file; one that cannot be written is left as it is, without an error.
+     * Replaces the departures in the file; one that cannot be written is left as it is, logged, without an error.
      *
      * @param departures the starts to keep, possibly none
      */
     void save(List<Instant> departures) {
         try {
             file.write(List.copyOf(departures));
-        } catch (IOException ignored) {
+        } catch (IOException e) {
             // kept for this run all the same: at worst the owner is asked once more after a restart
+            LOG.warn(file.path() + " could not be written: " + e.getMessage());
         }
     }
 

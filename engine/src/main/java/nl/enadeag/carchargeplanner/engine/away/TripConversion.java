@@ -26,9 +26,11 @@ import tools.jackson.databind.node.ObjectNode;
  * Turns the trips of an older version's {@code trips.json} into away periods with a distance, once (ADR 0012): a trip
  * that has not returned yet becomes an away period from its departure to its return, with its distance there and back,
  * half of it when the owner could charge at the destination, and none when it was made without this car; a trip that
- * is over is dropped. Only once the away file holds them are {@code trips.json} and the trips' notices file
- * {@code trip-notices.json} removed, so a failure keeps the trips for the next start; a start without
- * {@code trips.json} finds nothing to do.
+ * is over is dropped, and a damaged one, such as one beyond the bounds of an away period, is left out after a copy of
+ * the trips file is kept. Only once the away file holds them, and records that it does, are {@code trips.json} and
+ * the trips' notices file {@code trip-notices.json} removed, so a failure keeps the trips for the next start, and a
+ * trips file that could not be removed is not converted again; a start without {@code trips.json} finds nothing to
+ * do.
  */
 public final class TripConversion {
 
@@ -82,28 +84,36 @@ public final class TripConversion {
             LOG.warn(trips.path() + " could not be used, so its trips are not converted to away periods yet");
             return false;
         }
-        var now = clock.instant();
-        var ahead = found.value().periods().stream().filter(period -> period.end().isAfter(now)).toList();
-        try {
-            away.addAll(ahead, now);
-        } catch (IOException e) {
-            LOG.warn("the trips could not be stored as away periods, so " + trips.path() + " is kept: "
-                    + e.getMessage());
+        if (!away.tripsConverted() && !convert(found.value())) {
             return false;
         }
-        if (found.value().damaged() > 0) {
-            LOG.warn(trips.path() + " held " + found.value().damaged() + " damaged trips, which are left out");
-        }
-        LOG.info("converted " + ahead.size() + " trips to away periods");
         try {
             trips.delete();
         } catch (IOException e) {
-            // the away periods are stored; a second conversion adds each of them once more, which keeps it once
+            // the away file records the conversion, so the next try only removes the file
             LOG.warn(trips.path() + " could not be removed: " + e.getMessage());
             return false;
         }
         removeNotices();
         return true;
+    }
+
+    /** Stores the trips ahead as away periods, after a copy of a trips file with damaged trips is kept. */
+    private boolean convert(Trips found) {
+        try {
+            if (found.damaged() > 0) {
+                trips.keepCopy("holds " + found.damaged() + " damaged trips, which are not converted");
+            }
+            var now = clock.instant();
+            var ahead = found.periods().stream().filter(period -> period.end().isAfter(now)).toList();
+            away.addConvertedTrips(ahead, now);
+            LOG.info("converted " + ahead.size() + " trips to away periods");
+            return true;
+        } catch (IOException e) {
+            LOG.warn("the trips could not be stored as away periods, so " + trips.path() + " is kept: "
+                    + e.getMessage());
+            return false;
+        }
     }
 
     private void removeNotices() {
@@ -154,7 +164,7 @@ public final class TripConversion {
                 var start = Instant.parse(departure.stringValue());
                 var end = Instant.parse(back.stringValue());
                 double km = canCharge.booleanValue() ? distance.doubleValue() / 2 : distance.doubleValue();
-                if (!Moments.within(start) || !Moments.within(end) || !(km > 0) || km > Integer.MAX_VALUE) {
+                if (!Moments.within(start) || !Moments.within(end) || !(km > 0)) {
                     return Optional.empty();
                 }
                 var kept = notWithThisCar.asBoolean(false) ? OptionalInt.empty() : OptionalInt.of((int) Math.ceil(km));

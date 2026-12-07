@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import nl.enadeag.carchargeplanner.LogCapture;
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
@@ -15,6 +16,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
+import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
@@ -501,5 +503,55 @@ class AnnouncerTest {
         assertThat(due).contains(Instant.parse("2026-10-25T00:45:00Z"));
         assertThat(due.orElseThrow().atZone(BRUSSELS).toLocalTime()).isEqualTo(LocalTime.of(2, 45));
         assertThat(due.orElseThrow().atZone(BRUSSELS).getOffset()).isEqualTo(ZoneOffset.ofHours(2));
+    }
+
+    /** A departure with a distance on the day after {@link #DAY}, from the given hour until 20:00. */
+    private static Departure departure(int hour) {
+        var away = new OneOffAwayPeriod(at(DAY.plusDays(1), hour, 0), at(DAY.plusDays(1), 20, 0)).withDistance(300);
+        return new Departure(away, 90, 120, new Percent(50));
+    }
+
+    /** The departures the announcer asks a battery check for at each moment, in turn. */
+    private List<List<Instant>> asked(List<Departure> departures, Optional<Instant> entered, Instant... moments) {
+        var asked = new ArrayList<List<Instant>>();
+        var notices = new ArrayList<Notice>();
+        var announcer = new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
+                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), notices::add);
+        for (var now : moments) {
+            notices.clear();
+            announcer.askBatteryCheckDue(departures, new PlanLevel(new Percent(50), entered),
+                    forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now, config(15));
+            asked.add(notices.stream().map(notice -> ((BatteryCheck) notice).departure().start()).toList());
+        }
+        return asked;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 18, 59, false", "0, 19, 0, true", "0, 23, 59, true", "1, 0, 0, false", "1, 7, 0, false"})
+    void theBatteryCheckIsAskedFromTheEveningBeforeADepartureUntilMidnight(int dayAfter, int hour, int minute,
+            boolean expected) {
+        var asked = asked(List.of(departure(9)), Optional.empty(), at(DAY.plusDays(dayAfter), hour, minute));
+
+        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, 23, 59, true", "0, 0, 0, false", "0, 18, 0, false"})
+    void onlyALevelEnteredOnTheDayOfTheCheckSkipsIt(int day, int hour, int minute, boolean expected) {
+        var entered = at(DAY.plusDays(day), hour, minute);
+
+        var asked = asked(List.of(departure(9)), Optional.of(entered), at(DAY, 19, 0));
+
+        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
+    }
+
+    @Test
+    void twoDeparturesOnOneDayAreEachAskedAboutOnce() {
+        var early = departure(7);
+        var late = departure(15);
+
+        var asked = asked(List.of(early, late), Optional.empty(), at(DAY, 19, 0), at(DAY, 21, 0));
+
+        assertThat(asked).containsExactly(List.of(early.away().start(), late.away().start()), List.of());
     }
 }

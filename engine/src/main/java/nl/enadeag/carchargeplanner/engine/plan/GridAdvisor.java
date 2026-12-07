@@ -160,7 +160,9 @@ public final class GridAdvisor {
             window = departureWindow(energyKwh(shortPct), from, deadline, departure.away().start(), forecast,
                     planned);
         }
-        double chargePct = shortPct;
+        // a shortfall within the noise counts as charged; a larger one without a window, as the car is away until it
+        // leaves, is not charged at all, so it shows as km short
+        double chargePct = shortPct > MIN_DEFICIT_PCT ? 0 : shortPct;
         var limit = Optional.<Percent>empty();
         if (window.isPresent()) {
             double betweenPct = drivingBetweenPct(date(window.get().start()), date(departure.away().start()));
@@ -220,7 +222,7 @@ public final class GridAdvisor {
     }
 
     private double kmFor(double pct) {
-        return pct / 100 * system.car().usableBatteryKwh() / Planner.tripKwhPerKm(system.car());
+        return pct / 100 * system.car().usableBatteryKwh() / Planner.driveKwhPerKm(system.car());
     }
 
     /** The moment the departures that leave before a day are all back, and not before now. */

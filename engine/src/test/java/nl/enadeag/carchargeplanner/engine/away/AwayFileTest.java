@@ -189,6 +189,31 @@ class AwayFileTest {
     }
 
     @Test
+    void aChangeKeepsACopyOfAFileWithADamagedRowBeforeItDropsTheRow() throws IOException {
+        var content = """
+                {"periods": [{"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T08:00:00Z", "distanceKm": 20001},
+                  {"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T08:00:00Z"}]}
+                """;
+        var path = Files.writeString(folder.resolve("away.json"), content);
+        var kept = new OneOffAwayPeriod(Instant.parse("2026-07-04T06:00:00Z"), Instant.parse("2026-07-04T08:00:00Z"));
+        var file = new AwayFile(path, FILES, CLOCK);
+        assertThat(file.periods()).containsExactly(kept);
+
+        var added = OneOffAwayPeriod.allDay(DAY, TZ);
+        file.add(added, NOW);
+        file.remove(added);
+
+        assertThat(file.periods()).containsExactly(kept);
+        assertThat(Files.readString(path)).doesNotContain("20001");
+        try (var files = Files.list(folder)) {
+            assertThat(files.filter(other -> !other.equals(path)).toList())
+                    .singleElement()
+                    .satisfies(copy -> assertThat(copy.getFileName().toString()).startsWith("away.json.damaged-"))
+                    .satisfies(copy -> assertThat(copy).hasContent(content));
+        }
+    }
+
+    @Test
     void aDistanceIsKeptWithItsPeriodAndAPeriodWithoutOneHasNone() throws IOException {
         var drive = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ).withDistance(320);
         var away = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);

@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
  * {@code chargingHours}, such as {@code {"start": "06:30", "end": "23:00"}}, which are the
  * {@link ChargingHours#STANDARD} when they are not; these are written only when they differ from the standard, so the
  * app versions from before them still read the file. The car's {@code tripSurchargePct}, which older versions wrote, is
- * skipped when read and left out by the next save: the trip surcharge is fixed now (ADR 0012). A
+ * skipped when read and left out by the next save: the drive surcharge is fixed now (ADR 0012). A
  * name the shape does not have is refused. Percentages, charger phases and provider ids are plain numbers and texts;
  * an empty fallback means none; a weekday is its English name in any case and a time is {@code "HH:mm"}; a typical
  * value is its {@link ConfigSetting}'s name. A panel array gives its size either as {@code kwp} or as {@code count}

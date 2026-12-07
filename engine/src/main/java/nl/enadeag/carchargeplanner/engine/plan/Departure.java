@@ -10,7 +10,7 @@ import java.time.Instant;
  * battery must hold by its deadline.
  *
  * @param away the away period, with its distance there and back
- * @param drivePct the part of the battery the drive there and back takes, with the trip surcharge, 0 or more
+ * @param drivePct the part of the battery the drive there and back takes, with the drive surcharge, 0 or more
  * @param requiredPct the level the departure needs: the minimum charge level, the drive, and the daily distance of the
  *     days from the departure to the return; above 100 when even a full battery is not enough
  * @param levelPct the battery level at the departure in the plan, on solar power and the running windows alone

@@ -83,4 +83,42 @@ class TripConversionTest {
 
         assertThat(folder.resolve("trips.json")).hasContent(TRIPS);
     }
+
+    @Test
+    void aTripsFileThatCouldNotBeRemovedIsNotConvertedAgain() throws IOException {
+        Files.createDirectories(folder.resolve("data"));
+        Files.writeString(folder.resolve("data").resolve("away.json"), "{\"periods\": [], \"tripsConverted\": true}");
+        Files.writeString(folder.resolve("trips.json"), TRIPS);
+
+        assertThat(conversion().run()).isTrue();
+
+        assertThat(away().periods()).isEmpty();
+        assertThat(folder.resolve("trips.json")).doesNotExist();
+    }
+
+    @Test
+    void theAwayFileKeepsThatTheTripsWereConvertedThroughLaterChanges() throws IOException {
+        Files.writeString(folder.resolve("trips.json"), TRIPS);
+        conversion().run();
+
+        away().remove(away().periods().get(0));
+        away().add(period("2026-07-10T07:00:00Z", "2026-07-10T18:00:00Z"), NOW);
+
+        assertThat(away().tripsConverted()).isTrue();
+    }
+
+    @Test
+    void aDamagedTripIsLeftOutAfterACopyOfTheTripsFileIsKept() throws IOException {
+        var trips = TRIPS.replace("\"distanceKm\": 80,", "\"distanceKm\": 40001,");
+        Files.writeString(folder.resolve("trips.json"), trips.replace("2026-07-01T07", "2026-07-08T07")
+                .replace("2026-07-02T18", "2026-07-08T18"));
+
+        assertThat(conversion().run()).isTrue();
+
+        assertThat(away().periods()).hasSize(3);
+        try (var files = Files.list(folder)) {
+            assertThat(files.map(file -> file.getFileName().toString()).toList())
+                    .anySatisfy(name -> assertThat(name).startsWith("trips.json.damaged-"));
+        }
+    }
 }

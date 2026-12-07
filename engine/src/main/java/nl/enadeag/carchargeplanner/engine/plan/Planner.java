@@ -34,7 +34,7 @@ public final class Planner {
      * What a drive with a distance uses above the car's consumption, in percent: long drives on motorways and in
      * winter use more (ADR 0012).
      */
-    public static final double TRIP_SURCHARGE_PCT = 15;
+    public static final double DRIVE_SURCHARGE_PCT = 15;
 
     private final HomeSystem system;
     private final PlanningPreferences preferences;
@@ -79,7 +79,7 @@ public final class Planner {
      *
      * <p>Driving is taken off at the end of each day, so a day's charging starts from the level the day before left.
      * Today only loses the part of a day's driving that is still ahead. The daily distance counts on every day, away or
-     * not; a drive with a distance is taken off at its departure, on top of it, with the {@link #TRIP_SURCHARGE_PCT}.
+     * not; a drive with a distance is taken off at its departure, on top of it, with the {@link #DRIVE_SURCHARGE_PCT}.
      *
      * <p>Solar power charges up to the target charge level; on a departure's day and the day before, up to what the
      * departure needs when that is more, at most 100%. Grid charging is the {@link GridAdvisor}'s, which takes the
@@ -299,20 +299,20 @@ public final class Planner {
         return batteryKwh / system.charger().efficiency();
     }
 
-    /** The part of the battery a drive takes, with the trip surcharge. */
+    /** The part of the battery a drive takes, with the drive surcharge. */
     private double drivePct(int km) {
-        return km * tripKwhPerKm(system.car()) / system.car().usableBatteryKwh() * 100;
+        return km * driveKwhPerKm(system.car()) / system.car().usableBatteryKwh() * 100;
     }
 
     /**
      * The energy a km of a drive with a distance takes from the battery: the consumption with the
-     * {@link #TRIP_SURCHARGE_PCT}.
+     * {@link #DRIVE_SURCHARGE_PCT}.
      *
      * @param car the car
      * @return kWh per km, more than 0
      */
-    static double tripKwhPerKm(Car car) {
-        return car.consumptionKwhPer100km() / 100 * (1 + TRIP_SURCHARGE_PCT / 100);
+    static double driveKwhPerKm(Car car) {
+        return car.consumptionKwhPer100km() / 100 * (1 + DRIVE_SURCHARGE_PCT / 100);
     }
 
     /** The daily distance of the days an away period lasts, from the day it starts to the day it ends. */
