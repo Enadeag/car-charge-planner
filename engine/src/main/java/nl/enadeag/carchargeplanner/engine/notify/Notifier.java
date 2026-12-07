@@ -1,6 +1,6 @@
 package nl.enadeag.carchargeplanner.engine.notify;
 
-/** Tells the owner about an announcement or a trip's notice; the desktop app shows it as a notification. */
+/** Tells the owner about an announcement or a battery check; the desktop app shows it as a notification. */
 @FunctionalInterface
 public interface Notifier {
 

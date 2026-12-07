@@ -2,6 +2,7 @@ package nl.enadeag.carchargeplanner.engine;
 
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
+import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.battery.BatteryReading;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
@@ -26,7 +27,7 @@ import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
 import nl.enadeag.carchargeplanner.engine.notify.Notifier;
 import nl.enadeag.carchargeplanner.engine.notify.PlanLevel;
-import nl.enadeag.carchargeplanner.engine.notify.ToldTrips;
+import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.plan.AwayTimes;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvisor;
 import nl.enadeag.carchargeplanner.engine.plan.Planner;
@@ -37,8 +38,7 @@ import nl.enadeag.carchargeplanner.engine.secrets.Secrets;
 import nl.enadeag.carchargeplanner.engine.secrets.SecretsProblem;
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
-import nl.enadeag.carchargeplanner.engine.trip.TripFile;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -57,13 +57,16 @@ import org.slf4j.LoggerFactory;
  * Plans, fetches forecasts and owns the stored data, without any user interface. Clients get plain records back.
  *
  * <p>The engine has no thread of its own: each app plans at moments of its own with a {@linkplain #round(ForecastUse)
- * round}, and learns of each change to the config, keys, battery level, away periods or trips from the
+ * round}, and learns of each change to the config, keys, battery level or away periods from the
  * {@linkplain #addChangeListener(ChangeListener) listeners} it adds. Each plan uses the stored files as they are on
  * disk, reading one again only when it changed; the forecast service decides whether a provider is asked or its cache
  * answers.
  *
- * <p>The changes to the away periods and to the trips may be called from any thread, also at the same time: each
- * reads, changes and writes its file as one step, so no change is lost to another.
+ * <p>The changes to the away periods may be called from any thread, also at the same time: each reads, changes and
+ * writes the file as one step, so no change is lost to another.
+ *
+ * <p>An older version's trips are converted to away periods with a distance (ADR 0012) before the first plan and the
+ * first read or change of the away periods of a run; see {@link TripConversion}.
  */
 public final class Engine {
 
@@ -80,7 +83,9 @@ public final class Engine {
     private final Providers providers;
     private final ApiKeys apiKeys;
     private final AwayFile awayFile;
-    private final TripFile tripFile;
+    private final TripConversion tripConversion;
+    // tried once per run: a failure keeps the trips file, and the next start tries again
+    private boolean tripsTried;
     private final BatteryFile batteryFile;
     private final Clock clock;
     private final Announcer announcer;
@@ -97,21 +102,22 @@ public final class Engine {
      * @param apiKeys where the providers' secret settings are kept
      * @param awayFile where the away periods the owner enters by hand are kept, read again for a plan when it
      *     changed on disk
-     * @param tripFile where the trips the owner enters are kept, read again for a plan when it changed on disk
+     * @param tripConversion turns an older version's trips into away periods, once
      * @param batteryFile where the battery level the owner entered last is kept, read again for a plan when it
      *     changed on disk
-     * @param clock the time plans are made at, and that decides which away periods and trips are old
+     * @param clock the time plans are made at, and that decides which away periods are old
      * @param announcer tells the owner about the plan's windows shortly before they start, and keeps the ones it told
      *     about as they were told
      */
     public Engine(ConfigFile configFile, ForecastService forecasts, Providers providers, ApiKeys apiKeys,
-            AwayFile awayFile, TripFile tripFile, BatteryFile batteryFile, Clock clock, Announcer announcer) {
+            AwayFile awayFile, TripConversion tripConversion, BatteryFile batteryFile, Clock clock,
+            Announcer announcer) {
         this.configFile = configFile;
         this.forecasts = forecasts;
         this.providers = providers;
         this.apiKeys = apiKeys;
         this.awayFile = awayFile;
-        this.tripFile = tripFile;
+        this.tripConversion = tripConversion;
         this.batteryFile = batteryFile;
         this.clock = clock;
         this.announcer = announcer;
@@ -121,8 +127,8 @@ public final class Engine {
      * The engine on the files of one data folder, with the settings file {@value #CONFIG_FILE_NAME} in it too, and the
      * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet.
      *
-     * @param dataFolder the folder that holds the settings file, the away periods, the trips, the battery level, the
-     *     forecast cache and what was told; it need not exist yet; never null
+     * @param dataFolder the folder that holds the settings file, the away periods, the battery level, the forecast
+     *     cache and what was told; it need not exist yet; never null
      * @param http the way to the network the providers ask through; never null
      * @param files how the engine writes its files; never null
      * @param apiKeys where the providers' secret settings are kept; never null
@@ -139,8 +145,8 @@ public final class Engine {
      * The engine on the files of one data folder and a settings file kept elsewhere, with the
      * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet.
      *
-     * @param dataFolder the folder that holds the away periods, the trips, the battery level, the forecast cache and
-     *     what was told; it need not exist yet; never null
+     * @param dataFolder the folder that holds the away periods, the battery level, the forecast cache and what was
+     *     told; it need not exist yet; never null
      * @param configFile the owner's settings file, where the platform keeps it outside the data folder, such as in its
      *     own settings folder or where the owner named it; it need not exist yet; never null
      * @param http the way to the network the providers ask through; never null
@@ -154,19 +160,19 @@ public final class Engine {
             ApiKeys apiKeys, Notifier notifier, Clock clock) {
         var providers = Providers.standard(http);
         var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock),
-                new ToldTrips(dataFolder.resolve("trip-notices.json"), files, clock), notifier);
+                new ToldChecks(dataFolder.resolve("battery-checks.json"), files, clock), notifier);
+        var awayFile = new AwayFile(dataFolder.resolve("away.json"), files, clock);
         return new Engine(new ConfigFile(configFile, files, clock),
                 new ForecastService(providers, new ForecastCache(dataFolder.resolve("forecasts"), files, clock),
                         apiKeys),
-                providers, apiKeys, new AwayFile(dataFolder.resolve("away.json"), files, clock),
-                new TripFile(dataFolder.resolve("trips.json"), files, clock),
+                providers, apiKeys, awayFile, new TripConversion(dataFolder, files, awayFile, clock),
                 new BatteryFile(dataFolder.resolve("battery.json"), files, clock), clock, announcer);
     }
 
     /**
      * Adds a listener that is told after each change of the stored data the plan depends on, also one that failed:
      * {@link #saveConfig(EngineConfig)}, {@link #setConfigAside()}, {@link #setBatteryLevel(Percent)}, the changes to
-     * the away periods and the trips, {@link #saveApiKeys(Secrets)} and {@link #applyKeyChanges(KeyChanges,
+     * the away periods, {@link #saveApiKeys(Secrets)} and {@link #applyKeyChanges(KeyChanges,
      * Runnable)}. Each listener is told once per change, on the thread that made it, in the order they were added; one
      * that throws an exception (not an {@link Error}) is logged by its class, and neither fails the change nor keeps
      * the others from being told. A listener stays as long as the engine.
@@ -200,7 +206,7 @@ public final class Engine {
      * providers, the API keys move from their file into the keychain when they can, so the move follows the keychain's
      * unlocking within a round, while a round on the stored forecast only reads no key at all; then the outlook, and
      * on a plan the owner is told what is due: each window within the notification lead time before its start, and
-     * what is due about the trips. What was told is kept, so no round tells it again. Blocks while the forecast is
+     * the battery check before a departure with a distance. What was told is kept, so no round tells it again. Blocks while the forecast is
      * fetched: call it away from the user interface's thread.
      *
      * @param use where the forecast may come from: the providers as their rules allow, or only the stored forecast,
@@ -231,9 +237,9 @@ public final class Engine {
 
     /**
      * When the next notice is due on a plan that a round made, for a client that wakes the device for it: a window
-     * that was not announced yet, at its start minus the notification lead time, or the start of a trip's grid charge,
-     * by the same rules a round tells them. The battery check and a short trip are not part of it: they wait for the
-     * rounds that come anyway. Reads the config file for the lead time.
+     * that was not announced yet, at its start minus the notification lead time, by the same rules a round tells
+     * them. The battery check is not part of it: it waits for the rounds that come anyway. Reads the config file for
+     * the lead time.
      *
      * @param outlook what a round gave, after it told what was due
      * @return the earliest moment, now when a notice is due now; empty when nothing is to come, when the outlook has
@@ -252,10 +258,8 @@ public final class Engine {
         }
         var now = clock.instant();
         return planned.gridAdvice()
-                .map(advice -> announcer.nextDue(planned.days(), advice, planned.tripAdvice(),
-                        planned.forecastSource(), now, config))
-                .orElseGet(() -> announcer.nextDue(planned.days(), planned.tripAdvice(), planned.forecastSource(),
-                        now, config));
+                .map(advice -> announcer.nextDue(planned.days(), advice, planned.forecastSource(), now, config))
+                .orElseGet(() -> announcer.nextDue(planned.days(), planned.forecastSource(), now, config));
     }
 
     /** Why there is no plan when the config file cannot be read: not set up yet, or a file that cannot be used. */
@@ -289,8 +293,8 @@ public final class Engine {
     }
 
     /**
-     * Tells the owner about each window of the plan that is due, the grid advice's among them, and what is due about
-     * the trips.
+     * Tells the owner about each window of the plan that is due, the grid advice's among them, and asks for the
+     * battery check when it is due.
      */
     private void announce(Outlook.Planned planned, EngineConfig config) {
         planned.gridAdvice().ifPresentOrElse(
@@ -299,7 +303,7 @@ public final class Engine {
                 () -> announcer.announceDue(planned.days(), planned.forecastSource(), planned.madeAt(), config));
         // a level entered since the plan was made counts as entered: it is planned with in the next round
         var level = new PlanLevel(planned.batteryLevelPct(), batteryFile.reading().map(BatteryReading::enteredAt));
-        announcer.announceTripsDue(planned.tripAdvice(), level, planned.forecastSource(), planned.madeAt(), config);
+        announcer.askBatteryCheckDue(planned.departures(), level, planned.forecastSource(), planned.madeAt(), config);
     }
 
     /**
@@ -328,21 +332,19 @@ public final class Engine {
     }
 
     /**
-     * The plan for a config and a forecast, from the stored away periods, the trips made with this car and the battery
-     * level.
+     * The plan for a config and a forecast, from the stored away periods and the battery level.
      */
     private Outlook.Planned planned(EngineConfig config, ForecastResult forecast, Instant now) {
         var system = config.system();
-        var trips = tripFile.trips(now).stream().filter(trip -> !trip.notWithThisCar()).toList();
-        var away = new AwayTimes(config.away().weekly(), awayFile.periods(), trips);
+        var away = new AwayTimes(config.away().weekly(), awayPeriods());
         var entered = batteryFile.reading();
         var battery = entered.map(BatteryReading::level).orElse(ASSUMED_BATTERY_PCT);
         var plan = new Planner(system, config.planning(), away)
-                .planWithTrips(forecast.steps(), battery, now, announcer.announced());
+                .planWithDepartures(forecast.steps(), battery, now, announcer.announced());
         var advice = new GridAdvisor(system, config.planning(), away).advise(plan, forecast.steps(), now);
         var planning = config.planning();
         return new Outlook.Planned(now, system.timezone(), plan.days(), battery, entered.isEmpty(), advice,
-                plan.trips(), forecast.source(), system.house().baseloadKw(), planning.minimumPct(),
+                plan.departures(), forecast.source(), system.house().baseloadKw(), planning.minimumPct(),
                 planning.targetPct());
     }
 
@@ -411,21 +413,31 @@ public final class Engine {
      * @return the stored periods in order of their start, including any that ended in the last day
      */
     public List<OneOffAwayPeriod> awayPeriods() {
+        convertTrips();
         return awayFile.periods();
+    }
+
+    /** Converts an older version's trips into away periods, the first time it is called. */
+    private synchronized void convertTrips() {
+        if (!tripsTried) {
+            tripsTried = true;
+            tripConversion.run();
+        }
     }
 
     /**
      * Stores an away period entered by hand, so the next plan leaves that time free. Periods that ended more than a
      * day ago are forgotten at the same time. Its listeners are told after it, also when it fails.
      *
-     * @param period the time the car is away, starting at {@link Trip#EARLIEST_INSTANT} or later and ending before
-     *     {@link Trip#INSTANTS_END}, a trip's range of moments; one that is stored already is kept once
+     * @param period the time the car is away, with or without a distance, starting at {@link Moments#EARLIEST} or
+     *     later and ending before {@link Moments#END}; one that is stored already is kept once
      * @return the stored periods after the change, in order of their start
-     * @throws IOException when the period starts or ends outside a trip's range of moments, when the periods could not
-     *     be saved, or when the stored ones could not be read whole and are left as they are; the stored ones are then
-     *     unchanged
+     * @throws IOException when the period starts or ends outside that range of moments, when the periods could not be
+     *     saved, or when the stored file could not be used and is left as it is; the stored ones are then unchanged. A
+     *     damaged entry in the file is dropped by the change, and logged.
      */
     public List<OneOffAwayPeriod> addAwayPeriod(OneOffAwayPeriod period) throws IOException {
+        convertTrips();
         return thenTell(() -> awayFile.add(period, clock.instant()));
     }
 
@@ -435,59 +447,12 @@ public final class Engine {
      *
      * @param period the period as {@link #awayPeriods()} gave it; one that is not stored changes nothing
      * @return the stored periods after the change, in order of their start
-     * @throws IOException when the periods could not be saved, or the stored ones could not be read whole and are
-     *     left as they are; the stored ones are then unchanged
+     * @throws IOException when the periods could not be saved, or the stored file could not be used and is left as
+     *     it is; the stored ones are then unchanged. A damaged entry in the file is dropped by the change, and logged.
      */
     public List<OneOffAwayPeriod> removeAwayPeriod(OneOffAwayPeriod period) throws IOException {
+        convertTrips();
         return thenTell(() -> awayFile.remove(period));
-    }
-
-    /**
-     * The trips the owner entered.
-     *
-     * @return the stored trips in order of their departure, including any that returned in the last day
-     */
-    public List<Trip> trips() {
-        return tripFile.trips(clock.instant());
-    }
-
-    /**
-     * Stores a trip, so the next plan leaves the time it takes free. Trips that returned more than a day ago are
-     * forgotten at the same time. Its listeners are told after it, also when it fails.
-     *
-     * @param trip the trip; one that is stored already is kept once
-     * @return the stored trips after the change, as {@link #trips()} gives them
-     * @throws IOException when the trips could not be saved, or the stored ones could not be read whole and are left
-     *     as they are; the stored ones are then unchanged
-     */
-    public List<Trip> addTrip(Trip trip) throws IOException {
-        return thenTell(() -> tripFile.add(trip, clock.instant()));
-    }
-
-    /**
-     * Replaces a stored trip by the owner's changed version of it. Trips that returned more than a day ago are
-     * forgotten at the same time. Its listeners are told after it, also when it fails.
-     *
-     * @param trip the trip as {@link #trips()} gave it; when it is no longer stored, the changed one is added
-     * @param changed the trip as the owner changed it
-     * @return the stored trips after the change, as {@link #trips()} gives them
-     * @throws IOException when the trips could not be saved, or the stored ones could not be read whole and are left
-     *     as they are; the stored ones are then unchanged
-     */
-    public List<Trip> changeTrip(Trip trip, Trip changed) throws IOException {
-        return thenTell(() -> tripFile.change(trip, changed, clock.instant()));
-    }
-
-    /**
-     * Forgets a trip, so the next plan may use its time again. Its listeners are told after it, also when it fails.
-     *
-     * @param trip the trip as {@link #trips()} gave it; one that is not stored changes nothing
-     * @return the stored trips after the change, as {@link #trips()} gives them
-     * @throws IOException when the trips could not be saved, or the stored ones could not be read whole and are left
-     *     as they are; the stored ones are then unchanged
-     */
-    public List<Trip> removeTrip(Trip trip) throws IOException {
-        return thenTell(() -> tripFile.remove(trip, clock.instant()));
     }
 
     /**

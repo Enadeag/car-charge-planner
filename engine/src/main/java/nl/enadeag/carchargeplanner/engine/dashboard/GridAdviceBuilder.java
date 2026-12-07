@@ -16,7 +16,10 @@ final class GridAdviceBuilder {
         var today = parts.today();
         return parts.gridAdvice().map(advice -> new GridAdviceView(DayName.of(advice.day(), today),
                 advice.energyKwh(), advice.endLevelPct(), advice.chargedEndLevelPct(), advice.leavesShort(),
-                drivingExceedsBattery(parts, advice), window(advice, zone, today)));
+                drivingExceedsBattery(parts, advice), window(advice, zone, today),
+                advice.departure().map(departure -> new Deadline(
+                        DayName.of(departure.deadline().atZone(zone).toLocalDate(), today), departure.deadline(),
+                        advice.kmShort()))));
     }
 
     /** Whether the advice day's driving is more than a full battery; exactly a full battery still fits. */

@@ -13,8 +13,7 @@ import java.util.Optional;
 
 /**
  * Where a grid charge can go: the free quarters of an hour, and every stretch of them that delivers an energy at one
- * current and starts within the charging hours, as the owner starts it. The grid advice and a trip's grid charge each
- * pick their own from these.
+ * current and starts within the charging hours, as the owner starts it. The grid advice picks its window from these.
  */
 final class GridPlacements {
 
@@ -96,39 +95,14 @@ final class GridPlacements {
     }
 
     /**
-     * Charging at once, for a trip whose grid charge cannot wait: from a moment on, within the charging hours unless
-     * waiting for them would deliver less before the departure.
+     * Charging at once, for a departure whose charge cannot wait: from a moment on, at a current, until the energy is
+     * in or the car cannot charge any more. The window ends early when a time that is not free comes first; empty
+     * when the car has no free time from {@code from} to {@code until}.
      *
-     * @param quarters the quarters to charge in, in time order, without gaps
-     * @param energyKwh the wall-side energy to deliver in kWh, more than 0
-     * @param amps the current per phase in A
      * @param from the moment to start, or the first free moment after it
-     * @param until the moment the charging must have stopped, the departure
-     * @return the grid charge, {@link TripGridCharge.Start#NOW} when it starts within the charging hours, at their next
-     *     start when that is soon enough, and {@link TripGridCharge.Start#NOW_OUTSIDE_CHARGING_HOURS} when it is not;
-     *     empty when the car has no free time from {@code from} to {@code until}
+     * @param until the moment the charging must have stopped, the departure's deadline
      */
-    Optional<TripGridCharge> now(List<QuarterHour> quarters, double energyKwh, int amps, Instant from,
-            Instant until) {
-        var hours = preferences.chargingHours();
-        var atOnce = fromNow(quarters, energyKwh, amps, from, until);
-        if (atOnce.isEmpty() || hours.allowStart(atOnce.get().start(), zone)) {
-            return atOnce.map(window -> new TripGridCharge(window, TripGridCharge.Start.NOW));
-        }
-        var outside = atOnce.get();
-        return fromNow(quarters, energyKwh, amps, hours.nextStart(outside.start(), zone), until)
-                .filter(waiting -> hours.allowStart(waiting.start(), zone)
-                        && waiting.energyKwh() >= outside.energyKwh() - EPS)
-                .map(waiting -> new TripGridCharge(waiting, TripGridCharge.Start.NOW))
-                .or(() -> Optional.of(new TripGridCharge(outside, TripGridCharge.Start.NOW_OUTSIDE_CHARGING_HOURS)));
-    }
-
-    /**
-     * Charging at once: from a moment on, at a current, until the energy is in or the car cannot charge any more. The
-     * window ends early when a time that is not free comes first; empty when the car has no free time from
-     * {@code from} to {@code until}.
-     */
-    private Optional<Window> fromNow(List<QuarterHour> quarters, double energyKwh, int amps, Instant from,
+    Optional<Window> fromNow(List<QuarterHour> quarters, double energyKwh, int amps, Instant from,
             Instant until) {
         double powerKw = Charging.powerKw(amps, system.charger());
         Instant start = null;

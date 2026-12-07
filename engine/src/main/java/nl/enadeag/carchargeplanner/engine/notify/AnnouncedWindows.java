@@ -11,7 +11,7 @@ import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.engine.store.Stored;
 import nl.enadeag.carchargeplanner.engine.store.StoredFile;
 import nl.enadeag.carchargeplanner.engine.store.StoredJson;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
+import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -30,7 +30,7 @@ import tools.jackson.databind.JsonNode;
  * window the planner cannot have made makes the file one that cannot be used, as a window that cannot be read does:
  * a power, current or energy that is not a finite number of 0 or more, a power above the largest a charger within
  * the engine's bounds delivers, an energy above what that power delivers over the window's length, a moment outside
- * a trip's range (from {@link Trip#EARLIEST_INSTANT} to before {@link Trip#INSTANTS_END}), or a window longer than a
+ * the engine's range of moments (from {@link Moments#EARLIEST} to before {@link Moments#END}), or a window longer than a
  * forecast's span, {@link StepRules#MAX_SPAN}. The file is a list with an object per window, in this shape of its own:
  * {@code [{"start": "2026-07-03T10:00:00Z", "end": "2026-07-03T12:00:00Z", "amps": 16, "powerKw": 3.68,
  * "solarKwh": 6.9, "importKwh": 0.46}]}.
@@ -127,9 +127,9 @@ public final class AnnouncedWindows {
                 throw new FormatProblem("window " + number
                         + " must have a current, a power and energies that are finite numbers of 0 or more");
             }
-            if (window.start().isBefore(Trip.EARLIEST_INSTANT) || !window.end().isBefore(Trip.INSTANTS_END)) {
-                throw new FormatProblem("window " + number + " must start at " + Trip.EARLIEST_INSTANT
-                        + " or later and end before " + Trip.INSTANTS_END);
+            if (window.start().isBefore(Moments.EARLIEST) || !window.end().isBefore(Moments.END)) {
+                throw new FormatProblem("window " + number + " must start at " + Moments.EARLIEST
+                        + " or later and end before " + Moments.END);
             }
             if (window.end().isBefore(window.start())) {
                 throw new FormatProblem("window " + number + " must not end before it starts");

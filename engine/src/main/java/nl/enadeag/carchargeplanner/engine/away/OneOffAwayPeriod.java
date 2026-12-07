@@ -4,24 +4,53 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.OptionalInt;
 
 /**
- * A span of time in which the car is not at home and cannot be charged.
+ * A span of time in which the car is not at home and cannot be charged, and how far it is driven in that time when the
+ * owner said so (ADR 0012).
  *
- * @param start the first moment the car is away
+ * @param start the first moment the car is away: with a distance, the departure
  * @param end the moment the car is back, after the start
+ * @param distanceKm the distance there and back in whole km, more than 0; empty for an away period of time only, such
+ *     as one the car is not driven in or a drive in another car
  */
-public record OneOffAwayPeriod(Instant start, Instant end) {
+public record OneOffAwayPeriod(Instant start, Instant end, OptionalInt distanceKm) {
 
     /**
-     * Checks that the period has some length.
+     * Checks that the period has some length and that a distance is more than 0.
      *
-     * @throws IllegalArgumentException when the end is not after the start
+     * @throws IllegalArgumentException when the end is not after the start, or the distance is 0 or less
      */
     public OneOffAwayPeriod {
         if (!start.isBefore(end)) {
             throw new IllegalArgumentException("an away period must end after it starts");
         }
+        if (distanceKm.isPresent() && distanceKm.getAsInt() <= 0) {
+            throw new IllegalArgumentException("a distance must be more than 0 km, not " + distanceKm.getAsInt());
+        }
+    }
+
+    /**
+     * An away period of time only, without a distance.
+     *
+     * @param start the first moment the car is away
+     * @param end the moment the car is back, after the start
+     * @throws IllegalArgumentException when the end is not after the start
+     */
+    public OneOffAwayPeriod(Instant start, Instant end) {
+        this(start, end, OptionalInt.empty());
+    }
+
+    /**
+     * The same period with a distance there and back.
+     *
+     * @param km the distance in whole km, more than 0
+     * @return the period with that distance
+     * @throws IllegalArgumentException when the distance is 0 or less
+     */
+    public OneOffAwayPeriod withDistance(int km) {
+        return new OneOffAwayPeriod(start, end, OptionalInt.of(km));
     }
 
     /**

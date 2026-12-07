@@ -5,8 +5,6 @@ import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.TripAdvice;
-import nl.enadeag.carchargeplanner.engine.trip.Trip;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -14,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The parts of a plan that the dashboard is made from, with the stored one-off away periods and trips.
+ * The parts of a plan that the dashboard is made from, with the stored one-off away periods.
  * {@code Outlook.Planned} hands them over, since {@code engine.dashboard} does not reach up into the engine's root
  * package.
  *
@@ -25,11 +23,9 @@ import java.util.Optional;
  * @param batteryLevelPct the battery level the plan starts from, never null
  * @param batteryAssumed true while the battery level is a placeholder, not a reading
  * @param gridAdvice the plan's grid advice; empty when it gives none
- * @param tripAdvice the plan's advice per trip, in order of departure, never null; may be empty
  * @param minimumPct the minimum charge level, never null
  * @param targetPct the target charge level, never null
  * @param away the stored one-off away periods, also those that ended, never null; may be empty
- * @param trips the stored trips, also those under way and those made without this car, never null; may be empty
  * @param forecastSource where the plan's forecast came from, never null
  */
 public record PlanParts(
@@ -40,19 +36,15 @@ public record PlanParts(
         Percent batteryLevelPct,
         boolean batteryAssumed,
         Optional<GridAdvice> gridAdvice,
-        List<TripAdvice> tripAdvice,
         Percent minimumPct,
         Percent targetPct,
         List<OneOffAwayPeriod> away,
-        List<Trip> trips,
         ForecastSource forecastSource) {
 
     /** Keeps copies of the lists. */
     public PlanParts {
         days = List.copyOf(days);
-        tripAdvice = List.copyOf(tripAdvice);
         away = List.copyOf(away);
-        trips = List.copyOf(trips);
     }
 
     /**
