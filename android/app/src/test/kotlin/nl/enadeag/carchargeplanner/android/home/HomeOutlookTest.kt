@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
+import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem
@@ -108,6 +109,24 @@ class HomeOutlookTest {
 
         assertThat(home.state.value).isEqualTo(HomeOutlook.State.Planned(Dashboard.of(later, listOf())))
         assertThat(home.refreshing.value).isFalse()
+    }
+
+    @Test
+    fun onlyRefreshAsksTheProviderAtOnceNotOpeningComingBackOrPlanningAgain() = runTest {
+        val home = home()
+        answer(0, planned)
+        home.refresh()
+        runCurrent()
+        answer(1, planned)
+        home.planAgain()
+        runCurrent()
+        answer(2, planned)
+        clock.now = clock.now.plus(Duration.ofMinutes(16))
+        home.returned()
+        runCurrent()
+
+        assertThat(access.outlookUses).containsExactly(ForecastUse.ASK_PROVIDERS, ForecastUse.REFRESH,
+            ForecastUse.ASK_PROVIDERS, ForecastUse.ASK_PROVIDERS)
     }
 
     @Test

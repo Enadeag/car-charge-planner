@@ -82,7 +82,13 @@ internal class FakeEngineAccess(var settings: StartState = StartState.NotSetUp) 
     /** As the app's providers: Open-Meteo has a place search, Forecast.Solar none. */
     override fun hasPlaceSearch(provider: ProviderId) = provider.value() == "open-meteo"
 
-    override suspend fun outlook(): Outlook = CompletableDeferred<Outlook>().also { outlooks += it }.await()
+    /** Where the forecast of each outlook asked for may come from, in the order asked. */
+    val outlookUses = mutableListOf<ForecastUse>()
+
+    override suspend fun outlook(use: ForecastUse): Outlook {
+        outlookUses += use
+        return CompletableDeferred<Outlook>().also { outlooks += it }.await()
+    }
 
     /** Where the forecast of each round asked for may come from, in the order asked. */
     val rounds = mutableListOf<ForecastUse>()

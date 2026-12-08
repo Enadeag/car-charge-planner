@@ -45,11 +45,13 @@ internal object Plans {
      * @param primaryName the primary provider's name, when the fallback stood in
      * @param busyUntil the provider's cool-down
      * @param keyRefusedBy the providers that refused their API key
+     * @param staleReason why the last refresh failed, for a stale forecast
      */
     fun source(fetchedAt: Instant, freshness: Freshness = Freshness.FRESH, role: ProviderRole = ProviderRole.PRIMARY,
-        primaryName: String = "", busyUntil: Instant? = null, keyRefusedBy: List<ProviderId> = listOf()) =
+        primaryName: String = "", busyUntil: Instant? = null, keyRefusedBy: List<ProviderId> = listOf(),
+        staleReason: String? = null) =
         ForecastSource(ProviderId("open-meteo"), "Open-Meteo", CREDIT, fetchedAt, freshness, role, primaryName,
-            Optional.ofNullable(busyUntil), keyRefusedBy)
+            Optional.ofNullable(busyUntil), keyRefusedBy, Optional.ofNullable(staleReason))
 
     /**
      * Hourly forecast steps of one day, by the clock in a time zone.
