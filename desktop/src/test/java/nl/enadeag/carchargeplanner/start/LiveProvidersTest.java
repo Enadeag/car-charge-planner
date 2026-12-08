@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * Asks the real services, on their free public plans, whether their answers still read as the recorded ones in the
  * other tests do. Tagged "live": left out of every build, run by hand before a release with {@code ./mvnw test -Plive}
- * (CONTRIBUTING.md, What is tested where). Forecast.Solar's public plan allows 12 requests an hour.
+ * (docs/dev/testing.md, What is tested where). Forecast.Solar's public plan allows 12 requests an hour.
  */
 @Tag("live")
 class LiveProvidersTest {

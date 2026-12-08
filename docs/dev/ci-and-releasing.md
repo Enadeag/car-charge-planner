@@ -4,10 +4,10 @@
 
 The workflows are in `.github/workflows/`:
 
-- `ci.yml`, for every pull request and every push to `main`: `./mvnw -B clean verify` on Linux (with `dbus-daemon`, GNOME Keyring and `desktop-file-validate`, `CCP_REQUIRE_PLATFORM=1` and the coverage floors) and on Windows; the engine's tests on Java 17 (`engine-java17`) when the engine, a `pom.xml` or the Maven wrapper changes; and, when `tools/`, `src/packaging/`, a `pom.xml` or the Maven wrapper changes, the packages as a release builds them, installed, run and removed again (`linux-packages`: the `.deb` and `.rpm` in Debian and Fedora containers; `windows-installer`: the installer on the runner). A change to documentation only (`*.md`, `docs/` except `docs/example-engine.json`, `LICENSE`, `NOTICE`, `.github/ISSUE_TEMPLATE/`) skips the builds, and GitHub counts a skipped job as passed.
-- `android.yml` builds the Android app, its test APK and the release build, and runs lint and `check`, for a pull request that touches `android/`, the engine's sources, `docs/example-engine.json`, a `pom.xml` or the workflow, on every push to `main` and by hand; see [CI for the app](android.md#ci-for-the-app).
+- `ci.yml`, for every pull request and every push to `main`: `./mvnw -B clean verify` on Linux and Windows, the engine's tests on Java 17, and the packages installed, run and removed; [What is tested where](testing.md#what-is-tested-where) says which job runs when. A change to documentation only (`*.md`, `docs/` except `docs/example-engine.json`, `LICENSE`, `NOTICE`, `.github/ISSUE_TEMPLATE/`) skips the builds, and GitHub counts a skipped job as passed.
+- `android.yml` builds and checks the Android app; see [CI for the app](android.md#ci-for-the-app).
 - `release.yml` makes a release; see [Releasing](#releasing).
-- `mutation.yml` runs PIT on the engine's plan and the tests in a random order, weekly and by hand; see [What is tested where](testing.md#what-is-tested-where).
+- `mutation.yml` runs PIT on the engine's plan and the tests in a random order, weekly and by hand.
 
 The actions are pinned to a full commit SHA, with the version in a comment beside it: update both together. Every workflow has `contents: read`, and only the release job may write.
 
@@ -19,7 +19,7 @@ GitHub's rulesets hold `main` and the tags:
 - The required checks of `main` are `changes`, `linux` and `windows` of `ci.yml`. The other jobs are not required: look at them before merging.
 - A repository admin may bypass the `main` rules only through a pull request, never with a direct push, which is how the maintainer merges their own pull requests.
 - Tags `v*` can be created, moved or deleted only by a repository admin.
-- The environment `android-release` holds the Android release key's secrets, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, asks the maintainer to approve every job that uses it, lets no admin bypass that, and has one deployment rule of type tag. Once, before the first `v*` tag, set that rule's pattern to `v*` (it was `android-v*`), or `sign` cannot get the key; a rule of type branch would let a branch named `v…` ask for the key.
+- The environment `android-release` holds the Android release key's secrets, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, asks the maintainer to approve every job that uses it, lets no admin bypass that, and has one deployment rule of type tag. Its pattern must be `v*` (set it before the first `v*` tag if it still says `android-v*`), or `sign` cannot get the key; a rule of type branch would let a branch named `v…` ask for the key.
 
 Private vulnerability reporting, secret scanning and push protection are on.
 
@@ -62,13 +62,13 @@ The packages bring the release's Java runtime, `JAVA_DESKTOP` in `release.yml`, 
 
 Each module declares every library its code uses directly in its own `pom.xml`, also one that already comes in through another library or module, without a version: the versions are in the parent `pom.xml` (`dependencyManagement`, and the plugins' in `pluginManagement`). `./mvnw verify` runs `dependency:analyze` in every module and fails on a library that is used but not declared, or declared but not used. A library that is only found at run time and never named in the code (such as the SLF4J binding) goes in the list of ignored ones in the parent, with the reason. Keep the third-party table in [docs/privacy.md](../privacy.md#third-party-software) up to date.
 
-Dependabot (`.github/dependabot.yml`) opens one pull request a week per ecosystem (Maven, Gradle, GitHub Actions) with the minor and patch updates, and one per major update, a week after their release; CI builds them like any other. On a Maven pull request that changes `javafx.version`, run `sh tools/update-dependencies.sh` on its branch: it downloads both JavaFX jmods and writes their checksums to `src/packaging/javafx-jmods.sha256`, which the packaging scripts check every later download against. The checksums are trusted on first download from Gluon over HTTPS, cross-checked against Gluon's published `.sha256`; the review of the diff catches a change to an existing line or an unexpected file name. Commit it to the pull request, and let `linux-packages` and `windows-installer` run. No workflow writes to a pull request (#484).
+Dependabot (`.github/dependabot.yml`) opens one pull request a week per ecosystem (Maven, Gradle, GitHub Actions) with the minor and patch updates, and one per major update, a week after their release; CI builds them like any other. On a Maven pull request that changes `javafx.version`, run `sh tools/update-dependencies.sh` on its branch: it downloads both JavaFX jmods and writes their checksums to `src/packaging/javafx-jmods.sha256`, which the packaging scripts check every later download against. The checksums are trusted on first download from Gluon over HTTPS, cross-checked against Gluon's published `.sha256`; the review of the diff catches a change to an existing line. Commit it to the pull request; no workflow writes to a pull request (#484).
 
-**Jackson stays on 3.2.x.** `jackson-core` 3.3 uses `java.lang.invoke.VarHandle` in `BufferRecycler`, which Android has only from API 33, and the Android app's minSdk is 29. Dependabot leaves Jackson 3.3 and newer out, in `pom.xml` and in the Android catalog; before trying a newer one by hand, check whether `BufferRecycler` still imports `VarHandle` on that tag, and change both files. Decided on 2026-11-28 (#556).
+**Jackson stays on 3.2.x.** `jackson-core` 3.3 uses `java.lang.invoke.VarHandle` in `BufferRecycler`, which Android has only from API 33, and the Android app's minSdk is 29. Dependabot leaves Jackson 3.3 and newer out; before trying a newer one by hand, check whether `BufferRecycler` still imports `VarHandle` on that tag, and change `pom.xml` and the Android catalog (#556).
 
 ### Versions in the Android build
 
-The Android build declares the engine's libraries again, in `android/engine/build.gradle.kts` and the catalog's `engine` bundle, with their versions in `android/gradle/libs.versions.toml`. Jackson, slf4j, JUnit, AssertJ and ArchUnit have the same versions there as in the parent `pom.xml`: to update one, bump the version in `pom.xml` and in `libs.versions.toml`. Dependabot's Maven and Gradle pull requests come separately: merge both. A change to the engine's libraries themselves changes `engine/pom.xml` and the Android build alike.
+The Android build declares the engine's libraries again, with the same versions as the parent `pom.xml` in `android/gradle/libs.versions.toml`: to update one, bump both. Dependabot's Maven and Gradle pull requests come separately: merge both.
 
 ### Licence files
 
