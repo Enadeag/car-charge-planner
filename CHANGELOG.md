@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
 ### Added
 - The desktop app's away entry has an optional distance there and back; the battery card says the level at the departure, and the grid advice names its deadline and, when even a full battery is not enough, the km short ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #605).
 
@@ -26,6 +28,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A battery level or away time that could not be stored, for example on a full disk, no longer goes unnoticed: the dashboard shows "Not saved: …" (or "Not removed: …") with the system's reason, until you close it (#590).
 
 ### Android
+- The Android app now has the desktop's version: 0.9.0 follows Android 0.3.0, and the APK is in the same GitHub release.
+- Trips are gone, as on the desktop: trips from an older version become away times with their distance at the first start, and on the evening before a notification asks you to check the battery level (#604).
 - The away entry has an optional distance there and back; the list shows it, the battery card says the level at the departure, and the grid advice names its deadline and, when even a full battery is not enough, the km short, as on the desktop ([ADR 0012](docs/adr/0012-away-with-a-distance.md), #606).
 
 ## [Android 0.3.0] - 2026-12-02
@@ -156,7 +160,8 @@ Two fixes: saving API keys no longer loses the keys of the other providers, and 
 
 Versions 0.1.0 to 0.5.0 (2026-10-08 to 2026-10-22) are in the [git history](https://github.com/Enadeag/car-charge-planner/commits/v0.5.0) and the [GitHub releases](https://github.com/Enadeag/car-charge-planner/releases).
 
-[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.5.0...v0.6.0
