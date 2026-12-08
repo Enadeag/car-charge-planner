@@ -30,7 +30,7 @@ class KeyRefusedByTest {
     @Test
     void aForecastSourceKeepsTheProvidersAsTheyWereWhenItWasMade() {
         var source = new ForecastSource(MAIN, "Main", "Forecast by Main", Instant.EPOCH, Freshness.STALE,
-                ProviderRole.PRIMARY, "", Optional.empty(), refused);
+                ProviderRole.PRIMARY, "", Optional.empty(), refused, Optional.empty());
 
         refused.add(BACKUP);
 

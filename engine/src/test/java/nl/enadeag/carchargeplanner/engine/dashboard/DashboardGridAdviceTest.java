@@ -58,7 +58,7 @@ class DashboardGridAdviceTest {
                         new Percent(40), drivingPct.apply(date), List.of()))
                 .toList();
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
         return new Outlook.Planned(madeAt, AMSTERDAM, days, new Percent(40), false, grid, List.of(), source, 0.3,
                 new Percent(minimumPct), new Percent(100)).dashboard(away);
     }

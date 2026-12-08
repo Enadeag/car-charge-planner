@@ -201,7 +201,7 @@ class EngineOnDispatcherTest {
         val day = DayPlan(LocalDate.ofInstant(start, zone), Percent(40.0), listOf(), listOf(window), Percent(55.0),
             Percent(80.0), Percent(40.0), 12.0, 0.0, listOf())
         val source = ForecastSource(ProviderId("open-meteo"), "Open-Meteo", "Weather data by Open-Meteo.com", now,
-            Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), listOf())
+            Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), listOf(), Optional.empty())
         val planned = Outlook.Planned(now, zone, listOf(day), Percent(50.0), true, Optional.empty(), listOf(), source,
             0.5, Percent(30.0), Percent(80.0))
 

@@ -90,7 +90,7 @@ class AnnouncerTest {
 
     private static ForecastSource forecast(Instant fetchedAt, Freshness freshness) {
         return new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", fetchedAt, freshness,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
     }
 
     private Announcer announcer() {

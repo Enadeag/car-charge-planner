@@ -48,24 +48,4 @@ public record ForecastSource(
             throw new IllegalArgumentException("only a stale forecast has a reason it is stale");
         }
     }
-
-    /**
-     * Where a forecast came from, without a reason it is stale.
-     *
-     * @param providerId the provider that made it
-     * @param providerName its name
-     * @param attribution the credit its terms ask for
-     * @param fetchedAt when it was fetched
-     * @param freshness whether it was fetched just now or comes from the cache, and then whether a refresh was due
-     * @param providerRole whether the provider that made it is the primary or the fallback
-     * @param primaryName the name of the provider that was asked first; empty when it was the primary
-     * @param cooldownUntil the provider that made it refuses requests until then; empty when it is not cooling down
-     * @param keyRefusedBy the providers that refused their API key, in the order they were asked
-     */
-    public ForecastSource(ProviderId providerId, String providerName, String attribution, Instant fetchedAt,
-            Freshness freshness, ProviderRole providerRole, String primaryName, Optional<Instant> cooldownUntil,
-            List<ProviderId> keyRefusedBy) {
-        this(providerId, providerName, attribution, fetchedAt, freshness, providerRole, primaryName, cooldownUntil,
-                keyRefusedBy, Optional.empty());
-    }
 }

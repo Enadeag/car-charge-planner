@@ -25,7 +25,7 @@ class FooterTest {
     private static ForecastSource source(Freshness freshness, ProviderRole role, String primaryName,
             Optional<Instant> cooldownUntil, List<ProviderId> keyRefusedBy) {
         return new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, FETCHED, freshness, role,
-                primaryName, cooldownUntil, keyRefusedBy);
+                primaryName, cooldownUntil, keyRefusedBy, Optional.empty());
     }
 
     private static ForecastSource primary() {
@@ -100,7 +100,8 @@ class FooterTest {
     @Test
     void aFooterKeepsItsOwnListOfTheProvidersThatRefusedTheirKey() {
         var refused = new ArrayList<>(List.of(new ProviderId("open-meteo")));
-        var footer = new Footer(CREDIT, new Footer.Fallback.None(), FETCHED, false, Optional.empty(), refused, Optional.empty());
+        var footer = new Footer(CREDIT, new Footer.Fallback.None(), FETCHED, false, Optional.empty(), refused,
+                Optional.empty());
 
         refused.clear();
 

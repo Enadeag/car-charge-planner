@@ -457,7 +457,7 @@ class EngineTest {
             "2026-07-03T21:59:59Z, 2026-07-03"})
     void aPlansTodayIsTheDayItWasMadeInTheHomesTimeZone(Instant madeAt, LocalDate today) {
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
         var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), new Percent(50), true, Optional.empty(),
                 List.of(), source, 0.4, new Percent(30), new Percent(80));
         assertThat(planned.today()).isEqualTo(today);
@@ -467,7 +467,7 @@ class EngineTest {
     void aPlanWithoutWindowsHasNoNextWindow() {
         var madeAt = Instant.parse("2026-07-03T05:00:00Z");
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH, ProviderRole.PRIMARY,
-                "", Optional.empty(), List.of());
+                "", Optional.empty(), List.of(), Optional.empty());
         var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), new Percent(50), true, Optional.empty(), List.of(), source, 0.4,
                 new Percent(30), new Percent(80));
         assertThat(planned.nextWindow()).isEmpty();
@@ -477,7 +477,7 @@ class EngineTest {
     void theNextWindowIsTheFirstThatHasNotEndedAndAHouseMayUseNothing() {
         var madeAt = DAY.atTime(10, 0).atZone(BRUSSELS).toInstant();
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
         var ended = new Window(madeAt.minus(Duration.ofHours(2)), madeAt,
                 10, 2.3, 4.6, 0);
         var next = new Window(madeAt.plus(Duration.ofHours(1)),

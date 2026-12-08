@@ -46,7 +46,7 @@ class DashboardPreviewTest {
     void thePreviewOfAPlanLeavesOutTheWarningThatAKeyWasRefusedAsSettingsIsNotYetThere() throws Exception {
         var source = new ForecastSource(new ProviderId("forecast-solar"), "Forecast.Solar", "Solar forecast",
                 PlannedDays.TWO_DAYS.madeAt(), Freshness.FRESH, ProviderRole.FALLBACK, "Open-Meteo", Optional.empty(),
-                List.of(OPEN_METEO));
+                List.of(OPEN_METEO), Optional.empty());
         var planned = new Outlook.Planned(PlannedDays.TWO_DAYS.madeAt(), PlannedDays.BRUSSELS,
                 PlannedDays.TWO_DAYS.days(), PlannedDays.TWO_DAYS.batteryLevelPct(), false, Optional.empty(), List.of(),
                 source, 0.4, PlannedDays.TWO_DAYS.minimumPct(), PlannedDays.TWO_DAYS.targetPct());

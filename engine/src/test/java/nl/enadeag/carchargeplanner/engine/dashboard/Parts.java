@@ -25,7 +25,7 @@ final class Parts {
     /** A fresh forecast of the primary provider, fetched at a moment, which no provider refused a key for. */
     static ForecastSource source(Instant fetchedAt) {
         return new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", fetchedAt, Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
     }
 
     /** The footer of {@link #source(Instant)}, for a plan made when it was fetched. */

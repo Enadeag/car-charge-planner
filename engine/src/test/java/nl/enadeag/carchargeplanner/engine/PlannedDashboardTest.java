@@ -38,7 +38,7 @@ class PlannedDashboardTest {
                         new Percent(40), 0, SunnyDays.day(date, 3.4)))
                 .toList();
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", MADE_AT, Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
         return new Outlook.Planned(MADE_AT, SunnyDays.TZ, days, new Percent(40), true, Optional.empty(), List.of(),
                 source, baseloadKw, new Percent(20), new Percent(80));
     }
@@ -81,7 +81,8 @@ class PlannedDashboardTest {
     @Test
     void aPlanWithoutDaysHasTheFooterItsDashboardHas() {
         var busy = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", MADE_AT, Freshness.STALE,
-                ProviderRole.FALLBACK, "Other", Optional.of(MADE_AT.plusSeconds(60)), List.of(new ProviderId("other")));
+                ProviderRole.FALLBACK, "Other", Optional.of(MADE_AT.plusSeconds(60)), List.of(new ProviderId("other")),
+                Optional.empty());
         var withDays = planned(0.4);
         var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, withDays.days(), new Percent(40), true,
                 Optional.empty(), List.of(), busy, 0.4, new Percent(20), new Percent(80));
