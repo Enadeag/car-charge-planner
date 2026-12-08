@@ -385,7 +385,7 @@ dependencies {
 }
 
 /**
- * The floor of the unit tests' coverage (CONTRIBUTING.md, Coverage): JaCoCo's report of `:app`, as AGP makes it from
+ * The floor of the unit tests' coverage (docs/dev/testing.md): JaCoCo's report of `:app`, as AGP makes it from
  * what the JVM tests and the Robolectric tests ran, must cover at least [lines] of its lines and [branches] of its
  * branches, in percent.
  */

@@ -10,7 +10,7 @@ indent_style = space
 indent_size = 4
 max_line_length = 120
 
-# Java resource bundles are read as UTF-8 (CONTRIBUTING.md, Adding a language)
+# Java resource bundles are read as UTF-8 (docs/translating.md)
 [*.properties]
 charset = utf-8
 

@@ -96,7 +96,7 @@ jobs:
       - name: Unit tests and the build's checks
         if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
         run: ./gradlew --continue --stacktrace check
-      # The debug APK to install on a phone (CONTRIBUTING.md, The Android app), kept even when lint or the tests failed;
+      # The debug APK to install on a phone (docs/dev/android.md), kept even when lint or the tests failed;
       # the step fails when the build left no APK. Not for a pull request from a fork, which runs code from outside the
       # repository, nor for Dependabot's (its author, so a re-run by the maintainer skips it too). The attempt is in the
       # name, so a re-run of failed jobs does not meet the artifact of the first attempt.
