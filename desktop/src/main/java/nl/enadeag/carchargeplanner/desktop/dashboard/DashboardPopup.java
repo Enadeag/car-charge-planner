@@ -37,6 +37,9 @@ final class DashboardPopup {
     private final InstantSource clock;
     private Instant closedAt = Instant.EPOCH;
     private Point2D iconPosition = Point2D.ZERO;
+    private DashboardView view;
+    /** The height while it is open: it only grows, so that no day changes it. */
+    private double height;
 
     /**
      * @param icon the app icon, for a taskbar that lists the popup
@@ -105,6 +108,8 @@ final class DashboardPopup {
         var screens = Screen.getScreens().stream().map(Screen::getBounds).toList();
         iconPosition = PopupPlacement.onScreenOrFallback(reported, screens, Screen.getPrimary().getVisualBounds());
         view.setDetachable(true);
+        this.view = view;
+        height = 0;
         content.getChildren().setAll(view);
         if (owned) {
             owner.setX(iconPosition.getX());
@@ -129,6 +134,7 @@ final class DashboardPopup {
     void replace(DashboardView before, DashboardView after) {
         if (content.getChildren().contains(before)) {
             after.setDetachable(true);
+            view = after;
             content.getChildren().setAll(after);
             fit();
         }
@@ -155,8 +161,10 @@ final class DashboardPopup {
     }
 
     /**
-     * Sizes the popup to its content, at most as tall as the screen's free area (the day scrolls inside), and places
-     * it beside the icon. Only while it shows: a hidden window's styles are not resolved, so it would measure wrong.
+     * Sizes the popup to its tallest day, at most as tall as the screen's free area (a longer day scrolls inside), and
+     * places it beside the icon. It keeps that height while it is open: another day changes nothing, and a new plan
+     * or an entry opening only makes it taller. Only while it shows: a hidden window's styles are not resolved, so it
+     * would measure wrong.
      *
      * <p>Measured rather than {@code Stage.sizeToScene()}: that resizes the window at once, where it is now, so a
      * taller day would reach past the screen's edge until the next frame moves it.
@@ -165,7 +173,11 @@ final class DashboardPopup {
         var area = screenOf(iconPosition).getVisualBounds();
         content.applyCss();
         double width = content.prefWidth(-1);
-        double height = Math.min(content.prefHeight(width), area.getHeight() - 2 * PopupPlacement.MARGIN);
+        double cap = area.getHeight() - 2 * PopupPlacement.MARGIN;
+        var insets = content.getInsets();
+        double tallest = view.tallestHeight(width - insets.getLeft() - insets.getRight())
+                + insets.getTop() + insets.getBottom();
+        height = Math.min(Math.max(height, tallest), cap);
         stage.setWidth(width);
         stage.setHeight(height);
         var size = new Dimension2D(width, height);
