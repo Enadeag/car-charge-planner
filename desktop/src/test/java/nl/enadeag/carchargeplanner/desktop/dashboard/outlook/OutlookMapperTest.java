@@ -202,6 +202,16 @@ class OutlookMapperTest {
     }
 
     @Test
+    void aStaleForecastSaysWhyTheRefreshFailedWhenTheEngineKnows() {
+        var stale = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 5, 30),
+                Freshness.STALE, ProviderRole.PRIMARY, "", Optional.empty(), List.of(),
+                Optional.of("Open-Meteo: could not be reached"));
+
+        assertThat(((DashboardModel.Plan) MAPPER.map(planned(stale))).footer())
+                .isEqualTo(CREDIT + " · not refreshed since 05:30 (Open-Meteo: could not be reached)");
+    }
+
+    @Test
     void numbersFollowTheChosenLanguageNotTheSystems() {
         var before = Locale.getDefault();
         Locale.setDefault(Locale.GERMANY);
