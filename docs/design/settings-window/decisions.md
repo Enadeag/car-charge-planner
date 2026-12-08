@@ -2,24 +2,18 @@
 
 What the desktop's Settings and set-up do with a typed number and a typed time, beside [ADR 0011](../../adr/0011-engine-says-what-a-setting-may-be.md). The Android app's forms are in [android/settings.md](../android/settings.md) and the engine's side in [engine/files-and-settings.md](../engine/files-and-settings.md).
 
-### Numbers and the engine's rules
+### Numbers
 
-- A number field holds what was loaded or typed, as it is: nothing is brought into a range, and the field's own value factory (`NumberInput`) does not clamp, where JavaFX's does. A stored value within the engine's rules shows as it is, at the field's decimals, and is saved back exactly when the owner leaves it alone, also when another page or the language is saved (#317).
-- The arrows and the arrow keys stop at the engine's bound, rounded inward to what the field shows (1% for a margin of more than 0, 99% for losses below 100%); a setting without a highest value has no stop. A field starts at 0 before it is loaded, or at its lowest value when 0 is not allowed (#317).
-- A field reads what was typed as the Android app does: a decimal point or comma in either language, a leading minus, ASCII digits, spaces around it left out, and nothing else; it writes its number without a thousands separator, so what it shows reads back the same (#317).
-- A typed number with exactly three digits after its decimal mark, in a field that shows fewer decimals, is refused with "Type the number without a thousands separator.", in both apps, so "1.000" or "1,000" never becomes 1; a field with three decimals or more, such as a coordinate, reads it as typed (#317).
-- On Save and on set-up's Next each field first says what is wrong with its text: "Type a number." for no number, "Type a whole number, without decimals." for decimals in a field of amps or minutes, and the field's limit, as for any value out of range, for a whole number too long for one. Only when every text is a number do the engine's records check the values, and the first value a record refuses shows under its field: one problem per record, as before (#317).
-- A value the engine refuses as out of range says the limit in the field's unit and the owner's number format, in one of five sentences: from … to …, … or more, more than …, more than … and at most …, and … or more and below …. An end that is allowed is named rounded inward, so a value the text names is accepted; an end that is not allowed is named as it is (#317).
-- A problem goes as soon as its field is edited, or another value is put in it; a text that is not a number stays as typed until then (#317).
-- A field under a fold that shows a problem opens the fold and holds it open until the next check finds none: the charger's values, the Car and house page's household use, the Planning page's margin, import tolerance and shortest window, a panel array's losses, and the Location page's coordinates (#317).
+- A number field holds what was loaded or typed, as it is: the field's own value factory (`NumberInput`) does not clamp, where JavaFX's does, so a stored value is saved back exactly when the owner leaves it alone (#317).
+- A field reads a decimal point or comma in either language, as the Android app does, and writes no thousands separator, so what it shows reads back the same (#317).
+- A number with exactly three digits after its decimal mark, in a field that shows fewer decimals, is refused with "Type the number without a thousands separator.", in both apps, so "1.000" never becomes 1 (#317).
+- An allowed end of a range is named rounded inward, so a value the text names is accepted (#317).
+- A problem in a folded field opens the fold and holds it open until the next check finds none (#317).
 
-### Times and the region's clock
+### Times
 
-- Every time the desktop app shows is on the 12- or 24-hour clock of the time locale, through the one formatter in `Messages`: the dashboard, the chart's readout, the tray icon's tooltip, the notifications and the time fields of Settings, set-up and the one-off away entry (#319).
-- The one-off away entry reads the distance as digits only (a sign or separator gets the not-a-whole-number text) and refuses what `OneOffAwayPeriod` would: 0, or above `MAX_DISTANCE_KM`. A period is changed by removing it and adding it again, and the entry opens without the earlier distance (#605).
-- The clock comes from the locale only (`TimeLocale`), read once at start: the first of `LC_ALL`, `LC_TIME` and `LANG`, so KDE Plasma's region time format counts, otherwise Java's format locale, the regional format on Windows. On Windows too a `LANG`, `LC_ALL` or `LC_TIME` in the app's environment, such as from a Git Bash launcher, comes before the regional format. Windows' own time format and GNOME's clock format are not followed, nor a change while the app runs: each took a registry or portal reader of its own, for the few owners who set a clock apart from their region. The C locale, or a language the runtime has no locale data of, leaves the times to the language: a 24-hour clock in English and Dutch.
-- A 12-hour time carries the language's own marker from Java's locale data, with no text of its own to translate: "7:30 pm" in English, with a narrow no-break space, and "7:30 p.m." in Dutch (#319).
-- A time field reads either clock whatever the locale's: hours and minutes from 0:00 to 23:59, a leading zero optional ("7:30" is 07:30); or hours from 1 to 12, minutes optional, with "am", "pm" or the language's own marker before or after them, in any case, with or without dots and a space, a narrow or a no-break one too ("12 am" is 00:00, "12 pm" noon). Anything else, such as "13:00 pm" or "7", is refused with "Type the times as hours and minutes, such as 07:30.", which holds on either clock (#319).
-- The time fields are wider on a 12-hour clock (7 em instead of 4.5), and a weekly away period's row wraps rather than cut off its words (#319).
-- The chart's time axis keeps the hours of a 24-hour clock, "00 03 … 24", on either clock: with a marker, "12 a.m." at midnight runs into "3 a.m." on a chart from midnight to midnight, as in the far north in summer (#319).
-- The settings file keeps the charging hours and the weekly away periods as `HH:mm` on a 24-hour clock, and the log writes its times on a 24-hour clock, whatever the locale's (#319).
+- The clock comes from the locale only (`TimeLocale`), read once at start: the first of `LC_ALL`, `LC_TIME` and `LANG`, so KDE Plasma's region time format counts, otherwise Java's format locale. Windows' own time format and GNOME's clock format are not followed: each took a reader of its own, for the few owners who set a clock apart from their region (#319).
+- A 12-hour time takes the language's marker from Java's locale data, with no text of its own to translate (#319).
+- A time field reads either clock whatever the locale's (#319).
+- The chart's time axis keeps a 24-hour clock on either clock: with a marker, "12 a.m." runs into "3 a.m." on a chart from midnight to midnight, as in the far north in summer (#319).
+- The settings file and the log keep times on a 24-hour clock, whatever the locale's (#319).
