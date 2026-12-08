@@ -47,7 +47,8 @@ Type a distance in **Distance there and back (km)** when you add an away time, a
 
 - The plan makes sure the battery holds the drive when you leave: the drive with a fixed 15% extra, as long drives use more than the average, the daily distance of the days you are away, and your minimum charge level. Solar power may charge above your target level on the day you leave and the day before, and grid advice charges the rest, starting within the [charging hours](#charging-hours).
 - On the day you leave, the battery card has one more line, such as "85% at the departure".
-- The grid advice names the deadline, an hour before you leave: leaving Friday at 08:00 gives "Charge to 85% before Friday 07:00". When even a full battery is not enough, it says how many km the drive is short and to plan a charging stop.
+- The grid advice names the deadline, an hour before you leave: leaving Friday at 08:00 gives "Charge to 85% before Friday 07:00". When even a full battery is not enough, it says how many km the drive is short and to plan a charging stop. When a day after you are back still ends below your minimum, it says so, such as "Once you are back, the car needs another charge for Friday."; that charge is advised once you have left.
+- After you leave, the plan takes the drive off the battery level you entered before it, so it knows the car comes back low; enter the level when you are back for a plan from the real one.
 - On the evening before, from 19:00, a notification asks you to check the battery level, unless you entered one that day. **Enter battery level** opens the entry; a click on the notification does the same.
 
 ## Charging hours

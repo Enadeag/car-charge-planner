@@ -13,6 +13,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.NumberText
@@ -187,11 +188,12 @@ internal class DashboardWords(private val resources: Resources, private val loca
 
     /**
      * @param levels the plan's charge levels, whose minimum the advice's end levels are told against
+     * @param today the day the plan was made, from which a day a week or more ahead is dated
      * @return such as "Without it the battery ends Sunday at 17%, below the minimum of 30%. Set 16 A (3.7 kW), …",
      *     with what the charge cannot fix between them when the battery cannot take what the day needs
      */
-    fun adviceDetail(advice: GridAdviceView, levels: ChargeLevels): String {
-        advice.deadline().orElse(null)?.let { return deadlineDetail(advice, it) }
+    fun adviceDetail(advice: GridAdviceView, levels: ChargeLevels, today: LocalDate): String {
+        advice.deadline().orElse(null)?.let { return deadlineDetail(advice, it, today) }
         val minimum = whole(levels.minimumPct().value())
         val day = inSentence(advice.day())
         val why = if (advice.runsEmpty()) text(R.string.advice_runs_empty, day, minimum)
@@ -219,10 +221,10 @@ internal class DashboardWords(private val resources: Resources, private val loca
     }
 
     /**
-     * The window's energy and what to set, and the km the drive is short, as the desktop's. Without a window nothing
-     * is charged, whatever little energy the engine leaves.
+     * The window's energy and what to set, the km the drive is short, and the day after the return that needs another
+     * charge, as the desktop's. Without a window nothing is charged, whatever little energy the engine leaves.
      */
-    private fun deadlineDetail(advice: GridAdviceView, deadline: Deadline): String {
+    private fun deadlineDetail(advice: GridAdviceView, deadline: Deadline, today: LocalDate): String {
         val window = advice.window().orElse(null)
         val charge = if (window == null) emptyList() else listOf(
             text(R.string.advice_deadline_window, decimal(advice.energyKwh()), inSentence(window.day()),
@@ -233,7 +235,10 @@ internal class DashboardWords(private val resources: Resources, private val loca
         val short = if (kmShort <= 0) emptyList() else listOf(text(
             if (window != null) R.string.advice_deadline_short else R.string.advice_deadline_short_no_window,
             whole(kmShort)))
-        return (charge + short).joinToString(" ")
+        // a day a week or more ahead is dated, as its weekday alone could be this week's
+        val again = deadline.shortAfterReturn().map { text(R.string.advice_deadline_after_return,
+            if (ChronoUnit.DAYS.between(today, it.date()) >= 7) day(it.date()) else inSentence(it)) }.orElse(null)
+        return (charge + short + listOfNotNull(again)).joinToString(" ")
     }
 
     /**

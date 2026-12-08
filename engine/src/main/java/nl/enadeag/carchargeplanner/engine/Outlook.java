@@ -29,7 +29,8 @@ public sealed interface Outlook {
      * @param madeAt when the plan was made
      * @param zone the time zone of the owner's home, in which the days and times are meant
      * @param days the plan of each day, today first
-     * @param batteryLevelPct the battery level the plan starts from
+     * @param batteryLevelPct the battery level the owner entered, or the assumed one; the plan starts from it, less
+     *     the drives with a distance that left since it was entered (#624)
      * @param batteryAssumed true while the battery level is a placeholder, not a reading
      * @param gridAdvice present when the battery would end a day below the minimum charge level and a grid charge can
      *     help

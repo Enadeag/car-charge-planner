@@ -295,8 +295,10 @@ public final class Engine {
                 advice -> announcer.announceDue(planned.days(), advice, planned.forecastSource(), planned.madeAt(),
                         config),
                 () -> announcer.announceDue(planned.days(), planned.forecastSource(), planned.madeAt(), config));
-        // a level entered since the plan was made counts as entered: it is planned with in the next round
-        var level = new PlanLevel(planned.batteryLevelPct(), batteryFile.reading().map(BatteryReading::enteredAt));
+        // a level entered since the plan was made counts as entered: it is planned with in the next round. The check
+        // quotes the level the plan starts from, less the drives that left since the level was entered (#624)
+        var startPct = planned.days().isEmpty() ? planned.batteryLevelPct() : planned.days().get(0).startLevelPct();
+        var level = new PlanLevel(startPct, batteryFile.reading().map(BatteryReading::enteredAt));
         announcer.askBatteryCheckDue(planned.departures(), level, planned.forecastSource(), planned.madeAt(), config);
     }
 
@@ -334,7 +336,8 @@ public final class Engine {
         var entered = batteryFile.reading();
         var battery = entered.map(BatteryReading::level).orElse(ASSUMED_BATTERY_PCT);
         var plan = new Planner(system, config.planning(), away)
-                .planWithDepartures(forecast.steps(), battery, now, announcer.announced());
+                .planWithDepartures(forecast.steps(), battery, entered.map(BatteryReading::enteredAt), now,
+                        announcer.announced());
         var advice = new GridAdvisor(system, config.planning(), away).advise(plan, forecast.steps(), now);
         var planning = config.planning();
         return new Outlook.Planned(now, system.timezone(), plan.days(), battery, entered.isEmpty(), advice,
@@ -421,7 +424,8 @@ public final class Engine {
 
     /**
      * Stores an away period entered by hand, so the next plan leaves that time free. Periods that ended more than a
-     * day ago are forgotten at the same time. Its listeners are told after it, also when it fails.
+     * day ago are forgotten at the same time, except one with a distance that left after the battery level was
+     * entered, as the plan still takes its drive off that level. Its listeners are told after it, also when it fails.
      *
      * @param period the time the car is away, with or without a distance, starting at {@link Moments#EARLIEST} or
      *     later and ending before {@link Moments#END}; one that is stored already is kept once
@@ -432,7 +436,8 @@ public final class Engine {
      */
     public List<OneOffAwayPeriod> addAwayPeriod(OneOffAwayPeriod period) throws IOException {
         convertTrips();
-        return thenTell(() -> awayFile.add(period, clock.instant()));
+        return thenTell(() -> awayFile.add(period, clock.instant(),
+                batteryFile.reading().map(BatteryReading::enteredAt)));
     }
 
     /**

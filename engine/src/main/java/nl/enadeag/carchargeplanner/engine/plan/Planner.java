@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -97,9 +98,28 @@ public final class Planner {
      * @param announced the windows the owner has been told about, possibly none
      * @return the days from today to the last day of the forecast, at most {@link #MAX_DAYS}, and each departure with a
      *     distance after now and before the last of those days ends
+     * @see #planWithDepartures(List, Percent, Optional, Instant, List)
      */
     public Plan planWithDepartures(List<ForecastStep> forecast, Percent levelPct, Instant now,
             List<Window> announced) {
+        return planWithDepartures(forecast, levelPct, Optional.empty(), now, announced);
+    }
+
+    /**
+     * As {@link #planWithDepartures(List, Percent, Instant, List)}, from a level the owner entered at a moment: a
+     * departure with a distance that left after that moment, up to now, keeps counting (#624). Its drive, and the daily
+     * distance of its days from that moment up to now, come off the level, not below 0, so the plan keeps the car at
+     * the level it is back with. The daily distance from now on is the plan's own, as for every day.
+     *
+     * @param forecast the forecast to plan on, in any order; empty gives an empty plan
+     * @param levelPct the battery level the owner entered
+     * @param enteredAt the moment the level was entered; empty for an assumed level, which is taken as the level now
+     * @param now the current moment; nothing is planned before it
+     * @param announced the windows the owner has been told about, possibly none
+     * @return the plan, as {@link #planWithDepartures(List, Percent, Instant, List)} gives it
+     */
+    public Plan planWithDepartures(List<ForecastStep> forecast, Percent levelPct, Optional<Instant> enteredAt,
+            Instant now, List<Window> announced) {
         if (forecast.isEmpty() || !Moments.within(now)) {
             return new Plan(List.of(), List.of());
         }
@@ -115,7 +135,9 @@ public final class Planner {
         var todayStart = today(now).atStartOfDay(zone).toInstant();
         var carried = running.stream().filter(window -> window.start().isBefore(todayStart)).toList();
         // not a solar window of today: its remaining charge is in the battery before today's charging
-        double startPct = withRunning(levelPct.value(), preferences.targetPct().value(), carried);
+        double levelNowPct = enteredAt.map(entered -> Math.max(0, levelPct.value() - departedPct(entered, now)))
+                .orElse(levelPct.value());
+        double startPct = withRunning(levelNowPct, preferences.targetPct().value(), carried);
         var input = new Input(steps, startPct, now, running,
                 WindowFinder.byDay(runsBeside(steps, now, running), zone), stepsByDay(steps),
                 end.minusNanos(1).atZone(zone).toLocalDate());
@@ -166,6 +188,40 @@ public final class Planner {
                             preferences.minimumPct().value() + drivePct + daysAwayDrivingPct(period, now));
                 })
                 .toList();
+    }
+
+    /**
+     * What the departures with a distance that left after a level was entered, up to now, took since: their drive, and
+     * the daily distance of their days from that moment up to now.
+     */
+    private double departedPct(Instant entered, Instant now) {
+        return away.oneOff().stream()
+                .distinct()
+                .filter(period -> period.distanceKm().isPresent())
+                .filter(period -> period.start().isAfter(entered) && !period.start().isAfter(now))
+                .mapToDouble(period -> drivePct(period.distanceKm().getAsInt())
+                        + daysAwayDrivenPct(period, entered, now))
+                .sum();
+    }
+
+    /**
+     * The daily distance of the days an away period lasts, for the part of them between two moments; only the days
+     * from the later of its start and {@code from} to the earlier of its end and {@code to} are visited.
+     */
+    private double daysAwayDrivenPct(OneOffAwayPeriod period, Instant from, Instant to) {
+        if (!period.end().isAfter(from)) {
+            return 0;
+        }
+        var first = Hours.latest(period.start(), from).atZone(zone).toLocalDate();
+        var last = Hours.earliest(period.end().minusNanos(1), to).atZone(zone).toLocalDate();
+        double days = 0;
+        for (var date = first; !date.isAfter(last); date = date.plusDays(1)) {
+            var dayStart = date.atStartOfDay(zone).toInstant();
+            var dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
+            double hours = Hours.between(Hours.latest(dayStart, from), Hours.earliest(dayEnd, to));
+            days += Math.max(0, hours) / Hours.between(dayStart, dayEnd);
+        }
+        return days * dailyDrivingPct();
     }
 
     /**

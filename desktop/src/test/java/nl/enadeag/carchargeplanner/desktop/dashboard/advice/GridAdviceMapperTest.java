@@ -26,11 +26,11 @@ class GridAdviceMapperTest {
 
     private static GridAdviceView departure(double kmShort, Optional<GridWindow> window) {
         return new GridAdviceView(SATURDAY, 11.0, 40, 85, kmShort > 0, false, window,
-                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), kmShort)));
+                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), kmShort, Optional.empty())));
     }
 
     private static GridAdviceModel map(GridAdviceView advice, Language language) {
-        return new GridAdviceMapper(BRUSSELS, LEVELS, new Messages(language)).map(advice);
+        return new GridAdviceMapper(BRUSSELS, TODAY, LEVELS, new Messages(language)).map(advice);
     }
 
     @Test
@@ -57,9 +57,34 @@ class GridAdviceMapperTest {
     }
 
     @Test
+    void aDayAfterTheReturnThatNeedsAnotherChargeIsNamedLast() {
+        var window = Optional.of(new GridWindow(NIGHT, FRIDAY, new Percent(100)));
+        var monday = new DayName.Other(TODAY.plusDays(3));
+        var advice = new GridAdviceView(SATURDAY, 11.0, 40, 85, true, false, window,
+                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), 42.2, Optional.of(monday))));
+
+        assertThat(map(advice, Language.ENGLISH).detail()).endsWith("Even then the drive is 43 km short. Plan a "
+                + "charging stop. Once you are back, the car needs another charge for Monday.");
+        assertThat(map(advice, Language.DUTCH).detail())
+                .endsWith("Plan een laadstop. Na thuiskomst is voor maandag nog een keer laden nodig.");
+    }
+
+    @Test
+    void aDayAfterTheReturnAWeekOrMoreAheadIsDated() {
+        var later = new DayName.Other(TODAY.plusDays(10));
+        var advice = new GridAdviceView(SATURDAY, 11.0, 40, 85, false, false, Optional.empty(),
+                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), 0, Optional.of(later))));
+
+        assertThat(map(advice, Language.ENGLISH).detail())
+                .isEqualTo("Once you are back, the car needs another charge for Mon 13 Jul.");
+        assertThat(map(advice, Language.DUTCH).detail()).isEqualTo("Na thuiskomst is voor ma 13 jul nog een keer laden "
+                + "nodig.");
+    }
+
+    @Test
     void withoutAWindowNothingIsChargedWhateverTinyEnergyIsLeftAndTheKmShortAreSaidWithoutEvenThen() {
         var advice = new GridAdviceView(SATURDAY, 0.04, 0, 0, true, true, Optional.empty(),
-                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), 120.5)));
+                Optional.of(new Deadline(SATURDAY, at(TODAY.plusDays(1), 7, 0), 120.5, Optional.empty())));
 
         var english = map(advice, Language.ENGLISH);
         var dutch = map(advice, Language.DUTCH);

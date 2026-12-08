@@ -236,6 +236,20 @@ class EngineTest {
     }
 
     @Test
+    void aDriveThatLeftAfterTheEnteredLevelComesOffItInTheNextPlan() throws IOException {
+        // 100 km take 34.5 % of the 60 kWh battery; 40 km a day take 12 %, 2.5 % from 07:00 to 12:00 (#624)
+        var engine = engine(clockAt(7));
+        engine.setBatteryLevel(new Percent(72));
+        engine.addAwayPeriod(new OneOffAwayPeriod(DAY.atTime(8, 0).atZone(BRUSSELS).toInstant(),
+                DAY.atTime(10, 0).atZone(BRUSSELS).toInstant()).withDistance(100));
+
+        var planned = planned(engine(clockAt(12)));
+
+        assertThat(planned.batteryLevelPct()).isEqualTo(new Percent(72));
+        assertThat(planned.days().get(0).startLevelPct().value()).isCloseTo(35, within(1e-9));
+    }
+
+    @Test
     void untilALevelIsEnteredThePlanSaysItsLevelIsAssumed() {
         var planned = planned(engine(clockAt(7)));
 
