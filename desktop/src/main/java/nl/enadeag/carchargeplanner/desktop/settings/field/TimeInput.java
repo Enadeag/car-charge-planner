@@ -9,7 +9,7 @@ import javafx.scene.Node;
 import javafx.scene.control.TextField;
 
 /**
- * A time of day as hours and minutes, such as 07:30 or 7:30 am on the system's clock, written and read by
+ * A time of day as hours and minutes, such as 07:30 or 7:30 am on the time locale's clock, written and read by
  * {@link TimeText}.
  */
 public final class TimeInput implements Input {
@@ -21,7 +21,7 @@ public final class TimeInput implements Input {
     /**
      * Makes the field, at midnight until {@link #load(LocalTime)}.
      *
-     * @param messages the owner's language and the system's clock, which the time is shown on
+     * @param messages the owner's language and the time locale's clock, which the time is shown on
      */
     public TimeInput(Messages messages) {
         this.messages = messages;

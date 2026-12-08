@@ -21,7 +21,7 @@ public final class TimeSpanInput implements Input {
      * Makes the field, at 00:00 and 00:00 until {@link #load(LocalTime, LocalTime)}.
      *
      * @param between the word between the times, such as "and", in the owner's language
-     * @param messages the owner's language and the system's clock, which the times are shown on
+     * @param messages the owner's language and the time locale's clock, which the times are shown on
      */
     public TimeSpanInput(String between, Messages messages) {
         start = new TimeInput(messages);

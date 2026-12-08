@@ -69,7 +69,7 @@ class SolarChartMapperTest {
 
     /**
      * The marks stay the hours of a 24-hour clock: with a marker, "12 a.m." at midnight runs into "3 a.m." on a chart
-     * from midnight to midnight, at every text size. The readout's time follows the system's clock.
+     * from midnight to midnight. The readout's time follows the time locale's clock.
      */
     @Test
     void onA12HourClockTheMarksStayTwoDigitHoursAndTheReadoutHasItsMarker() {
