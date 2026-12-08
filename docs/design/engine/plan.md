@@ -41,6 +41,8 @@ How the planner makes a plan, where the code alone does not say why: its horizon
 - Its charge is done an hour before the departure. When no window can be, it charges at the highest current until the car leaves, and what is still short shows as km short (ADR 0012, #604).
 - Its charge limit adds the daily distance of the days between the window and the departure, as the window charges after its own day's driving (#511).
 - The days a departure covers get no advice of their own (ADR 0012).
+- A departure that left after the battery level was entered keeps counting: its drive, and the daily distance of its days up to now, come off that level, so the next dip after the return gets its advice from the return on; an assumed level is taken as it is. The away file keeps such a departure until a level is entered after it, and the evening-before battery check quotes the level the plan starts from (#624).
+- Before it, the departure's advice names the first day after the return, before the next departure, that ends below the minimum even with its charge, as text only; that day's charge waits for the departure (#558, #624).
 
 ### The charging hours
 

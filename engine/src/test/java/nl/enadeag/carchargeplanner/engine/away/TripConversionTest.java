@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -101,7 +102,7 @@ class TripConversionTest {
         conversion().run();
 
         away().remove(away().periods().get(0));
-        away().add(period("2026-07-10T07:00:00Z", "2026-07-10T18:00:00Z"), NOW);
+        away().add(period("2026-07-10T07:00:00Z", "2026-07-10T18:00:00Z"), NOW, Optional.empty());
 
         assertThat(away().tripsConverted()).isTrue();
     }

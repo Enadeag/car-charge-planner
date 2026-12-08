@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import nl.enadeag.carchargeplanner.android.R
@@ -238,7 +239,7 @@ private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZon
                     Text(stringResource(R.string.home_zone, dashboard.zone.id))
                 }
                 DayCard(day, words)
-                dashboard.adviceOn(day)?.let { GridAdviceCard(it, dashboard.levels, words) }
+                dashboard.adviceOn(day)?.let { GridAdviceCard(it, dashboard.levels, day.name().date(), words) }
                 SolarCard(day, words)
                 BatteryCard(day, dashboard.levels, words, battery.takeIf { day.name() is DayName.Today })
                 AwayList(dashboard, day, words, away, inView = index == selected)
@@ -333,12 +334,12 @@ private fun DayCard(day: DashboardDay, words: DashboardWords) {
 
 /** Grid advice, on today's tab: how much, when, why and what to set. */
 @Composable
-private fun GridAdviceCard(advice: GridAdviceView, levels: ChargeLevels, words: DashboardWords) {
+private fun GridAdviceCard(advice: GridAdviceView, levels: ChargeLevels, today: LocalDate, words: DashboardWords) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SourceChip(stringResource(R.string.advice_label), LocalSourceColours.current.of(EnergySource.GRID))
             Text(words.adviceTitle(advice), style = MaterialTheme.typography.titleMedium)
-            Text(words.adviceDetail(advice, levels), style = MaterialTheme.typography.bodyMedium)
+            Text(words.adviceDetail(advice, levels, today), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

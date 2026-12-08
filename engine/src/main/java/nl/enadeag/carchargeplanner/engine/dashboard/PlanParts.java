@@ -20,7 +20,8 @@ import java.util.Optional;
  * @param zone the home's time zone, never null, in which the days and times are meant
  * @param days the plan of each day, today first, never null; may be empty
  * @param baseloadKw the baseload in kW, 0 or more
- * @param batteryLevelPct the battery level the plan starts from, never null
+ * @param batteryLevelPct the battery level the owner entered, or the assumed one, never null; the plan starts from
+ *     it, less the drives with a distance that left since it was entered (#624)
  * @param batteryAssumed true while the battery level is a placeholder, not a reading
  * @param gridAdvice the plan's grid advice; empty when it gives none
  * @param minimumPct the minimum charge level, never null

@@ -3,9 +3,12 @@ package nl.enadeag.carchargeplanner.desktop.dashboard.advice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels;
+import nl.enadeag.carchargeplanner.engine.dashboard.DayName;
 import nl.enadeag.carchargeplanner.engine.dashboard.Deadline;
 import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.StringJoiner;
 
 /** The engine's grid advice in words, with the days named as the tabs name them. */
@@ -13,18 +16,22 @@ public final class GridAdviceMapper {
 
     private final Messages messages;
     private final ZoneId zone;
+    private final LocalDate today;
     private final ChargeLevels levels;
 
     /**
-     * Makes the mapper for one home: its zone, the plan's levels and the texts.
+     * Makes the mapper for one home: its zone, the plan's day, the plan's levels and the texts.
      *
      * @param zone the home's time zone, in which the window's times are told; never null
+     * @param today the day the plan was made, in the home's zone, from which a day a week or more ahead is dated;
+     *     never null
      * @param levels the plan's charge levels, whose minimum the advice's end level is told against; never null
      * @param messages the texts, in the owner's language; never null
      */
-    public GridAdviceMapper(ZoneId zone, ChargeLevels levels, Messages messages) {
+    public GridAdviceMapper(ZoneId zone, LocalDate today, ChargeLevels levels, Messages messages) {
         this.messages = messages;
         this.zone = zone;
+        this.today = today;
         this.levels = levels;
     }
 
@@ -42,7 +49,8 @@ public final class GridAdviceMapper {
 
     /**
      * The advice for a departure with a distance: the level to charge to and the deadline, what that takes and when,
-     * and the km the drive is still short when even a full battery is not enough.
+     * the km the drive is still short when even a full battery is not enough, and the day after the return that needs
+     * another charge.
      */
     private GridAdviceModel deadline(GridAdviceView advice, Deadline deadline) {
         var day = messages.inSentence(deadline.day());
@@ -65,7 +73,15 @@ public final class GridAdviceMapper {
             detail.add(messages.text(advice.window().isPresent() ? TextKey.ADVICE_DEADLINE_SHORT
                     : TextKey.ADVICE_DEADLINE_SHORT_NO_WINDOW, messages.whole(kmShort)));
         }
+        deadline.shortAfterReturn().ifPresent(later -> detail.add(messages.text(TextKey.ADVICE_DEADLINE_AFTER_RETURN,
+                laterDay(later))));
         return new GridAdviceModel(messages.text(TextKey.ADVICE_LABEL), title, detail.toString());
+    }
+
+    /** A day after the return, dated when it is a week or more ahead, as its weekday alone could be this week's. */
+    private String laterDay(DayName later) {
+        return ChronoUnit.DAYS.between(today, later.date()) >= 7 ? messages.dateInSentence(later)
+                : messages.inSentence(later);
     }
 
     private GridAdviceModel day(GridAdviceView advice) {

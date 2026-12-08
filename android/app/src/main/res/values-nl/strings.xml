@@ -218,6 +218,7 @@
   <string name="advice_deadline_window">Dat is %1$s kWh uit het net: %2$s %3$s.</string>
   <string name="advice_deadline_short">Zelfs dan komt de rit %1$s km tekort. Plan een laadstop.</string>
   <string name="advice_deadline_short_no_window">De rit komt %1$s km tekort. Plan een laadstop.</string>
+  <string name="advice_deadline_after_return">Na thuiskomst is voor %1$s nog een keer laden nodig.</string>
   <string name="advice_set">Stel %1$d A in (%2$s kW), en een laadlimiet van %3$s%% in de auto of de laadpaal.</string>
   <string name="advice_no_room">Er is geen dag ervoor met ruimte om uit het net te laden.</string>
   <string name="advice_runs_empty">Anders raakt de accu %1$s leeg; het minimum is %2$s%%.</string>

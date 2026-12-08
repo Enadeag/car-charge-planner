@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Predicate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -81,48 +82,63 @@ public final class AwayFile {
 
     /**
      * Stores one more period; one that is stored already is kept once. Periods that ended more than a day before now
-     * are dropped at the same time.
+     * are dropped at the same time, except one with a distance that left after the battery level was entered, as the
+     * plan still takes its drive off that level (#624).
      *
      * @param period the period to add
      * @param now the current moment, which decides which periods are old
+     * @param levelEnteredAt when the battery level the plan starts from was entered; empty for an assumed level
      * @return the stored periods after the change, in order of their start
      * @throws IOException when the period starts or ends outside the engine's range of moments, so reading it back
      *     would count it as damaged, when the file could not be written, or when it exists but could not be used; it
      *     is then left as it was
      */
-    public synchronized List<OneOffAwayPeriod> add(OneOffAwayPeriod period, Instant now) throws IOException {
-        return addAll(List.of(period), now);
+    public synchronized List<OneOffAwayPeriod> add(OneOffAwayPeriod period, Instant now,
+            Optional<Instant> levelEnteredAt) throws IOException {
+        return addAll(List.of(period), now, levelEnteredAt);
     }
 
     /**
-     * Stores more periods in one write; one that is stored already is kept once. Periods that ended more than a day
-     * before now are dropped at the same time.
+     * Stores more periods in one write; one that is stored already is kept once. Old periods are dropped at the same
+     * time, as {@link #add(OneOffAwayPeriod, Instant, Optional)} drops them.
      *
      * @param added the periods to add, possibly none
      * @param now the current moment, which decides which periods are old
+     * @param levelEnteredAt when the battery level the plan starts from was entered; empty for an assumed level
      * @return the stored periods after the change, in order of their start
-     * @throws IOException as {@link #add(OneOffAwayPeriod, Instant)}; nothing is added then
+     * @throws IOException as {@link #add(OneOffAwayPeriod, Instant, Optional)}; nothing is added then
      */
-    public synchronized List<OneOffAwayPeriod> addAll(List<OneOffAwayPeriod> added, Instant now) throws IOException {
-        return add(added, now, false);
+    public synchronized List<OneOffAwayPeriod> addAll(List<OneOffAwayPeriod> added, Instant now,
+            Optional<Instant> levelEnteredAt) throws IOException {
+        return add(added, now, false, period -> stillCounts(period, levelEnteredAt));
     }
 
     /**
-     * Stores an older version's trips as away periods, as {@link #addAll(List, Instant)} does, and records in the same
-     * write that they were converted.
+     * Stores an older version's trips as away periods, and records in the same write that they were converted. Periods
+     * that ended more than a day before now are dropped, except those with a distance, which the next change decides
+     * on, as the battery level is not known here.
      *
      * @param converted the trips as away periods, possibly none
      * @param now the current moment, which decides which periods are old
      * @return the stored periods after the change, in order of their start
-     * @throws IOException as {@link #add(OneOffAwayPeriod, Instant)}; nothing is added or recorded then
+     * @throws IOException as {@link #add(OneOffAwayPeriod, Instant, Optional)}; nothing is added or recorded then
      */
     public synchronized List<OneOffAwayPeriod> addConvertedTrips(List<OneOffAwayPeriod> converted, Instant now)
             throws IOException {
-        return add(converted, now, true);
+        return add(converted, now, true, period -> period.distanceKm().isPresent());
     }
 
-    private List<OneOffAwayPeriod> add(List<OneOffAwayPeriod> added, Instant now, boolean tripsConverted)
-            throws IOException {
+    /** Whether a period with a distance left after the battery level was entered, so the plan still counts it. */
+    private static boolean stillCounts(OneOffAwayPeriod period, Optional<Instant> levelEnteredAt) {
+        return period.distanceKm().isPresent()
+                && levelEnteredAt.filter(entered -> period.start().isAfter(entered)).isPresent();
+    }
+
+    /**
+     * @param keptAfterEnd whether a period that ended more than a day ago is kept all the same
+     */
+    private List<OneOffAwayPeriod> add(List<OneOffAwayPeriod> added, Instant now, boolean tripsConverted,
+            Predicate<OneOffAwayPeriod> keptAfterEnd) throws IOException {
         for (var period : added) {
             if (!withinRange(period.start(), period.end())) {
                 throw new IOException("an away period must start at " + Moments.EARLIEST + " or later and end before "
@@ -132,7 +148,8 @@ public final class AwayFile {
         var keepFrom = now.minus(KEEP_AFTER_END);
         var stored = storedForChange();
         var periods = new ArrayList<>(stored.periods().stream()
-                .filter(period -> period.end().isAfter(keepFrom) && !added.contains(period))
+                .filter(period -> period.end().isAfter(keepFrom) || keptAfterEnd.test(period))
+                .filter(period -> !added.contains(period))
                 .toList());
         added.stream().distinct().forEach(periods::add);
         periods.sort(Comparator.comparing(OneOffAwayPeriod::start));

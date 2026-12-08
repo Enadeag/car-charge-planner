@@ -61,7 +61,8 @@ public final class GridAdvisor {
      * most 100) by an hour before it, in the window that takes the least from the grid, on a tie the latest, starting
      * within the charging hours; when it is too late for that, from now, or from the next start of the charging
      * hours, until the car leaves. Its charge limit is what it needs plus the daily distance of the days between the
-     * window's day and the departure's. When even a full battery is not enough, the advice names the km short.
+     * window's day and the departure's. When even a full battery is not enough, the advice names the km short. It
+     * also names the first day after the return that needs another charge, which is advised once the car has left.
      *
      * <p>A day's advice is for the worst day that ends below the minimum after its planned solar charging and driving,
      * so a dip that solar charging fixes in time gives no advice, or whose driving runs the car out. The dips count
@@ -100,7 +101,7 @@ public final class GridAdvisor {
         plan.carried().forEach(window -> planned.add(new BlockedTime(window.start(), window.end())));
         if (shortDeparture.isPresent()
                 && (dips.isEmpty() || !date(shortDeparture.get().away().start()).isAfter(dips.get(0).date()))) {
-            return Optional.of(departureAdvice(shortDeparture.get(), departures, forecast, now, planned));
+            return Optional.of(departureAdvice(days, shortDeparture.get(), departures, forecast, now, planned));
         }
         var firstDip = dips.get(0).date();
         var split = days.stream()
@@ -144,8 +145,8 @@ public final class GridAdvisor {
      * advice: its end level is the level the car would be back with, the departure level less what the departure
      * takes, and its deficit what that is below the minimum.
      */
-    private GridAdvice departureAdvice(Departure departure, List<Departure> departures, List<ForecastStep> forecast,
-            Instant now, List<BlockedTime> planned) {
+    private GridAdvice departureAdvice(List<DayPlan> days, Departure departure, List<Departure> departures,
+            List<ForecastStep> forecast, Instant now, List<BlockedTime> planned) {
         double requiredPct = departure.requiredPct();
         double neededPct = Math.min(100, requiredPct);
         double levelPct = departure.levelPct().value();
@@ -175,7 +176,40 @@ public final class GridAdvisor {
         double kmShort = leftPct > MIN_DEFICIT_PCT ? kmFor(leftPct) : 0;
         double endLevelPct = levelPct - (requiredPct - preferences.minimumPct().value());
         return new GridAdvice(date(departure.away().start()), endLevelPct, requiredPct - levelPct,
-                energyKwh(chargePct), endLevelPct + chargePct, window, limit, Optional.of(departure), kmShort);
+                energyKwh(chargePct), endLevelPct + chargePct, window, limit, Optional.of(departure), kmShort,
+                shortAfterReturn(days, departure, departures, Math.max(0, endLevelPct + chargePct)
+                        - Math.max(0, endLevelPct)));
+    }
+
+    /**
+     * The first day after a departure's return, before the next departure leaves, that ends below the minimum even
+     * with what the departure's charge leaves in the battery after the return, as far as the days up to it keep that.
+     *
+     * @param chargeAddsPct how much higher the battery is back with the departure's charge than the plan counts
+     *     without it
+     */
+    private Optional<LocalDate> shortAfterReturn(List<DayPlan> days, Departure departure, List<Departure> departures,
+            double chargeAddsPct) {
+        var back = date(departure.away().end().minusNanos(1));
+        var nextLeaves = departures.stream()
+                .map(next -> next.away().start())
+                .filter(leaves -> leaves.isAfter(departure.away().start()))
+                .map(this::date)
+                .findFirst();
+        double keptPct = chargeAddsPct;
+        for (var day : days) {
+            if (!day.date().isAfter(back)) {
+                continue;
+            }
+            if (nextLeaves.isPresent() && !day.date().isBefore(nextLeaves.get())) {
+                break;
+            }
+            keptPct = Math.min(keptPct, keptThroughPct(day));
+            if (endLevelPct(day) + keptPct < preferences.minimumPct().value() - MIN_DEFICIT_PCT) {
+                return Optional.of(day.date());
+            }
+        }
+        return Optional.empty();
     }
 
     /**

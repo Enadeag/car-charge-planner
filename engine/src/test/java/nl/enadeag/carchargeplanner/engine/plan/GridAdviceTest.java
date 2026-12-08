@@ -29,6 +29,12 @@ class GridAdviceTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void aDayShortAfterTheReturnWithoutADepartureIsRefused() {
+        assertThatThrownBy(() -> new GridAdvice(DAY, 20, 10, 7.8, 30, Optional.empty(), Optional.empty(),
+                Optional.empty(), 0, Optional.of(DAY.plusDays(1)))).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @ParameterizedTest
     @CsvSource({"-58.01", "30.01", "NaN"})
     void aChargedEndLevelOutsideTheEndLevelAndTheMinimumIsRefused(double chargedEndLevelPct) {

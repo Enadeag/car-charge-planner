@@ -296,6 +296,8 @@
   <!-- what the drive is still short, after a window and without one; %1$s the km, rounded up -->
   <string name="advice_deadline_short">Even then the drive is %1$s km short. Plan a charging stop.</string>
   <string name="advice_deadline_short_no_window">The drive is %1$s km short. Plan a charging stop.</string>
+  <!-- the day after the return that needs another charge once the car is back: %1$s the day as in a sentence -->
+  <string name="advice_deadline_after_return">Once you are back, the car needs another charge for %1$s.</string>
   <string name="advice_set">Set %1$d A (%2$s kW), and a charge limit of %3$s%% in the car or the charger.</string>
   <string name="advice_no_room">No day before it has room for a grid charge.</string>
   <!-- %1$s the day as in a sentence (today, tomorrow, Sunday); %2$s the minimum charge level, written already -->
