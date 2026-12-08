@@ -117,6 +117,8 @@ public enum TextKey {
     ADVICE_DEADLINE_SHORT,
     /** What the departure's drive is short when no charge fits: {0} the km short. */
     ADVICE_DEADLINE_SHORT_NO_WINDOW,
+    /** The day after the return that needs another charge once the car is back: {0} the day in a sentence. */
+    ADVICE_DEADLINE_AFTER_RETURN,
     /** Why the grid charge, when the battery would run empty: {0} the day in a sentence, {1} the minimum in %. */
     ADVICE_RUNS_EMPTY,
     /** Why the grid charge: {0} the day in a sentence, {1} the end level in %, {2} the minimum in %. */

@@ -113,7 +113,8 @@ public final class OutlookMapper {
     private DashboardModel.Plan plan(Outlook.Planned planned, List<OneOffAwayPeriod> away) {
         var dashboard = planned.dashboard(away);
         var dayMapper = new DayMapper(messages, dashboard.zone(), dashboard.levels());
-        var grid = new GridAdviceMapper(dashboard.zone(), dashboard.levels(), messages);
+        var grid = new GridAdviceMapper(dashboard.zone(), dashboard.madeAt().atZone(dashboard.zone()).toLocalDate(),
+                dashboard.levels(), messages);
         var days = dashboard.days().stream()
                 .map(day -> {
                     var model = dayMapper.map(day);

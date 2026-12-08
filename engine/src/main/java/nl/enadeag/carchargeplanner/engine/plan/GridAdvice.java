@@ -39,10 +39,14 @@ import java.util.Optional;
  * @param kmShort how many km of the departure's drive the battery cannot hold even with the charge, more than 0 when
  *     it leaves more than 1 percentage point short, as when the departure needs more than a full battery; 0 otherwise
  *     and for a day's advice
+ * @param shortAfterReturn for a departure's advice, the first day after the return, before the next departure, that
+ *     ends more than 1 percentage point below the minimum even with the advised charge, so it needs another charge
+ *     once the car is back; that charge is advised once the departure has left (#624). Empty when there is none and
+ *     for a day's advice
  */
 public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, double energyKwh,
         double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct,
-        Optional<Departure> departure, double kmShort) {
+        Optional<Departure> departure, double kmShort, Optional<LocalDate> shortAfterReturn) {
 
     /**
      * Checks that the charge limit goes with the window, that the charged end level lies between the end level and
@@ -50,12 +54,16 @@ public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, d
      *
      * @throws IllegalArgumentException when there is a window without a charge limit, or a charge limit without one,
      *     when the charged end level is NaN, below the end level or above the end level plus the deficit, or when the
-     *     km short are negative, not finite, or more than 0 without a departure
+     *     km short are negative, not finite, or more than 0 without a departure, or when there is a day short after
+     *     the return without a departure
      */
     public GridAdvice {
         if (!(kmShort >= 0) || Double.isInfinite(kmShort) || kmShort > 0 && departure.isEmpty()) {
             throw new IllegalArgumentException("only a departure's advice has km short, finite and 0 or more, not "
                     + kmShort);
+        }
+        if (shortAfterReturn.isPresent() && departure.isEmpty()) {
+            throw new IllegalArgumentException("only a departure's advice has a day short after the return");
         }
         if (window.isPresent() != chargeLimitPct.isPresent()) {
             throw new IllegalArgumentException("a grid advice has a charge limit exactly when it has a window");
@@ -80,7 +88,8 @@ public record GridAdvice(LocalDate day, double endLevelPct, double deficitPct, d
      */
     public GridAdvice(LocalDate day, double endLevelPct, double deficitPct, double energyKwh,
             double chargedEndLevelPct, Optional<Window> window, Optional<Percent> chargeLimitPct) {
-        this(day, endLevelPct, deficitPct, energyKwh, chargedEndLevelPct, window, chargeLimitPct, Optional.empty(), 0);
+        this(day, endLevelPct, deficitPct, energyKwh, chargedEndLevelPct, window, chargeLimitPct, Optional.empty(), 0,
+                Optional.empty());
     }
 
     /**

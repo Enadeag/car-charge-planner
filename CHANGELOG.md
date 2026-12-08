@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- After a departure with a distance, the plan no longer forgets the drive: until you enter a new battery level, it takes the drive off the level you entered before, so a day after the return that runs short gets grid advice from the return on. Before the departure, its grid advice names that day ("Once you are back, the car needs another charge for Friday.") (#624).
+
+### Android
+- The grid advice for a departure with a distance names the day after the return that needs another charge, as on the desktop (#624).
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

@@ -62,7 +62,8 @@ final class TrayStatusMapper {
         // advice, which ignores them
         var dashboard = planned.dashboard(List.of());
         var advice = dashboard.gridAdvice()
-                .map(new GridAdviceMapper(dashboard.zone(), dashboard.levels(), messages)::map);
+                .map(new GridAdviceMapper(dashboard.zone(), dashboard.madeAt().atZone(dashboard.zone()).toLocalDate(),
+                        dashboard.levels(), messages)::map);
         if (advice.isPresent()) {
             return new TrayStatus(StatusDot.GRID, advice.get().title());
         }

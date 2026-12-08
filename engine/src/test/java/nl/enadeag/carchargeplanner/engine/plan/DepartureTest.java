@@ -2,6 +2,7 @@ package nl.enadeag.carchargeplanner.engine.plan;
 
 import static nl.enadeag.carchargeplanner.engine.plan.Forecasts.PREFERENCES;
 import static nl.enadeag.carchargeplanner.engine.plan.Forecasts.at;
+import static nl.enadeag.carchargeplanner.engine.plan.Forecasts.bellDay;
 import static nl.enadeag.carchargeplanner.engine.plan.Forecasts.bellDays;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -14,6 +15,7 @@ import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -229,5 +231,204 @@ class DepartureTest {
         assertThat(saturday.chargeToPct().value()).isCloseTo(90.03, within(1e-9));
         assertThat(saturday.levelAfterChargingPct().value()).isCloseTo(90.03, within(1e-9));
         assertThat(advised.departure().levelPct().value()).isCloseTo(90.03, within(1e-9));
+    }
+
+    /** The owner's case of #624: Tuesday 8 December, with little sun. */
+    private static final LocalDate TUE = LocalDate.of(2026, 12, 8);
+    private static final LocalDate THU = TUE.plusDays(2);
+    private static final LocalDate FRI_AFTER = THU.plusDays(1);
+    /** 69 kWh, 17 kWh per 100 km and 40 km a week. */
+    private static final HomeSystem OWNERS_CAR = Forecasts.withCar(new Car(69, 17, 5.714), Phases.ONE);
+
+    private static List<ForecastStep> december() {
+        var forecast = new ArrayList<ForecastStep>();
+        for (int i = 0; i < 5; i++) {
+            forecast.addAll(bellDay(TUE.plusDays(i), 60));
+        }
+        return forecast;
+    }
+
+    /** As {@link #advise(HomeSystem, List, double, Instant, OneOffAwayPeriod...)}, from a level entered then. */
+    private static Advised adviseEntered(List<ForecastStep> forecast, double soc, Optional<Instant> entered,
+            Instant now, OneOffAwayPeriod... periods) {
+        var away = new AwayTimes(List.of(), List.of(periods));
+        var plan = new Planner(OWNERS_CAR, PREFERENCES, away)
+                .planWithDepartures(forecast, new Percent(soc), entered, now, List.of());
+        return new Advised(plan, new GridAdvisor(OWNERS_CAR, PREFERENCES, away).advise(plan, forecast, now));
+    }
+
+    @Test
+    void aRunOutAfterTheReturnIsNamedBeforeTheDepartureAndAdvisedOnceTheCarIsBack() {
+        // 39 % entered on Tuesday morning, 400 km away on Thursday from 09:00 to 17:00, more than even a full battery
+        // holds, so the car is back empty and Friday's daily distance runs it out; #558 leaves Friday to the advice
+        // after the departure's (#624)
+        var drive = drive(THU, 9, 17, 400);
+        var entered = Optional.of(at(TUE, 11, 18));
+
+        var before = adviseEntered(december(), 39, entered, at(TUE, 11, 20), drive);
+        var departureAdvice = before.advice().orElseThrow();
+        assertThat(departureAdvice.departure()).isPresent();
+        assertThat(departureAdvice.shortAfterReturn()).contains(FRI_AFTER);
+
+        // back home, no level entered since Tuesday's
+        var back = adviseEntered(december(), 39, entered, at(THU, 17, 30), drive);
+        assertThat(back.plan().days().get(0).startLevelPct()).isEqualTo(new Percent(0));
+        var advice = back.advice().orElseThrow();
+        assertThat(advice.day()).isEqualTo(FRI_AFTER);
+        assertThat(advice.window()).hasValueSatisfying(window -> {
+            assertThat(window.start()).isAfterOrEqualTo(at(THU, 17));
+            assertThat(window.start()).isBefore(at(FRI_AFTER.plusDays(1), 0));
+        });
+    }
+
+    @Test
+    void whileTheCarIsAwayThePlanCountsTheDriveAndTheDailyDistanceSoFar() {
+        // 100 km take 24.6 % of the battery; from Tuesday 11:18 the daily distance of Thursday up to 13:00 is counted
+        var drive = drive(THU, 9, 17, 100);
+        double dailyPct = 5.714 * 17 / 69;
+
+        // Wednesday's away time has no distance, so it takes nothing
+        var wednesday = new OneOffAwayPeriod(at(TUE.plusDays(1), 9), at(TUE.plusDays(1), 17));
+
+        var away = adviseEntered(december(), 80, Optional.of(at(TUE, 11, 18)), at(THU, 13), wednesday, drive);
+
+        double drivePct = 100 * 17.0 / 100 * 1.15 / 69 * 100;
+        assertThat(away.plan().days().get(0).startLevelPct().value())
+                .isCloseTo(80 - drivePct - 13.0 / 24 * dailyPct, within(1e-9));
+        assertThat(away.plan().departures()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"12, 0", "17, 15"})
+    void aDepartureThatLeftBeforeTheLevelWasEnteredIsInThatLevel(int hour, int minute) {
+        // entered while the car is away, or once it is back
+        var drive = drive(THU, 9, 17, 400);
+
+        var back = adviseEntered(december(), 20, Optional.of(at(THU, hour, minute)), at(THU, 17, 30), drive);
+
+        assertThat(back.plan().days().get(0).startLevelPct()).isEqualTo(new Percent(20));
+    }
+
+    /** A km of the owner's drive, with the surcharge, and the owner's daily distance, as shares of the battery. */
+    private static final double OWNERS_KM_PCT = 17.0 / 100 * 1.15 / 69 * 100;
+    private static final double OWNERS_DAILY_PCT = 5.714 * 17 / 69;
+
+    @Test
+    void theDrivesOfTwoDeparturesSinceTheLevelWasEnteredAddUp() {
+        var wednesday = drive(TUE.plusDays(1), 9, 12, 50);
+        var thursday = drive(THU, 9, 12, 50);
+
+        var plan = adviseEntered(december(), 80, Optional.of(at(TUE, 11, 18)), at(THU, 13), wednesday, thursday)
+                .plan();
+
+        // all of Wednesday's daily distance and Thursday's up to 13:00
+        assertThat(plan.days().get(0).startLevelPct().value())
+                .isCloseTo(80 - 100 * OWNERS_KM_PCT - (1 + 13.0 / 24) * OWNERS_DAILY_PCT, within(1e-9));
+    }
+
+    @Test
+    void aLevelEnteredWeeksAgoWithSeveralDrivesSinceStartsTheCarEmpty() {
+        var drives = new OneOffAwayPeriod[] {drive(TUE.minusDays(18), 9, 17, 400), drive(TUE.minusDays(11), 9, 17, 400),
+            drive(TUE.minusDays(4), 9, 17, 400)};
+
+        var plan = adviseEntered(december(), 60, Optional.of(at(TUE.minusDays(21), 8)), at(TUE, 11, 20), drives)
+                .plan();
+
+        assertThat(plan.days().get(0).startLevelPct()).isEqualTo(new Percent(0));
+    }
+
+    @Test
+    void aDriveOverSeveralDaysCountsTheDailyDistanceUpToNowAndThePlanTheRest() {
+        // away from Wednesday 09:00 to Friday 17:00 with 300 km, now Thursday noon
+        var drive = new OneOffAwayPeriod(at(TUE.plusDays(1), 9), at(FRI_AFTER, 17)).withDistance(300);
+
+        var plan = adviseEntered(december(), 90, Optional.of(at(TUE, 11, 18)), at(THU, 12), drive).plan();
+
+        double startPct = 90 - 300 * OWNERS_KM_PCT - 1.5 * OWNERS_DAILY_PCT;
+        assertThat(plan.days().get(0).startLevelPct().value()).isCloseTo(startPct, within(1e-9));
+        assertThat(plan.days().get(0).endLevelPct().value()).isCloseTo(startPct - 0.5 * OWNERS_DAILY_PCT,
+                within(1e-9));
+    }
+
+    @Test
+    void aDepartureAtThisVeryMomentCountsOnceAsLeft() {
+        var drive = drive(THU, 9, 17, 100);
+
+        var plan = adviseEntered(december(), 80, Optional.of(at(TUE, 11, 18)), at(THU, 9), drive).plan();
+
+        assertThat(plan.departures()).isEmpty();
+        assertThat(plan.days().get(0).startLevelPct().value())
+                .isCloseTo(80 - 100 * OWNERS_KM_PCT - 9.0 / 24 * OWNERS_DAILY_PCT, within(1e-9));
+    }
+
+    @Test
+    void theDailyDistanceOfTheSpringForwardDayCountsItsRealHours() {
+        // Sunday 28 March 2027 has 23 hours: noon is 11 of them
+        var sunday = LocalDate.of(2027, 3, 28);
+        var forecast = new ArrayList<>(bellDay(sunday, 60));
+        forecast.addAll(bellDay(sunday.plusDays(1), 60));
+
+        var plan = adviseEntered(forecast, 80, Optional.of(at(sunday.minusDays(1), 12)), at(sunday, 12),
+                drive(sunday, 9, 17, 100)).plan();
+
+        assertThat(plan.days().get(0).startLevelPct().value())
+                .isCloseTo(80 - 100 * OWNERS_KM_PCT - 11.0 / 23 * OWNERS_DAILY_PCT, within(1e-9));
+    }
+
+    @Test
+    void whileTheCarIsAwayTheRunOutAfterTheReturnIsAdvisedFromTheReturn() {
+        var drive = drive(THU, 9, 17, 400);
+
+        var advice = adviseEntered(december(), 39, Optional.of(at(TUE, 11, 18)), at(THU, 13), drive).advice()
+                .orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(FRI_AFTER);
+        assertThat(advice.window()).hasValueSatisfying(window -> assertThat(window.start()).isAfterOrEqualTo(at(THU,
+                17)));
+    }
+
+    @Test
+    void anAssumedLevelIsTheLevelNowAlsoAfterADeparture() {
+        var drive = drive(THU, 9, 17, 400);
+
+        var back = adviseEntered(december(), 39, Optional.empty(), at(THU, 17, 30), drive);
+
+        assertThat(back.plan().days().get(0).startLevelPct()).isEqualTo(new Percent(39));
+        assertThat(back.advice()).isEmpty();
+    }
+
+    @Test
+    void aDayAfterTheReturnIsNotNamedFromTheNextDeparturesDayOn() {
+        // Friday's run-out belongs to Friday's own departure
+        var advice = adviseEntered(december(), 39, Optional.of(at(TUE, 11, 18)), at(TUE, 11, 20),
+                drive(THU, 9, 17, 400), drive(FRI_AFTER, 9, 17, 10)).advice().orElseThrow();
+
+        assertThat(advice.day()).isEqualTo(THU);
+        assertThat(advice.shortAfterReturn()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"0, 2026-07-05", "1000, none"}, nullValues = "none")
+    void theFirstDayAfterTheReturnThatEndsBelowTheMinimumIsNamedAndOneTheSunSavesIsNot(double sundayPeakWm2,
+            LocalDate named) {
+        // 1 % of the battery a km and no daily distance: 120 km from 50 % bring the car back empty on Saturday, and
+        // only Sunday's sun can lift it; without it Sunday and Monday both end below the minimum, and Sunday is named
+        var car = Forecasts.withCar(new Car(23, 20, 0), Phases.ONE);
+
+        var advice = advise(car, days(0, 0, sundayPeakWm2, 0), 50, at(FRI, 7), drive(SAT, 9, 17, 120)).advice()
+                .orElseThrow();
+
+        assertThat(advice.shortAfterReturn()).isEqualTo(Optional.ofNullable(named));
+    }
+
+    @Test
+    void noDayIsNamedAfterTheReturnWhenTheDeparturesChargeKeepsTheCarAboveTheMinimum() {
+        // no daily distance: the charge brings the car back at the minimum, where it stays on Sunday
+        var car = Forecasts.withCar(new Car(70, 18, 0), Phases.ONE);
+
+        var advice = advise(car, days(0, 0, 0), 50, at(FRI, 7), drive(SAT, 9, 20, 100)).advice().orElseThrow();
+
+        assertThat(advice.departure()).isPresent();
+        assertThat(advice.shortAfterReturn()).isEmpty();
     }
 }

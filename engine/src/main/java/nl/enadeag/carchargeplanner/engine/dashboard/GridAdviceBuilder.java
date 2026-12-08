@@ -19,7 +19,7 @@ final class GridAdviceBuilder {
                 drivingExceedsBattery(parts, advice), window(advice, zone, today),
                 advice.departure().map(departure -> new Deadline(
                         DayName.of(departure.deadline().atZone(zone).toLocalDate(), today), departure.deadline(),
-                        advice.kmShort()))));
+                        advice.kmShort(), advice.shortAfterReturn().map(day -> DayName.of(day, today))))));
     }
 
     /** Whether the advice day's driving is more than a full battery; exactly a full battery still fits. */
