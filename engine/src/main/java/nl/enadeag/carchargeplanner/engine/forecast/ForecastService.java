@@ -98,12 +98,8 @@ public final class ForecastService {
     /**
      * A forecast for the system that the owner asked to refresh: as {@link #get(SolarSite, ForecastSelection,
      * Instant)}, but a provider is asked also before its minimum refresh interval has passed, and after a failure
-     * without its wait; never during its cool-down.
-     *
-     * <p>Not wired to a caller yet, and it must not be before this is fixed: when the provider refuses its API key to
-     * a forced request within the minimum refresh interval of its last answer, the next ordinary request within that
-     * interval names no provider that refused its key, as the cache answers it before the wait after the refusal is
-     * looked at.
+     * without its wait; never during its cool-down. A failure counts as an ordinary request's would: the requests
+     * after it tell the forecast as stale, and a refused key as refused, also while the cache answers them.
      *
      * @param system the system to forecast; the cache is used only when it was made for the same one
      * @param selection the providers to ask and their settings that are not secret
@@ -152,8 +148,11 @@ public final class ForecastService {
                 }
                 var info = providers.find(order.get(index)).orElseThrow().info();
                 var role = index == 0 ? ProviderRole.PRIMARY : ProviderRole.FALLBACK;
+                // a check of settings that need not be saved never tells the saved system's failure
+                var staleReason = usable.freshness() == Freshness.STALE && mode != Asking.CHECK
+                        ? health.failedBecause(info.id()) : Optional.<String>empty();
                 return result(usable, info, role, role == ProviderRole.FALLBACK ? primaryName(selection) : "",
-                        keyRefusedBy);
+                        keyRefusedBy, staleReason);
             }
             var failure = (ProviderOutcome.Failure) outcome;
             reasons.add(failure.reason());
@@ -166,11 +165,13 @@ public final class ForecastService {
     }
 
     /**
-     * The settings changed: what failed before may work now, so the waits after failures are forgotten. A cool-down
+     * The settings changed: what failed before may work now, so the waits after failures, and why they failed, are
+     * forgotten. A cool-down
      * stays: that is the provider's word, not ours. Never waits for a provider that is being asked.
      */
     public void forgetFailures() {
         retryAt.clear();
+        health.forgetReasons();
     }
 
     private KeysOrProblem storedKeys() {
@@ -213,9 +214,9 @@ public final class ForecastService {
     }
 
     private static ForecastResult result(ProviderOutcome.Usable usable, ProviderInfo info, ProviderRole role,
-            String primaryName, List<ProviderId> keyRefusedBy) {
+            String primaryName, List<ProviderId> keyRefusedBy, Optional<String> staleReason) {
         var source = new ForecastSource(info.id(), info.name(), info.attribution(), usable.fetchedAt(),
-                usable.freshness(), role, primaryName, usable.cooldownUntil(), keyRefusedBy);
+                usable.freshness(), role, primaryName, usable.cooldownUntil(), keyRefusedBy, staleReason);
         return new ForecastResult(usable.steps(), source);
     }
 

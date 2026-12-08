@@ -90,9 +90,11 @@ interface EngineAccess {
     /**
      * Makes a plan from the settings file and a forecast, which may be fetched first; nobody is told about a window.
      *
+     * @param use where the forecast may come from: the providers as their rules allow, or at once as on the owner's
+     *     Refresh
      * @return the plan, or why there is none: not set up, a settings file that cannot be used, or no forecast
      */
-    suspend fun outlook(): Outlook
+    suspend fun outlook(use: ForecastUse = ForecastUse.ASK_PROVIDERS): Outlook
 
     /**
      * Makes one planning round, for the work in the background: the plan, and the owner told what is due on it, each

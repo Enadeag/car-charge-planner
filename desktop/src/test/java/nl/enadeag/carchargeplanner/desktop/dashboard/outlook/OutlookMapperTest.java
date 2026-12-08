@@ -57,7 +57,7 @@ class OutlookMapperTest {
     /** Fetched at 07:45 from the primary provider, Open-Meteo. */
     private static ForecastSource fresh() {
         return new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 7, 45), Freshness.FRESH,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
     }
 
     /** A day without a window that starts at a level while the plan charges up to another; the target is 80 %. */
@@ -178,7 +178,7 @@ class OutlookMapperTest {
     @Test
     void aForecastFromTheCacheThatIsNotDueForARefreshIsCalledUpdatedAsWell() {
         var cached = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 7, 45), Freshness.CACHED,
-                ProviderRole.PRIMARY, "", Optional.empty(), List.of());
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
 
         assertThat(((DashboardModel.Plan) MAPPER.map(planned(cached))).footer()).isEqualTo(CREDIT + " · updated 07:45");
     }
@@ -186,7 +186,8 @@ class OutlookMapperTest {
     @Test
     void aFallbackForecastSaysWhichProviderItStandsInFor() {
         var fallback = new ForecastSource(new ProviderId("forecast-solar"), "Forecast.Solar", "Solar forecast: Forecast.Solar",
-                at(TODAY, 7, 45), Freshness.FRESH, ProviderRole.FALLBACK, "Open-Meteo", Optional.empty(), List.of());
+                at(TODAY, 7, 45), Freshness.FRESH, ProviderRole.FALLBACK, "Open-Meteo", Optional.empty(), List.of(),
+                Optional.empty());
 
         assertThat(((DashboardModel.Plan) MAPPER.map(planned(fallback))).footer())
                 .isEqualTo("Solar forecast: Forecast.Solar · Open-Meteo unavailable · updated 07:45");
@@ -195,10 +196,29 @@ class OutlookMapperTest {
     @Test
     void aStaleForecastAndARateLimitAreNamedUntilTheLimitEnds() {
         var limited = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 5, 30), Freshness.STALE,
-                ProviderRole.PRIMARY, "", Optional.of(at(TODAY, 9, 0)), List.of());
+                ProviderRole.PRIMARY, "", Optional.of(at(TODAY, 9, 0)), List.of(), Optional.empty());
 
         assertThat(((DashboardModel.Plan) MAPPER.map(planned(limited))).footer())
                 .isEqualTo(CREDIT + " · not refreshed since 05:30 · provider busy until 09:00");
+    }
+
+    @Test
+    void aStaleForecastSaysWhyTheRefreshFailedWhenTheEngineKnows() {
+        var stale = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 5, 30),
+                Freshness.STALE, ProviderRole.PRIMARY, "", Optional.empty(), List.of(),
+                Optional.of("Open-Meteo: could not be reached"));
+
+        assertThat(((DashboardModel.Plan) MAPPER.map(planned(stale))).footer())
+                .isEqualTo(CREDIT + " · not refreshed since 05:30 (Open-Meteo: could not be reached)");
+    }
+
+    @Test
+    void aStaleForecastWithoutAKnownReasonSaysOnlySinceWhen() {
+        var stale = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, at(TODAY, 5, 30),
+                Freshness.STALE, ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
+
+        assertThat(((DashboardModel.Plan) MAPPER.map(planned(stale))).footer())
+                .isEqualTo(CREDIT + " · not refreshed since 05:30");
     }
 
     @Test
@@ -419,7 +439,8 @@ class OutlookMapperTest {
     /** Forecast.Solar's forecast standing in for Open-Meteo, after these providers refused their key. */
     private static ForecastSource fallbackAfterRefused(ProviderId... refused) {
         return new ForecastSource(FORECAST_SOLAR, "Forecast.Solar", "Solar forecast: Forecast.Solar", at(TODAY, 7, 45),
-                Freshness.FRESH, ProviderRole.FALLBACK, "Open-Meteo", Optional.empty(), List.of(refused));
+                Freshness.FRESH, ProviderRole.FALLBACK, "Open-Meteo", Optional.empty(), List.of(refused),
+                Optional.empty());
     }
 
     @Test
@@ -435,7 +456,7 @@ class OutlookMapperTest {
         // Forecast.Solar was asked first here, so it comes first, although the app offers Open-Meteo first
         var stale = new ForecastSource(FORECAST_SOLAR, "Forecast.Solar", "Solar forecast: Forecast.Solar",
                 at(TODAY, 5, 30), Freshness.STALE, ProviderRole.PRIMARY, "", Optional.empty(),
-                List.of(FORECAST_SOLAR, OPEN_METEO));
+                List.of(FORECAST_SOLAR, OPEN_METEO), Optional.empty());
 
         var plan = (DashboardModel.Plan) MAPPER.map(planned(stale));
 

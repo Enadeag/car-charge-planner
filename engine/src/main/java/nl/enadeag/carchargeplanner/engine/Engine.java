@@ -192,8 +192,22 @@ public final class Engine {
      * @return the plan, or why there is none: not set up, a config file that cannot be used, or no forecast
      */
     public Outlook outlook() {
+        return outlook(ForecastUse.ASK_PROVIDERS);
+    }
+
+    /**
+     * Makes a plan from the config file and a forecast from where it may come, as {@link #outlook()} does, such as
+     * after the owner asked to refresh it.
+     *
+     * @param use where the forecast may come from
+     * @return the plan, or why there is none: not set up, a config file that cannot be used, or no forecast
+     */
+    public Outlook outlook(ForecastUse use) {
+        if (use == null) {
+            throw new IllegalArgumentException("the forecast use must not be null");
+        }
         try {
-            return outlook(readConfig(), ForecastUse.ASK_PROVIDERS);
+            return outlook(readConfig(), use);
         } catch (ConfigProblem e) {
             return withoutConfig(e);
         }
@@ -206,10 +220,10 @@ public final class Engine {
      * departure with a distance. What was told is kept, so no round tells it again. Blocks while the forecast is
      * fetched: call it away from the user interface's thread.
      *
-     * @param use where the forecast may come from: the providers as their rules allow, or only the stored forecast,
-     *     which never asks a provider; without a stored forecast that is still useful the outlook has no forecast, and
-     *     nothing is told on one more than 6 hours old, nor on one whose provider failed when it was last asked, also
-     *     by another process, as it is stale then
+     * @param use where the forecast may come from: the providers as their rules allow, or at once, or only the
+     *     stored forecast, which never asks a provider; without a stored forecast that is still useful the outlook
+     *     has no forecast, and nothing is told on one more than 6 hours old, nor on one whose provider failed when it
+     *     was last asked, also by another process, as it is stale then
      * @return the plan, or why there is none: not set up, a config file that cannot be used, or no forecast
      */
     public Outlook round(ForecastUse use) {
@@ -278,8 +292,11 @@ public final class Engine {
         var now = clock.instant();
         var site = SolarSite.of(config.system());
         try {
-            var forecast = use == ForecastUse.STORED_ONLY ? forecasts.stored(site, config.forecast(), now)
-                    : forecasts.get(site, config.forecast(), now);
+            var forecast = switch (use) {
+                case ASK_PROVIDERS -> forecasts.get(site, config.forecast(), now);
+                case REFRESH -> forecasts.refresh(site, config.forecast(), now);
+                case STORED_ONLY -> forecasts.stored(site, config.forecast(), now);
+            };
             return planned(config, forecast, now);
         } catch (ForecastUnavailable e) {
             return new Outlook.NoForecast(e.getMessage(), e.keyRefusedBy());

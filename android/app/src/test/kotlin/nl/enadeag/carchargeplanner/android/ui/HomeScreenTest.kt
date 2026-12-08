@@ -206,13 +206,13 @@ class HomeScreenTest {
      * unless given.
      */
     private fun lisbonWeek(gridAdvice: GridAdvice? = null, freshness: Freshness = Freshness.FRESH,
-        keyRefusedBy: List<ProviderId> = listOf(), minimum: Double = 20.0) = Plans.planned(
+        keyRefusedBy: List<ProviderId> = listOf(), minimum: Double = 20.0, staleReason: String? = null) = Plans.planned(
         today.atTime(9, 0).atZone(lisbon), listOf(
             listOf(Plans.window(lisbon, today, 13, 15), Plans.window(lisbon, today, 16, 17)),
             listOf(),
             listOf(Plans.window(lisbon, today.plusDays(2), 11, 12, importKwh = 0.3))),
         gridAdvice = gridAdvice, source = Plans.source(today.atTime(8, 51).atZone(lisbon).toInstant(), freshness,
-            keyRefusedBy = keyRefusedBy), minimum = minimum)
+            keyRefusedBy = keyRefusedBy, staleReason = staleReason), minimum = minimum)
 
     /** Sun from 07:00 to 18:00 on every day, at most 3.2 kW at noon. */
     private val sun = DoubleArray(24) { hour -> if (hour == 12) 3.2 else if (hour in 7..17) 2.0 else 0.0 }
@@ -376,6 +376,18 @@ class HomeScreenTest {
         compose.onNodeWithText(text(R.string.stale_warning, "08:51")).assertIsDisplayed()
         compose.onNodeWithText("13:00 – 15:00").assertIsDisplayed()
         compose.onNodeWithText("${Plans.CREDIT} · ${text(R.string.footer_stale, "08:51")}").assertExists()
+        // no reason is known here, so the warning has no details line
+        compose.onNodeWithText(text(R.string.details_in_english, ""), substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theStaleWarningSaysWhyTheRefreshFailedInTheEnginesWords() {
+        clock("24")
+        show(lisbonWeek(freshness = Freshness.STALE, staleReason = "Open-Meteo: could not be reached"))
+
+        compose.onNodeWithText(text(R.string.stale_warning, "08:51")).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.details_in_english, "Open-Meteo: could not be reached"))
+            .assertIsDisplayed()
     }
 
     @Test

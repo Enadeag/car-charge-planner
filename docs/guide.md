@@ -144,7 +144,7 @@ Set-up opens by itself the first time, in seven steps: Welcome, Location, Panels
 
 ### The dashboard on the phone
 
-The dashboard is the home of the app. There is no tray icon: **Settings** (the gear) and **Refresh** are in the top bar, and a pull down the page refreshes too. A tab per day, **Today** first, runs across the top, and you can swipe between the days. The plan is made again when you come back to the app after more than 15 minutes, and at once after a change in Settings.
+The dashboard is the home of the app. There is no tray icon: **Settings** (the gear) and **Refresh** are in the top bar, and a pull down the page refreshes too: both ask the forecast provider again at once, unless it asked the app to wait. A tab per day, **Today** first, runs across the top, and you can swipe between the days. The plan is made again when you come back to the app after more than 15 minutes, and at once after a change in Settings.
 
 Each day's page scrolls and holds, in this order, the warnings and the card that asks for notifications (on the day in view), the day card, the grid advice, the chart of the expected solar power, the **Car battery** card, **Car away** and the footer with the forecast provider's credit and the age of the forecast.
 

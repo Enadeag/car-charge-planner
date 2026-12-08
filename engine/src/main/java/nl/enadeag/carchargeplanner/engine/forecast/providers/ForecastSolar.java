@@ -113,8 +113,9 @@ public final class ForecastSolar implements ForecastProvider {
         var request = new HttpGet.Request(requestUri(system, array, settings), Map.of("Accept", "application/json"),
                 HttpGet.DEFAULT_TIMEOUT, HttpGet.DEFAULT_MAX_BODY);
         var reply = Exchange.send(http, request, INFO.name());
-        checkStatus(reply, now, INFO.secretValues(settings));
-        return StepRules.requireValid(ForecastSolarPeriods.steps(reply.body(), system.timezone()));
+        var secrets = INFO.secretValues(settings);
+        checkStatus(reply, now, secrets);
+        return StepRules.requireValid(ForecastSolarPeriods.steps(reply.body(), system.timezone(), secrets));
     }
 
     private static void checkStatus(HttpGet.Reply reply, Instant now, List<String> secrets) throws ProviderError {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.LatestAnswer
+import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
@@ -21,12 +22,12 @@ import org.slf4j.LoggerFactory
 
 /**
  * The dashboard's plan: asked when the home opens, unless it comes back from Settings where nothing changed, again on
- * Refresh or a pull, again when the owner comes back to the app and the plan shown is older than [STALE_AFTER], again
- * when a Settings save changes something while the home is shown, and again after the owner entered the battery
- * level or changed a one-off away period, only the latest answer counting. Refresh keeps a plan in view
- * while the new one is made; a Settings change does not, as the plan shown no longer fits. A settings file that is
- * gone or cannot be used is handed on, so the app shows set-up or the file's problem instead. Called from the main
- * thread.
+ * Refresh, a pull or Try again, which ask the forecast provider at once, again when the owner comes back to the app
+ * and the plan shown is older than [STALE_AFTER], again when a Settings save changes something while the home is
+ * shown, and again after the owner entered the battery level or changed a one-off away period, only the latest
+ * answer counting. Refresh keeps a plan in view while the new one is made; a Settings change does not, as the plan
+ * shown no longer fits. A settings file that is gone or cannot be used is handed on, so the app shows set-up or the
+ * file's problem instead. Called from the main thread.
  *
  * @param access the engine's plan and the one-off away periods
  * @param scope where the plan is asked, the screen's
@@ -122,15 +123,12 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
     }
 
     /**
-     * Asks for the plan again, as on Refresh or a pull: a plan shown stays in view until the new one comes. While a
-     * plan is asked already it does nothing, so the one on its way is not started over.
+     * Asks for the plan again, as on Refresh or a pull, with the forecast provider asked at once unless it asked for a
+     * wait: a plan shown stays in view until the new one comes. While a plan is asked already it does nothing, so the
+     * one on its way is not started over.
      */
     fun refresh() {
-        when {
-            pending -> return
-            stateNow.value is State.Planned -> ask(keepShown = true)
-            else -> ask()
-        }
+        askAgain(ForecastUse.REFRESH)
     }
 
     /**
@@ -161,7 +159,15 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
     fun returned() {
         val at = answeredAt ?: return
         if (Duration.between(at, clock.instant()) > STALE_AFTER) {
-            refresh()
+            askAgain(ForecastUse.ASK_PROVIDERS)
+        }
+    }
+
+    private fun askAgain(use: ForecastUse) {
+        when {
+            pending -> return
+            stateNow.value is State.Planned -> ask(keepShown = true, use = use)
+            else -> ask(use = use)
         }
     }
 
@@ -172,7 +178,7 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
      */
     fun kept(): Kept? = answeredAt?.let { at -> stateNow.value.takeIf { it != State.Asking }?.let { Kept(it, at) } }
 
-    private fun ask(keepShown: Boolean = false) {
+    private fun ask(keepShown: Boolean = false, use: ForecastUse = ForecastUse.ASK_PROVIDERS) {
         if (keepShown) {
             refreshingNow.value = true
         } else {
@@ -180,7 +186,7 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
             refreshingNow.value = false
         }
         pending = true
-        latest.ask({ answer() }) { answer ->
+        latest.ask({ answer(use) }) { answer ->
             pending = false
             refreshingNow.value = false
             if (answer.state == null) {
@@ -200,8 +206,8 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
      */
     private class Answer(val state: State?, val told: Outlook?)
 
-    private suspend fun answer(): Answer = try {
-        when (val outlook = access.outlook()) {
+    private suspend fun answer(use: ForecastUse): Answer = try {
+        when (val outlook = access.outlook(use)) {
             is Outlook.Planned -> Answer(if (outlook.days().isEmpty()) {
                 State.NoDays(outlook.footer(), outlook.zone(), names(outlook.footer().keyRefusedBy()))
             } else {

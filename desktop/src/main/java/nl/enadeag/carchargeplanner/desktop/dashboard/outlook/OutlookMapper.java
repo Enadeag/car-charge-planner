@@ -149,8 +149,10 @@ public final class OutlookMapper {
             case Footer.Fallback.For standIn ->
                     parts.add(messages.text(TextKey.FOOTER_FALLBACK, standIn.primaryName()));
         }
-        parts.add(messages.text(footer.stale() ? TextKey.FOOTER_STALE : TextKey.FOOTER_UPDATED,
-                messages.time(footer.fetchedAt(), zone)));
+        var fetchedAt = messages.time(footer.fetchedAt(), zone);
+        parts.add(footer.staleReason().map(reason -> messages.text(TextKey.FOOTER_STALE_BECAUSE, fetchedAt, reason))
+                .orElseGet(() -> messages.text(footer.stale() ? TextKey.FOOTER_STALE : TextKey.FOOTER_UPDATED,
+                        fetchedAt)));
         footer.busyUntil()
                 .ifPresent(until -> parts.add(messages.text(TextKey.FOOTER_BUSY, messages.time(until, zone))));
         return String.join(" · ", parts);

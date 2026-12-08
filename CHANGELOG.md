@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- When the forecast could not be refreshed, the dashboard now says why (#629).
+
+### Android
+- Refresh and a pull ask the forecast provider again at once, also right after it failed; only a wait the provider asked for still holds (#629).
+
 ## [0.9.1] - 2026-12-08
 
 ### Fixed

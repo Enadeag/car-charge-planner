@@ -121,7 +121,7 @@ class ForecastServiceTest {
         var result = get(T0);
 
         assertThat(result.source()).isEqualTo(new ForecastSource(MAIN, "Main", "Forecast by Main", T0,
-                Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), List.of()));
+                Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty()));
         assertThat(result.steps()).isEqualTo(SunnyDays.day(DAY, 3.0));
         assertThat(main.callCount()).isEqualTo(1);
         assertThat(backup.callCount()).isZero();
@@ -935,6 +935,72 @@ class ForecastServiceTest {
     }
 
     @Test
+    void aKeyRefusedToARefreshTheOwnerAskedForIsToldWhileTheCacheAnswersAfterIt() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new KeyRefused("no")));
+        get(T0);
+        refresh(later(10));
+
+        var source = get(later(20)).source();
+
+        assertThat(source.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(source.keyRefusedBy()).containsExactly(MAIN);
+        assertThat(main.callCount()).isEqualTo(2);
+    }
+
+    @Test
+    void afterAFailureARefreshTheOwnerAsksForAsksAtOnce() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new BadResponse("odd")), steps(SunnyDays.day(DAY, 3.0)));
+        get(T0);
+        get(later(60)); // fails, so the provider waits the full interval
+
+        var source = refresh(later(61)).source();
+
+        assertThat(source.freshness()).isEqualTo(Freshness.FRESH);
+        assertThat(source.staleReason()).isEmpty();
+        assertThat(main.callCount()).isEqualTo(3);
+    }
+
+    @Test
+    void aStaleForecastTellsWhyItsProviderFailedAlsoDuringTheWait() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new KeyRefused("refused " + SECRET)));
+        secrets = () -> new Secrets(Map.of(MAIN, Map.of("api_key", SECRET)));
+        get(T0);
+
+        var failed = get(later(60)).source();
+        var waiting = get(later(90)).source();
+
+        assertThat(failed.staleReason()).contains("Main: refused " + ProviderText.REDACTED);
+        assertThat(waiting.staleReason()).isEqualTo(failed.staleReason());
+    }
+
+    @Test
+    void aCheckOfSettingsNeverTellsWhyTheSavedSettingsFailed() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new Unavailable("saved down")),
+                error(new Unavailable("checked down")));
+        get(T0);
+        assertThat(get(later(60)).source().staleReason()).contains("Main: saved down");
+
+        var checked = service.getWithKeys(SYSTEM, selection, Secrets.NONE, later(61)).source();
+
+        assertThat(checked.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(checked.staleReason()).isEmpty();
+        assertThat(main.callCount()).isEqualTo(3);
+    }
+
+    @Test
+    void savedSettingsForgetWhyTheLastRefreshFailed() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new Unavailable("down")));
+        get(T0);
+        refresh(later(10));
+
+        service.forgetFailures();
+        var source = get(later(20)).source();
+
+        assertThat(source.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(source.staleReason()).isEmpty();
+    }
+
+    @Test
     void aLaterAnswerEndsTheRefusedKey() throws ForecastUnavailable {
         main.script(steps(SunnyDays.day(DAY, 3.0)), error(new KeyRefused("no")), steps(SunnyDays.day(DAY, 3.0)));
         get(T0);
@@ -1006,7 +1072,7 @@ class ForecastServiceTest {
         var result = stored(later(150));
 
         assertThat(result.source()).isEqualTo(new ForecastSource(MAIN, "Main", "Forecast by Main", T0,
-                Freshness.CACHED, ProviderRole.PRIMARY, "", Optional.empty(), List.of()));
+                Freshness.CACHED, ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty()));
         assertThat(result.steps()).isEqualTo(SunnyDays.day(DAY, 3.0));
         assertThat(main.callCount()).isEqualTo(1);
         assertThat(backup.callCount()).isZero();
@@ -1108,13 +1174,16 @@ class ForecastServiceTest {
     }
 
     @Test
-    void aRequestThatAsksIsToldAsBeforeAfterAFailedRefresh() throws ForecastUnavailable {
+    void aRequestThatTheCacheAnswersIsToldStaleAfterAFailedRefreshAlsoAfterARestart() throws ForecastUnavailable {
         main.script(steps(SunnyDays.day(DAY, 3.0)), error(new Unavailable("down")));
         get(T0);
         refresh(later(10));
         restart();
 
-        assertThat(get(later(11)).source().freshness()).isEqualTo(Freshness.CACHED);
+        var source = get(later(20)).source(); // past the wait after the failure, within the minimum interval
+        assertThat(source.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(source.staleReason()).isEmpty(); // why lived in the process before the restart
+        assertThat(main.callCount()).isEqualTo(2);
     }
 
     @Test

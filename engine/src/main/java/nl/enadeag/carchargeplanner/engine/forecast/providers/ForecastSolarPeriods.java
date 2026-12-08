@@ -3,6 +3,7 @@ package nl.enadeag.carchargeplanner.engine.forecast.providers;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderError;
+import nl.enadeag.carchargeplanner.engine.forecast.ProviderText;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,9 +36,11 @@ final class ForecastSolarPeriods {
 
     /**
      * @param systemZone the time zone to read the keys in when the answer names none
+     * @param secrets the values a problem the server reports must not show
      * @return a step for each period after a day's first key; they may break the contract (negative energy)
      */
-    static List<ForecastStep> steps(String body, ZoneId systemZone) throws ProviderError.BadResponse {
+    static List<ForecastStep> steps(String body, ZoneId systemZone, List<String> secrets)
+            throws ProviderError.BadResponse {
         var root = Exchange.json(body);
         if (root.isMissingNode()) {
             throw new ProviderError.BadResponse("Forecast.Solar gave an answer that is not JSON");
@@ -47,8 +50,10 @@ final class ForecastSolarPeriods {
             throw notAsDocumented();
         }
         if (message.path("code").asInt(0) != 0) {
-            throw new ProviderError.BadResponse("Forecast.Solar reports a problem: " + text(message, "text")
-                    .or(() -> text(message, "type")).orElse("no reason given"));
+            throw new ProviderError.BadResponse("Forecast.Solar reports a problem" + text(message, "text")
+                    .or(() -> text(message, "type"))
+                    .map(reason -> "; " + ProviderText.quoted("Forecast.Solar", reason, secrets))
+                    .orElse(", without a reason"));
         }
         var result = root.path("result");
         if (!result.isObject() || result.isEmpty()) {

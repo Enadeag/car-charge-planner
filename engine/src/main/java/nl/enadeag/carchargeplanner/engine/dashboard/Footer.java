@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * The forecast behind a plan: the provider's credit, which provider stood in for which, when the forecast was fetched
- * and whether that is stale, until when the provider is busy, and which providers refused their API key.
+ * and whether that is stale and why, until when the provider is busy, and which providers refused their API key.
  *
  * @param credit the credit the provider's terms ask for, as the provider gives it, never null
  * @param fallback whether the fallback provider gave the forecast, and for which primary provider, never null
@@ -20,13 +20,22 @@ import java.util.Optional;
  *     was made
  * @param keyRefusedBy the providers that refused their API key, in the order they were asked, also while another
  *     forecast is used, never null; empty when none did
+ * @param staleReason why the last refresh failed, in English and without a secret value, never null; present only
+ *     when stale, and then empty when the engine does not know why, such as after another process's failure
  */
 public record Footer(String credit, Fallback fallback, Instant fetchedAt, boolean stale, Optional<Instant> busyUntil,
-        List<ProviderId> keyRefusedBy) {
+        List<ProviderId> keyRefusedBy, Optional<String> staleReason) {
 
-    /** Keeps a copy of the providers that refused their key. */
+    /**
+     * Keeps a copy of the providers that refused their key, and checks that only a stale footer has a reason.
+     *
+     * @throws IllegalArgumentException when a footer that is not stale has a reason
+     */
     public Footer {
         keyRefusedBy = List.copyOf(keyRefusedBy);
+        if (staleReason.isPresent() && !stale) {
+            throw new IllegalArgumentException("only a stale footer has a reason it is stale");
+        }
     }
 
     /**
@@ -46,7 +55,8 @@ public record Footer(String credit, Fallback fallback, Instant fetchedAt, boolea
             fallback = new Fallback.For(source.primaryName());
         }
         return new Footer(source.attribution(), fallback, source.fetchedAt(), source.freshness() == Freshness.STALE,
-                source.cooldownUntil().filter(until -> until.isAfter(madeAt)), source.keyRefusedBy());
+                source.cooldownUntil().filter(until -> until.isAfter(madeAt)), source.keyRefusedBy(),
+                source.staleReason());
     }
 
     /** Whether the fallback provider gave the forecast, and for which primary provider. */

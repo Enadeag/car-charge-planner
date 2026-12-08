@@ -90,6 +90,7 @@ class EngineChangeListenerTest {
      */
     private static final Map<String, Call> READS = calls(List.of(
             named("outlook()", Engine::outlook),
+            named("outlook(ForecastUse)", engine -> engine.outlook(ForecastUse.REFRESH)),
             named("round(ForecastUse)", engine -> engine.round(ForecastUse.ASK_PROVIDERS)),
             named("nextNoticeDue(Outlook)", engine -> engine.nextNoticeDue(engine.outlook())),
             named("preview(EngineConfig, Secrets)", engine -> engine.preview(engine.config(), Secrets.NONE)),

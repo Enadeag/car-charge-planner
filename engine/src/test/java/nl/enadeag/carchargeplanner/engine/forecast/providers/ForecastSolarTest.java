@@ -15,6 +15,7 @@ import nl.enadeag.carchargeplanner.engine.forecast.HttpGet.Reply;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderCase;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderConformance;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderError;
+import nl.enadeag.carchargeplanner.engine.forecast.ProviderText;
 import nl.enadeag.carchargeplanner.engine.forecast.Recorded;
 import nl.enadeag.carchargeplanner.engine.forecast.ReplayHttp;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingFormat;
@@ -328,7 +329,19 @@ class ForecastSolarTest extends ProviderConformance {
     void aProblemWithoutATextIsNamedByItsType() {
         assertThatThrownBy(() -> fetch("{\"result\": {}, \"message\": {\"code\": 1, \"type\": \"maintenance\"}}",
                 EXAMPLE_SYSTEM)).isInstanceOf(ProviderError.BadResponse.class)
-                .hasMessage("Forecast.Solar reports a problem: maintenance");
+                .hasMessage("Forecast.Solar reports a problem; Forecast.Solar says: maintenance");
+    }
+
+    @Test
+    void aProblemsTextIsCleanedAndCutBeforeItIsShown() {
+        var text = "down\\u202e for\\u0007 " + "x".repeat(500); // JSON escapes of a direction override and a bell
+
+        var error = catchThrowableOfType(ProviderError.BadResponse.class, () -> fetch(
+                "{\"result\": {}, \"message\": {\"code\": 1, \"text\": \"" + text + "\"}}", EXAMPLE_SYSTEM));
+
+        assertThat(error.getMessage()).startsWith("Forecast.Solar reports a problem; Forecast.Solar says: down for")
+                .doesNotContain("\u202e", "\u0007").endsWith("…")
+                .hasSizeLessThan(100 + ProviderText.MAX_LENGTH);
     }
 
     @Test

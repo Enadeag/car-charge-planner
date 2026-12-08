@@ -227,7 +227,11 @@ private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZon
                 }
                 // as the notice: once, on the day in view
                 if (index == selected && dashboard.footer.stale()) {
-                    Warning(listOf(stringResource(R.string.stale_warning, words.time(dashboard.footer.fetchedAt()))))
+                    // the engine's words, in English; unknown when another process failed to refresh
+                    val why = dashboard.footer.staleReason().orElse(null)
+                        ?.let { stringResource(R.string.details_in_english, it) }
+                    Warning(listOfNotNull(stringResource(R.string.stale_warning,
+                        words.time(dashboard.footer.fetchedAt())), why))
                 }
                 if (index == selected) {
                     KeyRefused(dashboard.keyRefusedBy)

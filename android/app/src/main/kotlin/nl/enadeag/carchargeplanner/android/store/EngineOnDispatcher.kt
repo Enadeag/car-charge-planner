@@ -70,7 +70,7 @@ class EngineOnDispatcher(private val engine: Engine, private val dispatcher: Cor
         engine.applyKeyChanges(changes)
     }
 
-    override suspend fun outlook(): Outlook = withContext(dispatcher) { engine.outlook() }
+    override suspend fun outlook(use: ForecastUse): Outlook = withContext(dispatcher) { engine.outlook(use) }
 
     override suspend fun round(use: ForecastUse): Outlook = withContext(dispatcher) { engine.round(use) }
 

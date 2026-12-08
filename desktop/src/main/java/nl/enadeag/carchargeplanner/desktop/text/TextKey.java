@@ -21,6 +21,11 @@ public enum TextKey {
     FOOTER_UPDATED,
     /** The footer's freshness when a refresh failed: {0} is the time the forecast was fetched. */
     FOOTER_STALE,
+    /**
+     * The same when the engine knows why: {0} is the time the forecast was fetched, {1} the engine's reason, in
+     * English.
+     */
+    FOOTER_STALE_BECAUSE,
     /** The footer's cool-down: {0} is the time the provider may be asked again. */
     FOOTER_BUSY,
     /** The solar chart's heading. */

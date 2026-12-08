@@ -87,7 +87,10 @@ final class ProviderAttempt {
         var cached = cache.forecast(info.id(), key, now);
         var held = new CacheState(cached.filter(this::stillUseful), cooldownUntil());
         if (cached.isPresent() && !force && cached.get().age(now).compareTo(info.minRefresh()) < 0) {
-            return held.fromCache(cached.get(), Freshness.CACHED, false);
+            // a forced request may have failed within the interval: the cache answering must not hide that
+            var failed = marksFailures && cache.refreshFailed(info.id());
+            var keyRefused = waitingAfterFailure().filter(Retry::keyRefused).isPresent();
+            return held.fromCache(cached.get(), failed ? Freshness.STALE : Freshness.CACHED, keyRefused);
         }
         if (clockOutOfRange()) {
             // nothing saved in the cache would read back, so the provider would be asked every round
@@ -151,7 +154,7 @@ final class ProviderAttempt {
         try {
             var steps = StepRules.requireValid(provider.fetch(system, settings, now));
             retryAt.remove(info.id());
-            health.recordAnswer(info);
+            health.recordAnswer(info, marksFailures);
             cache.saveForecast(info.id(), key, now, steps);
             return new ProviderOutcome.Usable(steps, now, Freshness.FRESH, Optional.empty(), false);
         } catch (ProviderError.RateLimited e) {
@@ -212,7 +215,7 @@ final class ProviderAttempt {
      */
     private ProviderOutcome afterFailure(String given, List<String> secrets, CacheState held, boolean keyRefused) {
         var reason = ProviderText.redacted(given, secrets);
-        health.recordFailure(info, reason);
+        health.recordFailure(info, reason, marksFailures);
         return held.stale(keyRefused).orElseGet(() -> failure(reason, keyRefused));
     }
 
