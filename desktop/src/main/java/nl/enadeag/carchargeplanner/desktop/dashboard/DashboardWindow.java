@@ -19,6 +19,11 @@ final class DashboardWindow {
     private final StackPane content = new StackPane();
     /** False once closing quits the app: Escape is too easy a key for that. */
     private boolean escapeHides = true;
+    private DashboardView view;
+    /** The content's height while it is open: it only grows, so that no day changes it. */
+    private double height;
+    /** The title bar and borders, taken when the window was sized to its content: the scene lags a later resize. */
+    private double decorations;
 
     DashboardWindow(WindowTheme theme, AppIcon icon, String appName) {
         var scene = new Scene(content);
@@ -40,6 +45,10 @@ final class DashboardWindow {
 
     void show(DashboardView view) {
         view.setDetachable(false);
+        this.view = view;
+        if (!stage.isShowing()) {
+            height = 0;
+        }
         content.getChildren().setAll(view);
         stage.show();
         fit();
@@ -56,6 +65,7 @@ final class DashboardWindow {
     void replace(DashboardView before, DashboardView after) {
         if (content.getChildren().contains(before)) {
             after.setDetachable(false);
+            view = after;
             content.getChildren().setAll(after);
             fit();
         }
@@ -66,20 +76,35 @@ final class DashboardWindow {
     }
 
     /**
-     * Fits the window to new content, such as another day or the first plan after "Fetching the forecast", at most
-     * as tall as the screen's free area (the day scrolls inside).
+     * Fits the window to new content, such as the first plan after "Fetching the forecast", to its tallest day, at most
+     * as tall as the screen's free area (a longer day scrolls inside). It keeps that height while it is open: another
+     * day changes nothing, and a new plan or an entry opening only makes it taller.
      */
     void fit() {
         if (!stage.isShowing()) {
             return;
         }
-        stage.sizeToScene();
+        // sized to its content once; after that only taller, so a window the owner resized is not snapped back
+        boolean first = height == 0;
+        if (first) {
+            stage.sizeToScene();
+        }
         var area = Screen.getScreensForRectangle(stage.getX(), stage.getY(), stage.getWidth(), 1).stream()
                 .findFirst().orElse(Screen.getPrimary()).getVisualBounds();
-        // under XWayland JavaFX can leave out the title bar when it sizes to the scene; add it as it is now
-        double decorations = stage.getHeight() - stage.getScene().getHeight();
-        double needed = content.prefHeight(stage.getScene().getWidth()) + decorations;
-        stage.setHeight(Math.min(needed, area.getHeight()));
+        if (first) {
+            // under XWayland JavaFX can leave out the title bar when it sizes to the scene; add it as it is now
+            decorations = stage.getHeight() - stage.getScene().getHeight();
+        }
+        content.applyCss();
+        content.layout();
+        var insets = content.getInsets();
+        double needed = view.tallestHeight(stage.getScene().getWidth() - insets.getLeft() - insets.getRight())
+                + insets.getTop() + insets.getBottom() + decorations;
+        double grown = Math.min(Math.max(height, needed), area.getHeight());
+        if (first || grown > stage.getHeight()) {
+            stage.setHeight(grown);
+        }
+        height = grown;
         if (stage.getY() + stage.getHeight() > area.getMaxY()) {
             stage.setY(Math.max(area.getMinY(), area.getMaxY() - stage.getHeight()));
         }

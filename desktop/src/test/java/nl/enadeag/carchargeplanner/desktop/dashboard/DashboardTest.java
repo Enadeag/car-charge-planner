@@ -44,6 +44,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.robot.Robot;
@@ -256,10 +257,8 @@ class DashboardTest {
         Fx.settle();
 
         assertThat(Fx.call(window::getHeight)).isGreaterThan(before);
-        var scroll = laidOut(window, ".day-scroll");
-        double dayHeight = Fx.call(() -> ((ScrollPane) window.getScene().lookup(".day-scroll")).getContent()
-                .getLayoutBounds().getHeight());
-        assertThat(scroll.getHeight()).as("the whole day shows, with the entry").isGreaterThanOrEqualTo(dayHeight);
+        assertThat(Fx.call(window::getHeight)).as("the whole day shows, with the entry")
+                .isGreaterThanOrEqualTo(neededNow(window));
 
         double withEntry = Fx.call(window::getHeight);
         Fx.run(() -> {
@@ -294,12 +293,122 @@ class DashboardTest {
         assertThat(laidOut(popup, ".day-tabs").getMinY()).isGreaterThanOrEqualTo(0);
     }
 
+    /** What the dashboard asks for with the selected day showing, as the next frame lays it out. */
+    private static double neededNow(Stage stage) throws Exception {
+        return Fx.call(() -> {
+            var root = stage.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            return root.prefHeight(stage.getScene().getWidth());
+        });
+    }
+
+    @Test
+    void thePopupKeepsOneHeightForEveryDayAndItFitsTheTallest() throws Exception {
+        clickTheIcon();
+        dashboard.show(planWithABusyTomorrow(4), List.of());
+        Fx.settle();
+        var popup = popup().orElseThrow();
+        double today = Fx.call(popup::getHeight);
+
+        selectDay(popup, 1);
+        double tomorrow = Fx.call(popup::getHeight);
+        selectDay(popup, 0);
+
+        assertThat(tomorrow).isEqualTo(today);
+        assertThat(Fx.call(popup::getHeight)).isEqualTo(today);
+        selectDay(popup, 1);
+        assertThat(today).as("the tallest day").isEqualTo(neededNow(popup));
+    }
+
+    @Test
+    void theWindowKeepsOneHeightForEveryDayAndItFitsTheTallest() throws Exception {
+        var window = detachedWith(planWithABusyTomorrow(4));
+        double today = Fx.call(window::getHeight);
+
+        selectDay(window, 1);
+        assertThat(Fx.call(window::getHeight)).isEqualTo(today);
+        selectDay(window, 0);
+        assertThat(Fx.call(window::getHeight)).isEqualTo(today);
+
+        selectDay(window, 1);
+        var scroll = laidOut(window, ".day-scroll");
+        double dayHeight = Fx.call(() -> ((ScrollPane) window.getScene().lookup(".day-scroll")).getContent()
+                .getLayoutBounds().getHeight());
+        assertThat(scroll.getHeight()).as("the tallest day shows whole").isGreaterThanOrEqualTo(dayHeight);
+    }
+
+    @Test
+    void aDayLongerThanTheScreenScrollsAndEveryDayHasTheScreensHeight() throws Exception {
+        clickTheIcon();
+        dashboard.show(planWithABusyTomorrow(200), List.of());
+        Fx.settle();
+        var popup = popup().orElseThrow();
+
+        assertThat(Fx.call(popup::getHeight)).isEqualTo(1000 - 2 * PopupPlacement.MARGIN);
+        selectDay(popup, 1);
+        assertThat(Fx.call(popup::getHeight)).isEqualTo(1000 - 2 * PopupPlacement.MARGIN);
+        laidOut(popup, ".day-scroll");
+        var scroll = Fx.call(() -> (ScrollPane) popup.getScene().lookup(".day-scroll"));
+        assertThat(Fx.call(() -> scroll.getContent().getLayoutBounds().getHeight()))
+                .isGreaterThan(Fx.call(() -> scroll.getViewportBounds().getHeight()));
+    }
+
+    @Test
+    void aNewPlanLeavesTheShownDayScrolledWithItsAwayEntryOpenAndFocused() throws Exception {
+        var window = detachedWith(planWithABusyTomorrow(200));
+        selectDay(window, 1);
+        var scroll = Fx.call(() -> (ScrollPane) window.getScene().lookup(".day-scroll"));
+        var add = Fx.call(() -> Scenes.all(window.getScene().lookup(".away-card")).stream()
+                .filter(node -> node instanceof Button button && "Add".equals(button.getText()))
+                .map(Button.class::cast).findFirst().orElseThrow());
+        Fx.run(add::fire);
+        Fx.settle();
+        Fx.run(() -> OneOffAwayEntry.enterTimes(window.getScene().getRoot(), "10:", "16:00"));
+        Fx.settle();
+        var field = Fx.call(() -> (TextField) window.getScene().lookup(".away-card").lookup(".away-time"));
+        Fx.run(() -> {
+            scroll.setVvalue(0.5);
+            field.requestFocus();
+        });
+        Fx.settle();
+        assertThat(Fx.call(() -> window.getScene().getFocusOwner())).as("before the new plan").isSameAs(field);
+
+        dashboard.show(planWithABusyTomorrow(190), List.of());
+        Fx.settle();
+
+        assertThat(Fx.call(scroll::getVvalue)).isEqualTo(0.5);
+        var entry = Fx.call(() -> window.getScene().lookup(".away-card").lookup(".away-editor"));
+        assertThat(Fx.call(entry::isVisible)).isTrue();
+        var now = Fx.call(() -> (TextField) window.getScene().lookup(".away-card").lookup(".away-time"));
+        assertThat(Fx.call(() -> window.getScene().getFocusOwner())).isSameAs(now);
+        assertThat(Fx.call(() -> now.getText())).isEqualTo("10:");
+    }
+
+    @Test
+    void aNewPlanWithATallerDayMakesThePopupTallerButNeverShorter() throws Exception {
+        clickTheIcon();
+        dashboard.show(planWithABusyTomorrow(20), List.of());
+        Fx.settle();
+        var popup = popup().orElseThrow();
+        double tall = Fx.call(popup::getHeight);
+
+        dashboard.show(planWithTwoDays(), List.of());
+        Fx.settle();
+        assertThat(Fx.call(popup::getHeight)).isEqualTo(tall);
+
+        dashboard.show(planWithABusyTomorrow(40), List.of());
+        Fx.settle();
+        assertThat(Fx.call(popup::getHeight)).isGreaterThan(tall);
+    }
+
     @Test
     void thePopupStaysOnTheScreenWhenTheDayChangesTwiceBeforeTheNextFrame() throws Exception {
         clickTheIcon();
         dashboard.show(planWithABusyTomorrow(20), List.of());
         Fx.settle();
         var popup = popup().orElseThrow();
+        double before = Fx.call(popup::getHeight);
         var tabs = Fx.call(() -> (TabPane) popup.getScene().lookup(".day-tabs"));
 
         // in one go on the JavaFX thread, so no frame comes between the two fits: the second one finds the popup where
@@ -309,13 +418,7 @@ class DashboardTest {
             tabs.getSelectionModel().select(0);
         });
 
-        double needed = Fx.call(() -> {
-            var root = popup.getScene().getRoot();
-            root.applyCss();
-            root.layout();
-            return root.prefHeight(popup.getWidth());
-        });
-        assertThat(popup.getHeight()).isEqualTo(needed);
+        assertThat(popup.getHeight()).isEqualTo(before);
         assertThat(popup.getY() + popup.getHeight()).isLessThanOrEqualTo(1000 - PopupPlacement.MARGIN);
     }
 

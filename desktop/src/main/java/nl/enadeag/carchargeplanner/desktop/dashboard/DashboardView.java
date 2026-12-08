@@ -18,7 +18,10 @@ import java.time.InstantSource;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
+import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -38,12 +41,21 @@ final class DashboardView extends VBox {
     private final SolarCard solar;
     private final BatteryCard battery;
     private final OneOffAwayCard away;
+    private final String appName;
     private List<DayModel> days = List.of();
     /** The warnings that providers refused their API key, above every day of the plan. */
     private List<String> keyRefused = List.of();
     private boolean showsKeyRefused = true;
     /** The away periods for specific days; null until a plan shows. */
     private OneOffAwayModel awayPeriods;
+    /** The plan shown; measured for the tallest day when {@link #tallestHeight} needs it. */
+    private DashboardModel shown;
+    /** The tallest day at {@code measuredWidth}; stale after a new plan. */
+    private double tallest;
+    private double measuredWidth = -1;
+    private boolean batteryEnters;
+    /** Tells the clock once the away card accepts changes; null before. */
+    private InstantSource awayClock;
     private Runnable setUp = () -> { };
     /** True once {@link #onSetUp(Runnable)} was called: only then does a card without a plan offer set-up. */
     private boolean canOpenSetUp;
@@ -51,13 +63,15 @@ final class DashboardView extends VBox {
     private VBox unsaved;
 
     /**
-     * @param contentChanged called when another day or a new plan shows, so the popup or window can fit it
+     * @param contentChanged called when a new plan shows or a card changes its height, so the popup or window can fit
+     *     it; not for another day, as the dashboard keeps one height
      * @param reducedMotion true while the system asks for reduced motion
      *     ({@code Platform.getPreferences().reducedMotionProperty()}); the charts then change without moving
      */
     DashboardView(Runnable detachAction, Runnable contentChanged, ObservableValue<Boolean> reducedMotion,
             String appName, Messages messages) {
         this.messages = messages;
+        this.appName = appName;
         this.tabs = new DayTabs(this::showDay);
         this.footer = new DashboardFooter(messages);
         this.contentChanged = contentChanged;
@@ -92,23 +106,36 @@ final class DashboardView extends VBox {
      * @param model what to show; never null
      */
     void show(DashboardModel model) {
+        shown = model;
+        measuredWidth = -1;
         switch (model) {
             case DashboardModel.Plan plan -> {
                 days = plan.days();
                 keyRefused = plan.keyRefused();
                 awayPeriods = plan.away();
+                int before = selectedDay();
+                double scrolled = body.getVvalue();
+                var focused = getScene() == null ? null : getScene().getFocusOwner();
                 tabs.show(days);
                 showDay(tabs.getSelectionModel().getSelectedIndex());
+                // the same day again, as after a refresh of the plan: where the owner was reading or typing stays
+                if (selectedDay() == before) {
+                    body.setVvalue(scrolled);
+                    if (focused != null && focused.getScene() == getScene() && getScene().getFocusOwner() == null) {
+                        focused.requestFocus();
+                    }
+                }
             }
             case DashboardModel.NoPlan noPlan -> {
                 days = List.of();
                 keyRefused = noPlan.keyRefused();
                 tabs.show(days);
                 body.show(page(new NoPlanCard(noPlan, canOpenSetUp, setUp, messages)));
-                contentChanged.run();
             }
         }
         footer.show(model.footer());
+        // after the footer, which is part of the height
+        contentChanged.run();
     }
 
     /**
@@ -142,6 +169,7 @@ final class DashboardView extends VBox {
      * @param handler gets the level the owner saved, in percent from 0 to 100, on the JavaFX thread
      */
     void onBatteryEntered(IntConsumer handler) {
+        batteryEnters = true;
         battery.onEntered(handler);
     }
 
@@ -155,8 +183,10 @@ final class DashboardView extends VBox {
      */
     void onOneOffAwayChange(Consumer<OneOffAwayPeriod> added, Consumer<OneOffAwayPeriod> removed, InstantSource clock) {
         away.onChange(added, removed, clock);
+        awayClock = clock;
         if (!days.isEmpty()) {
             showDay(selectedDay());
+            contentChanged.run();
         }
     }
 
@@ -223,7 +253,8 @@ final class DashboardView extends VBox {
 
     /**
      * Above the day card come the warnings about refused API keys, if any. Below the day card comes the grid advice
-     * the day carries. The charts follow, and the away periods last.
+     * the day carries. The charts follow, and the away periods last. Another day does not resize the popup or window:
+     * see {@link #tallestHeight}.
      */
     private void showDay(int index) {
         if (days.isEmpty()) {
@@ -242,7 +273,49 @@ final class DashboardView extends VBox {
             page.getChildren().add(away);
         }
         body.show(page);
-        contentChanged.run();
+    }
+
+    /**
+     * The height the dashboard needs at a width for its tallest day, so that one height holds every day. The days
+     * are measured on a copy of the dashboard in a scene of its own, once for each plan and width, so the shown day,
+     * its scroll position and an open entry are not touched. Call while shown, as the styles are not resolved before.
+     *
+     * @param width the width the dashboard gets, in pixels
+     * @return the height of the tallest day with the header, tabs and footer, and at least the height now needed
+     */
+    double tallestHeight(double width) {
+        if (days.isEmpty() || getScene() == null) {
+            return prefHeight(width);
+        }
+        if (measuredWidth != width) {
+            tallest = measureDays(width);
+            measuredWidth = width;
+        }
+        return Math.max(tallest, prefHeight(width));
+    }
+
+    private double measureDays(double width) {
+        var copy = new DashboardView(() -> { }, () -> { }, new SimpleBooleanProperty(true), appName, messages);
+        if (batteryEnters) {
+            copy.onBatteryEntered(_ -> { });
+        }
+        if (awayClock != null) {
+            copy.onOneOffAwayChange(_ -> { }, _ -> { }, awayClock);
+        }
+        copy.showsKeyRefused = showsKeyRefused;
+        // the dashboard's surroundings give it its look, such as the popup's border
+        var surround = new StackPane(copy);
+        surround.getStyleClass().addAll(getParent().getStyleClass());
+        var scene = new Scene(surround);
+        scene.getStylesheets().setAll(getScene().getStylesheets());
+        copy.show(shown);
+        double most = 0;
+        for (int day = 0; day < days.size(); day++) {
+            copy.selectDay(day);
+            surround.applyCss();
+            most = Math.max(most, copy.prefHeight(width));
+        }
+        return most;
     }
 
     /**

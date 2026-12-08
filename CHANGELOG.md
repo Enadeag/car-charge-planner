@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+- The desktop dashboard keeps the height of its tallest day (up to the screen's height), so choosing another day no longer makes it jump (#625).
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

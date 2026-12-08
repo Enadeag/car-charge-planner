@@ -13,6 +13,9 @@ import javafx.scene.control.TabPane;
  */
 public final class DayTabs extends TabPane {
 
+    /** True while {@link #show} swaps the tabs, which passes through other tabs on the way. */
+    private boolean replacing;
+
     /**
      * Makes the strip, empty.
      *
@@ -22,14 +25,15 @@ public final class DayTabs extends TabPane {
         setTabClosingPolicy(TabClosingPolicy.UNAVAILABLE);
         getStyleClass().add("day-tabs");
         getSelectionModel().selectedIndexProperty().subscribe(index -> {
-            if (index.intValue() >= 0) {
+            if (index.intValue() >= 0 && !replacing) {
                 selected.accept(index.intValue());
             }
         });
     }
 
     /**
-     * Shows these days, keeping the selected tab where it was; without days the strip is hidden.
+     * Shows these days, keeping the selected tab where it was; without days the strip is hidden. Nothing is reported
+     * as selected meanwhile: the caller shows the day it wants once this returns.
      *
      * @param days the days to show a tab for, today first; may be empty
      */
@@ -37,9 +41,14 @@ public final class DayTabs extends TabPane {
         int selected = Math.max(0, getSelectionModel().getSelectedIndex());
         setVisible(!days.isEmpty());
         setManaged(!days.isEmpty());
-        getTabs().setAll(days.stream().map(DayTabs::tab).toList());
-        if (!days.isEmpty()) {
-            getSelectionModel().select(Math.min(selected, days.size() - 1));
+        replacing = true;
+        try {
+            getTabs().setAll(days.stream().map(DayTabs::tab).toList());
+            if (!days.isEmpty()) {
+                getSelectionModel().select(Math.min(selected, days.size() - 1));
+            }
+        } finally {
+            replacing = false;
         }
     }
 
