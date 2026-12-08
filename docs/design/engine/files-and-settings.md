@@ -15,8 +15,9 @@ The reasons behind the engine's files and the settings both apps edit. What each
 - Accepted consequence: with such a file a desktop dashboard change fails with "Not saved", and a desktop Settings save can store the keys and `engine.json` before `app.json` is refused (#313, #590).
 - `announced.json` and the forecast caches have no version, so an older app may write over `announced.json` and an announcement may come twice, which is accepted (#313).
 - Any other file the engine cannot use is moved aside to `<name>.damaged-<time>` before a new one is written, so it can still be looked at (#313).
-- A damaged row of `away.json` is left out when planning, and the next change keeps a copy of the file before dropping it, so a damaged row never blocks a change and a hand-edited one is never lost (#410, #604).
-- Only the Android app offers "Set up again" for an unusable settings file; the desktop owner fixes the file (#313).
+- The away file is the exception: a change to one that cannot be used fails and leaves the file as it is; only a file that turns out unusable while the change is written is moved aside (#285).
+- A damaged row of `away.json` is left out when planning, and the next change keeps a copy of the file before dropping it, so a damaged row never blocks a change and a hand-edited one is never lost; a copy that cannot be written fails the change (#410, #604).
+- Only the Android app offers "Set up again" for an unusable settings file, after the owner confirms, and it moves only a plain file aside, never one of a newer version; the desktop owner fixes the file (#313).
 
 ### A store that fails
 

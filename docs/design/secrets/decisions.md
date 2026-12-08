@@ -14,6 +14,7 @@ How the app keeps and removes the owner's API keys, where the code alone does no
 - Only a missing keychain sends a save to the file. The app never asks to unlock a keychain, and a locked one, one that does not answer, a refusal or a keychain that was there before fails the save with "Not saved" and never sends a key to the file. A save into the file says so, and Settings stays open so the owner reads it.
 - While the file exists its keys are read and the keychain is not. A save into the keychain stores the file's keys with the owner's changes and removes the other names, so the keychain holds exactly what the owner saw and a removed key does not come back; the file is removed once every value was written and read back.
 - When the file cannot be removed, the save still counts, but the file is never written again: not with the keys, as a newly entered key would land on disk unseen, and not emptied, as an empty file would empty the keychain at the next save. The owner removes it by hand, because after a restart it would be read again and its older keys laid over the keychain's.
+- A `secrets.json` that cannot be read fails the save and stays as it is, so the owner can look at it.
 - With `NONE` the keys never end up unencrypted: `secrets.json` is never read, written or removed (#305).
 - A save writes only what the owner entered or emptied, so an entry the keychain cannot read, such as one it can no longer decrypt, is left alone (#292).
 

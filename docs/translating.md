@@ -17,6 +17,8 @@ The desktop files are Java resource bundles; the keys are the constants of `Text
 
 Each term has one word per language, used everywhere the app shows it, so the dashboard, Settings, set-up and notifications agree.
 
+For every other text, the Dutch files themselves (`messages_nl.properties` and `values-nl/strings.xml`) are the reference.
+
 | English term | Dutch |
 | --- | --- |
 | Owner | je (the texts speak to the owner) |
