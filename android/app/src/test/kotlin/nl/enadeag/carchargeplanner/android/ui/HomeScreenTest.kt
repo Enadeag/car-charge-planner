@@ -376,6 +376,8 @@ class HomeScreenTest {
         compose.onNodeWithText(text(R.string.stale_warning, "08:51")).assertIsDisplayed()
         compose.onNodeWithText("13:00 – 15:00").assertIsDisplayed()
         compose.onNodeWithText("${Plans.CREDIT} · ${text(R.string.footer_stale, "08:51")}").assertExists()
+        // no reason is known here, so the warning has no details line
+        compose.onNodeWithText(text(R.string.details_in_english, ""), substring = true).assertDoesNotExist()
     }
 
     @Test

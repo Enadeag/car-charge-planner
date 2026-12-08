@@ -220,10 +220,10 @@ public final class Engine {
      * departure with a distance. What was told is kept, so no round tells it again. Blocks while the forecast is
      * fetched: call it away from the user interface's thread.
      *
-     * @param use where the forecast may come from: the providers as their rules allow, or at once, or only the stored
-     *     forecast, which never asks a provider; without a stored forecast that is still useful the outlook has no forecast, and
-     *     nothing is told on one more than 6 hours old, nor on one whose provider failed when it was last asked, also
-     *     by another process, as it is stale then
+     * @param use where the forecast may come from: the providers as their rules allow, or at once, or only the
+     *     stored forecast, which never asks a provider; without a stored forecast that is still useful the outlook
+     *     has no forecast, and nothing is told on one more than 6 hours old, nor on one whose provider failed when it
+     *     was last asked, also by another process, as it is stale then
      * @return the plan, or why there is none: not set up, a config file that cannot be used, or no forecast
      */
     public Outlook round(ForecastUse use) {
