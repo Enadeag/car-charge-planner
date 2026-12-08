@@ -148,8 +148,9 @@ public final class ForecastService {
                 }
                 var info = providers.find(order.get(index)).orElseThrow().info();
                 var role = index == 0 ? ProviderRole.PRIMARY : ProviderRole.FALLBACK;
-                var staleReason = usable.freshness() == Freshness.STALE ? health.failedBecause(info.id())
-                        : Optional.<String>empty();
+                // a check of settings that need not be saved never tells the saved system's failure
+                var staleReason = usable.freshness() == Freshness.STALE && mode != Asking.CHECK
+                        ? health.failedBecause(info.id()) : Optional.<String>empty();
                 return result(usable, info, role, role == ProviderRole.FALLBACK ? primaryName(selection) : "",
                         keyRefusedBy, staleReason);
             }
@@ -164,11 +165,13 @@ public final class ForecastService {
     }
 
     /**
-     * The settings changed: what failed before may work now, so the waits after failures are forgotten. A cool-down
+     * The settings changed: what failed before may work now, so the waits after failures, and why they failed, are
+     * forgotten. A cool-down
      * stays: that is the provider's word, not ours. Never waits for a provider that is being asked.
      */
     public void forgetFailures() {
         retryAt.clear();
+        health.forgetReasons();
     }
 
     private KeysOrProblem storedKeys() {

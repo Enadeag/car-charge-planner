@@ -10,9 +10,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Whether each provider gave a forecast the last time it was asked, so that a provider that starts failing, and one
  * that answers again, is logged once rather than at every planning round; and why it failed when it was last asked
- * with the saved settings, so a stale forecast can tell why. The reason logged is the one the owner sees, which never
- * holds a secret setting or the request's address. It lives in this process only. Safe for several threads, as long as one
- * provider is asked by one thread at a time, as the forecast service does.
+ * with the saved settings, so a stale forecast can tell why. The reason logged is the one the owner sees, which
+ * never holds a secret setting or the request's address. It lives in this process only. Safe for several threads,
+ * as long as one provider is asked by one thread at a time, as the forecast service does.
  */
 final class ProviderHealth {
 
@@ -57,6 +57,11 @@ final class ProviderHealth {
         if (before == null || before) {
             LOG.warn(info.name() + " gives no forecast: " + reason);
         }
+    }
+
+    /** The settings changed: a reason kept from before may no longer be why. */
+    void forgetReasons() {
+        failedBecause.clear();
     }
 
     /**

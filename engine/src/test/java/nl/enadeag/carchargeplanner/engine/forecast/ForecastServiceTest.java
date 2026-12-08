@@ -121,7 +121,7 @@ class ForecastServiceTest {
         var result = get(T0);
 
         assertThat(result.source()).isEqualTo(new ForecastSource(MAIN, "Main", "Forecast by Main", T0,
-                Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), List.of()));
+                Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty()));
         assertThat(result.steps()).isEqualTo(SunnyDays.day(DAY, 3.0));
         assertThat(main.callCount()).isEqualTo(1);
         assertThat(backup.callCount()).isZero();
@@ -974,6 +974,33 @@ class ForecastServiceTest {
     }
 
     @Test
+    void aCheckOfSettingsNeverTellsWhyTheSavedSettingsFailed() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new Unavailable("saved down")),
+                error(new Unavailable("checked down")));
+        get(T0);
+        assertThat(get(later(60)).source().staleReason()).contains("Main: saved down");
+
+        var checked = service.getWithKeys(SYSTEM, selection, Secrets.NONE, later(61)).source();
+
+        assertThat(checked.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(checked.staleReason()).isEmpty();
+        assertThat(main.callCount()).isEqualTo(3);
+    }
+
+    @Test
+    void savedSettingsForgetWhyTheLastRefreshFailed() throws ForecastUnavailable {
+        main.script(steps(SunnyDays.day(DAY, 3.0)), error(new Unavailable("down")));
+        get(T0);
+        refresh(later(10));
+
+        service.forgetFailures();
+        var source = get(later(20)).source();
+
+        assertThat(source.freshness()).isEqualTo(Freshness.STALE);
+        assertThat(source.staleReason()).isEmpty();
+    }
+
+    @Test
     void aLaterAnswerEndsTheRefusedKey() throws ForecastUnavailable {
         main.script(steps(SunnyDays.day(DAY, 3.0)), error(new KeyRefused("no")), steps(SunnyDays.day(DAY, 3.0)));
         get(T0);
@@ -1045,7 +1072,7 @@ class ForecastServiceTest {
         var result = stored(later(150));
 
         assertThat(result.source()).isEqualTo(new ForecastSource(MAIN, "Main", "Forecast by Main", T0,
-                Freshness.CACHED, ProviderRole.PRIMARY, "", Optional.empty(), List.of()));
+                Freshness.CACHED, ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty()));
         assertThat(result.steps()).isEqualTo(SunnyDays.day(DAY, 3.0));
         assertThat(main.callCount()).isEqualTo(1);
         assertThat(backup.callCount()).isZero();
