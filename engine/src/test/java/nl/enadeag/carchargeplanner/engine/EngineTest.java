@@ -662,6 +662,19 @@ class EngineTest {
     }
 
     @Test
+    void aRefreshTheOwnerAsksForAsksAProviderThatFailedAgainAtOnce() {
+        main.script(error(new ProviderError.Unavailable("down")), steps(days(2, 4.0)));
+        var engine = engine(clockAt(7));
+        assertThat(source(engine).providerRole()).isEqualTo(ProviderRole.FALLBACK);
+
+        var outlook = engine.outlook(ForecastUse.REFRESH);
+
+        assertThat(outlook).isInstanceOfSatisfying(Outlook.Planned.class,
+                planned -> assertThat(planned.forecastSource().providerRole()).isEqualTo(ProviderRole.PRIMARY));
+        assertThat(main.callCount()).isEqualTo(2);
+    }
+
+    @Test
     void savingKeysLetsAProviderThatFailedBeAskedAgainAtOnce() throws SecretsProblem {
         main.script(error(new ProviderError.Unavailable("down")), steps(days(2, 4.0)));
         var engine = engine(clockAt(7));

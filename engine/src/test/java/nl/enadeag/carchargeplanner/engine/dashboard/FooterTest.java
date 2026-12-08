@@ -35,7 +35,7 @@ class FooterTest {
     @Test
     void theFooterCreditsThePrimaryProviderAsItGivesItWithTheTimeItsForecastWasFetched() {
         assertThat(Footer.of(primary(), MADE_AT)).isEqualTo(new Footer(CREDIT, new Footer.Fallback.None(), FETCHED,
-                false, Optional.empty(), List.of()));
+                false, Optional.empty(), List.of(), Optional.empty()));
     }
 
     @Test
@@ -72,6 +72,14 @@ class FooterTest {
         assertThat(Footer.of(source, MADE_AT).stale()).isEqualTo(freshness == Freshness.STALE);
     }
 
+    @Test
+    void aStaleFooterTellsWhyTheRefreshFailed() {
+        var source = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", CREDIT, FETCHED, Freshness.STALE,
+                ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.of("Open-Meteo: down"));
+
+        assertThat(Footer.of(source, MADE_AT).staleReason()).contains("Open-Meteo: down");
+    }
+
     @ParameterizedTest
     @CsvSource({"-60, false", "-1, false", "0, false", "1, true", "3600, true"})
     void theProviderIsBusyOnlyWhileItsCoolDownLastsPastTheMomentThePlanWasMade(long secondsAfter, boolean busy) {
@@ -92,7 +100,7 @@ class FooterTest {
     @Test
     void aFooterKeepsItsOwnListOfTheProvidersThatRefusedTheirKey() {
         var refused = new ArrayList<>(List.of(new ProviderId("open-meteo")));
-        var footer = new Footer(CREDIT, new Footer.Fallback.None(), FETCHED, false, Optional.empty(), refused);
+        var footer = new Footer(CREDIT, new Footer.Fallback.None(), FETCHED, false, Optional.empty(), refused, Optional.empty());
 
         refused.clear();
 

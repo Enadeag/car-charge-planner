@@ -8,7 +8,9 @@ The reasons behind the engine's planning rounds and what they tell. How the Andr
 
 ### The stored forecast and its freshness
 
-- Each provider's forecast cache also keeps whether the provider failed when last asked (`refreshFailed`). Only a stored-only round reads it, also when another process wrote it, and then tells that forecast as stale, so nothing is announced on a forecast the app could not refresh (#359).
+- Each provider's forecast cache also keeps whether the provider failed when last asked (`refreshFailed`). A stored-only round reads it, also when another process wrote it, and then tells that forecast as stale, so nothing is announced on a forecast the app could not refresh (#359). A round whose cache answers within the minimum refresh interval reads it too, as a refresh the owner asked for may have failed in that interval; a refused key is told then as well (#629).
+- The owner's Refresh asks the provider at once (`ForecastUse.REFRESH`): the owner sees the result of a new try, not of the wait. A cool-down still holds: it is the provider's word (#629).
+- Why the last refresh failed is kept in memory only, so a stale forecast that another process, or a run before a restart, could not refresh is told without a reason (#629).
 
 ### A forecast's moments and a provider's wait
 
