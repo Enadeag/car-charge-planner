@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-08
+
 ### Fixed
 - After a departure with a distance, the plan no longer forgets the drive: until you enter a new battery level, it takes the drive off the level you entered before, so a day after the return that runs short gets grid advice from the return on. Before the departure, its grid advice names that day ("Once you are back, the car needs another charge for Friday.") (#624).
 - The desktop dashboard keeps the height of its tallest day (up to the screen's height), so choosing another day no longer makes it jump (#625).
@@ -167,7 +169,8 @@ Two fixes: saving API keys no longer loses the keys of the other providers, and 
 
 Versions 0.1.0 to 0.5.0 (2026-10-08 to 2026-10-22) are in the [git history](https://github.com/Enadeag/car-charge-planner/commits/v0.5.0) and the [GitHub releases](https://github.com/Enadeag/car-charge-planner/releases).
 
-[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.6.0...v0.7.0
