@@ -20,7 +20,7 @@ public final class TimeText {
      * A time as a field shows it.
      *
      * @param time the time, to the minute
-     * @param messages the owner's language and the system's clock
+     * @param messages the owner's language and the time locale's clock
      * @return such as "07:30" on a 24-hour clock and "7:30 am" on a 12-hour one
      */
     public static String write(LocalTime time, Messages messages) {

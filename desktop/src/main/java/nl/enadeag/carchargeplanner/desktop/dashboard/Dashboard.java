@@ -51,8 +51,7 @@ public final class Dashboard {
      *
      * @param icon the app icon, for the window's title bar and the taskbar
      * @param appName the app's name, for the header and the window's title bar; the same in every language
-     * @param theme light or dark and the text size for the popup and the window, followed while the app runs; never
-     *     null
+     * @param theme light or dark for the popup and the window, followed while the app runs; never null
      * @param reducedMotion true while the system asks for reduced motion
      *     ({@code Platform.getPreferences().reducedMotionProperty()}); the charts then change without moving; never
      *     null

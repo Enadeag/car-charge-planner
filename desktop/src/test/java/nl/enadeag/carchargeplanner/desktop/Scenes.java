@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop;
 
-import nl.enadeag.carchargeplanner.desktop.system.TextSize;
 import nl.enadeag.carchargeplanner.desktop.theme.WindowTheme;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,14 +24,9 @@ public final class Scenes {
     private Scenes() {
     }
 
-    /** The windows' theme, following a scheme, with text of normal size. */
+    /** The windows' theme, following a scheme. */
     public static WindowTheme theme(ObservableValue<ColorScheme> scheme) {
-        return new WindowTheme(scheme, new SimpleObjectProperty<>(TextSize.NORMAL));
-    }
-
-    /** The windows' theme in a scheme, with the system's text this much larger. */
-    public static WindowTheme theme(ColorScheme scheme, TextSize size) {
-        return new WindowTheme(new SimpleObjectProperty<>(scheme), new SimpleObjectProperty<>(size));
+        return new WindowTheme(scheme);
     }
 
     public static Stage show(Node node, ColorScheme scheme) {
@@ -63,41 +57,28 @@ public final class Scenes {
         return stage;
     }
 
-    /** Shows a node with larger text, in a window no larger than the headless screen, at its top. */
-    public static Stage show(Node node, ColorScheme scheme, TextScale scale) {
-        return show(node, scheme, scale.size());
-    }
-
-    /** Shows a node with the system's text at a size, in a window no larger than the headless screen, at its top. */
-    public static Stage show(Node node, ColorScheme scheme, TextSize size) {
-        var stage = stage(node, scheme, size);
+    /** Shows a node in a window no larger than the screen at a display scale, at the screen's top. */
+    public static Stage show(Node node, ColorScheme scheme, DisplayScale scale) {
+        var scene = new Scene(new StackPane(node));
+        theme(new SimpleObjectProperty<>(scheme)).style(scene);
+        var stage = new Stage();
+        stage.setScene(scene);
+        stage.setY(0);
         stage.show();
-        stage.setHeight(Math.min(stage.getHeight(), TextScale.SCREEN));
-        stage.setWidth(Math.min(stage.getWidth(), TextScale.SCREEN));
+        stage.setHeight(Math.min(stage.getHeight(), scale.screen().getHeight()));
+        stage.setWidth(Math.min(stage.getWidth(), scale.screen().getWidth()));
         return stage;
     }
 
-    /**
-     * Lays a node out with larger text at a size, in a scene of its own that no window shows: a window as large as
-     * the larger text asks for would not fit the headless screen, which draws only what is on it.
-     */
-    public static Scene layOut(Node node, ColorScheme scheme, TextScale scale, double width, double height) {
+    /** Lays a node out at a size, in a scene of its own that no window shows. */
+    public static Scene layOut(Node node, ColorScheme scheme, double width, double height) {
         var root = new StackPane(node);
         var scene = new Scene(root, width, height);
-        theme(scheme, scale.size()).style(scene);
+        theme(new SimpleObjectProperty<>(scheme)).style(scene);
         root.applyCss();
         root.resize(width, height);
         root.layout();
         return scene;
-    }
-
-    private static Stage stage(Node node, ColorScheme scheme, TextSize size) {
-        var scene = new Scene(new StackPane(node));
-        theme(scheme, size).style(scene);
-        var stage = new Stage();
-        stage.setScene(scene);
-        stage.setY(0);
-        return stage;
     }
 
     /**

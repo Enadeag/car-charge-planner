@@ -1,11 +1,9 @@
 package nl.enadeag.carchargeplanner.platform.windows;
 
-import nl.enadeag.carchargeplanner.desktop.system.PanelShade;
 import nl.enadeag.carchargeplanner.desktop.system.StatusIcon;
 import nl.enadeag.carchargeplanner.desktop.system.TrayStatus;
 import java.awt.image.BufferedImage;
 import java.util.List;
-import java.util.function.Supplier;
 
 final class TrayLook {
 
@@ -18,24 +16,20 @@ final class TrayLook {
     static final int TOOLTIP_MAX = 127;
 
     private final StatusIcon icon;
-    private final Supplier<PanelShade> taskbar;
     private final String title;
 
-    /** The taskbar's shade is asked again for each set of images. */
-    TrayLook(StatusIcon icon, Supplier<PanelShade> taskbar, String title) {
+    TrayLook(StatusIcon icon, String title) {
         this.icon = icon;
-        this.taskbar = taskbar;
         this.title = title;
     }
 
     /**
-     * The icon for the status in every size of {@link #SIZES}, drawn for the taskbar's shade as it is now.
+     * The icon for the status in every size of {@link #SIZES}.
      *
      * @return one image per size, smallest first
      */
     List<BufferedImage> images(TrayStatus status) {
-        var shade = taskbar.get();
-        return SIZES.stream().map(size -> icon.image(status.dot(), shade, size)).toList();
+        return SIZES.stream().map(size -> icon.image(status.dot(), size)).toList();
     }
 
     /**

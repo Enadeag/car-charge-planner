@@ -7,7 +7,6 @@ import nl.enadeag.carchargeplanner.desktop.settings.page.WindowSize;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStorage;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SettingsStores;
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
-import nl.enadeag.carchargeplanner.desktop.system.TextSize;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
@@ -34,9 +33,8 @@ import javafx.stage.Stage;
  * in the background; closed, it is let go of entirely.
  *
  * <p>Set-up speaks the language and shows the appearance chosen on its App step at once, before they are saved; when
- * the owner saves another language or appearance in Settings meanwhile, set-up takes them over. When the system's clock
- * changes, set-up writes its times on the new clock and keeps the choices not saved yet. Either way set-up is made
- * again, on the same step, with everything entered so far.
+ * the owner saves another language or appearance in Settings meanwhile, set-up takes them over. Either way set-up is
+ * made again, on the same step, with everything entered so far.
  *
  * <p>Make it on the JavaFX thread; {@link #open()} may be called from any thread.
  */
@@ -62,8 +60,6 @@ public final class SetUpWindow {
     private SettingsStorage.Stored start;
     private SetUpView view;
     private Messages spoken;
-    /** The language and clock {@link LanguageChoice} told last; on the thread that tells. */
-    private Messages told;
 
     /**
      * Makes what opens the window; no window is made yet.
@@ -76,8 +72,8 @@ public final class SetUpWindow {
      *     them, plans with what was saved and shows the dashboard; it should hand slow work on
      * @param timezone the time zone the home is assumed to be in until the owner chooses a place, such as the
      *     computer's own
-     * @param looks the system's colour scheme, reduced motion and text size, and the owner's saved appearance,
-     *     followed while the app runs
+     * @param looks the system's colour scheme and reduced motion, and the owner's saved appearance, followed while
+     *     the app runs
      * @param icon the app icon, for the title bar and the taskbar
      * @param appName the app's name, for the title bar and the dashboard's preview
      * @param language the language the app speaks, followed while the app runs; never null
@@ -95,26 +91,20 @@ public final class SetUpWindow {
         this.icon = icon;
         this.appName = appName;
         this.background = background;
-        this.told = language.messages();
-        language.onChange(now -> {
-            var clockOnly = now.language() == told.language();
-            told = now;
-            Platform.runLater(clockOnly ? this::followClock : this::takeOverSaved);
-        });
+        language.onChange(_ -> Platform.runLater(this::takeOverSaved));
         looks.saved().addListener((_, _, _) -> takeOverSaved());
     }
 
     /**
-     * The colours, motion and text size the window follows.
+     * The colours and motion the window follows.
      *
      * @param system the system's colour scheme ({@code Platform.getPreferences().colorSchemeProperty()}); never null
      * @param saved the appearance the owner saved, changed on the JavaFX thread; never null
      * @param reducedMotion true while the system asks for reduced motion
      *     ({@code Platform.getPreferences().reducedMotionProperty()}); never null
-     * @param textSize the system's text size, changed on the JavaFX thread; never null
      */
     public record Looks(ObservableValue<ColorScheme> system, ObservableValue<Appearance> saved,
-            ObservableValue<Boolean> reducedMotion, ObservableValue<TextSize> textSize) {
+            ObservableValue<Boolean> reducedMotion) {
     }
 
     /**
@@ -153,12 +143,12 @@ public final class SetUpWindow {
         spoken = language.messages();
         view = makeView(spoken, made);
         var scene = new Scene(view);
-        theme = new WindowTheme(Appearance.scheme(appearance, looks.system()), looks.textSize());
+        theme = new WindowTheme(Appearance.scheme(appearance, looks.system()));
         theme.style(scene);
         made.setScene(scene);
         made.setTitle(spoken.text(TextKey.SET_UP_TITLE, appName));
         made.getIcons().setAll(icon.fxImages());
-        var size = WindowSize.on(WIDTH_EM, HEIGHT_EM, theme.atTextSize(Font.getDefault().getSize()),
+        var size = WindowSize.on(WIDTH_EM, HEIGHT_EM, Font.getDefault().getSize(),
                 Screen.getPrimary().getVisualBounds());
         made.setWidth(size.getWidth());
         made.setHeight(size.getHeight());
@@ -195,18 +185,11 @@ public final class SetUpWindow {
         }, failure -> { });
     }
 
-    /** The system's clock changed: set-up is shown again on it, with the choices on its App step kept unsaved. */
-    private void followClock() {
-        if (stage != null && start != null) {
-            show(view.draft(), view.step());
-        }
-    }
-
-    /** Shows a draft on a step, in the language and appearance it holds; made again on another language or clock. */
+    /** Shows a draft on a step, in the language and appearance it holds; made again on another language. */
     private void show(SetUpDraft draft, SetUpStep step) {
         appearance.set(draft.app().appearance());
         var now = draft.app().language().map(language::of).orElseGet(language::ofSystem);
-        if (now.language() != spoken.language() || now.clock() != spoken.clock()) {
+        if (now.language() != spoken.language()) {
             spoken = now;
             view = makeView(now, stage);
             stage.getScene().setRoot(view);

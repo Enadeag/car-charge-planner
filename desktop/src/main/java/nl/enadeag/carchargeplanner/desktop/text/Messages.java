@@ -1,8 +1,8 @@
 package nl.enadeag.carchargeplanner.desktop.text;
 
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName;
 import java.math.RoundingMode;
+import java.text.DateFormat;
 import java.text.MessageFormat;
 import java.text.NumberFormat;
 import java.time.Instant;
@@ -12,8 +12,8 @@ import java.time.ZoneId;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
-import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -21,14 +21,15 @@ import java.util.ResourceBundle;
 /**
  * The app's texts in one language, from the resource bundle {@code messages_<code>.properties} beside this class, with
  * the numbers, times and day names in them written the way that language writes them, and the clock times on the
- * system's 12- or 24-hour clock. Nothing here follows the JVM's default locale: the language is the one given.
+ * 12- or 24-hour clock of a {@link TimeLocale}. Nothing here follows the JVM's default locale: the language and the
+ * time locale are the ones given.
  */
 public final class Messages {
 
     private static final String BUNDLE = Messages.class.getPackageName() + ".messages";
 
     private final Language language;
-    private final ClockFormat clock;
+    private final Locale timeLocale;
     private final ResourceBundle bundle;
     private final DateTimeFormatter time;
     private final boolean twelveHour;
@@ -40,34 +41,32 @@ public final class Messages {
      * @param language the language to show the texts in; never null
      */
     public Messages(Language language) {
-        this(language, ClockFormat.LANGUAGE);
+        this(language, language.locale());
     }
 
     /**
-     * Loads the language's texts, with the times on the system's clock.
+     * Loads the language's texts, with the times on the clock of a time locale.
      *
      * @param language the language to show the texts in; never null
-     * @param clock the system's 12- or 24-hour clock, or {@link ClockFormat#LANGUAGE} for the language's own; the
-     *     marker of a 12-hour clock is the language's, such as "pm" in English and "p.m." in Dutch; never null
+     * @param timeLocale the locale whose region decides the clock, such as en-US for a 12-hour and nl-NL for a
+     *     24-hour one; a locale the runtime has no data of leaves it to the language. The marker of a 12-hour clock is
+     *     the language's, such as "pm" in English and "p.m." in Dutch; never null
      */
-    public Messages(Language language, ClockFormat clock) {
+    public Messages(Language language, Locale timeLocale) {
         this.language = language;
-        this.clock = clock;
+        this.timeLocale = timeLocale;
         // without this control, a missing bundle would quietly fall back to the JVM's default locale
         this.bundle = ResourceBundle.getBundle(BUNDLE, language.locale(),
                 ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
-        // the language's own hours and minutes on the clock asked for: "7:30 pm" in English and "7:30 p.m." in Dutch
-        this.time = (switch (clock) {
-            case LANGUAGE -> DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
-            case TWELVE_HOUR -> DateTimeFormatter.ofLocalizedPattern("hm");
-            case TWENTY_FOUR_HOUR -> DateTimeFormatter.ofLocalizedPattern("Hm");
-        }).withLocale(language.locale());
-        this.twelveHour = switch (clock) {
-            case LANGUAGE -> isTwelveHour(DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT,
-                    IsoChronology.INSTANCE, language.locale()));
-            case TWELVE_HOUR -> true;
-            case TWENTY_FOUR_HOUR -> false;
-        };
+        // the packaged runtime has the locale data of the app's languages only; any other would read as the root's
+        var clockLocale = Arrays.stream(DateFormat.getAvailableLocales())
+                .anyMatch(available -> available.getLanguage().equals(timeLocale.getLanguage()))
+                ? timeLocale : language.locale();
+        // "j" asks for the hours the locale's region prefers
+        this.twelveHour = isTwelveHour(DateTimeFormatterBuilder.getLocalizedDateTimePattern("j",
+                IsoChronology.INSTANCE, clockLocale));
+        // the language's own hours and minutes on that clock: "7:30 pm" in English and "7:30 p.m." in Dutch
+        this.time = DateTimeFormatter.ofLocalizedPattern(twelveHour ? "hm" : "Hm").withLocale(language.locale());
         this.typed = new TypedTime(language.locale());
     }
 
@@ -86,12 +85,12 @@ public final class Messages {
     }
 
     /**
-     * The clock the times are written on.
+     * The locale whose clock the times are written on.
      *
-     * @return the system's 12- or 24-hour clock these messages were made with, or {@link ClockFormat#LANGUAGE}
+     * @return the time locale these messages were made with
      */
-    public ClockFormat clock() {
-        return clock;
+    public Locale timeLocale() {
+        return timeLocale;
     }
 
     /**
@@ -141,8 +140,8 @@ public final class Messages {
      *
      * @param moment the instant to tell, such as a charge window's start
      * @param zone the time zone of the owner's home, in which the time is told
-     * @return hours and minutes the way the language writes them on the system's clock, such as "09:05" on a 24-hour
-     *     clock and "9:05 am" on a 12-hour one
+     * @return hours and minutes the way the language writes them on the time locale's clock, such as "09:05" on a
+     *     24-hour clock and "9:05 am" on a 12-hour one
      */
     public String time(Instant moment, ZoneId zone) {
         return time.format(moment.atZone(zone));
@@ -160,7 +159,7 @@ public final class Messages {
     }
 
     /**
-     * The time of day a typed text stands for, on either clock whatever the system's: "19:30" and "7:30 pm" are the
+     * The time of day a typed text stands for, on either clock whatever the locale's: "19:30" and "7:30 pm" are the
      * same time.
      *
      * @param text what the owner typed: hours and minutes from 0:00 to 23:59, a leading zero optional, such as "7:30"

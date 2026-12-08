@@ -1,15 +1,14 @@
 package nl.enadeag.carchargeplanner.desktop.text;
 
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * The language the app speaks now, with the system's clock its times are written on, and who to tell when the owner
- * chooses another language or the system's clock changes. The composition root owns the one instance, hands it to
- * every part that shows texts, changes it once the owner saved another language in Settings or set-up, and follows
- * the system's clock into it.
+ * The language the app speaks now, with the clock of the time locale its times are written on, and who to tell when
+ * the owner chooses another language. The composition root owns the one instance, hands it to every part that shows
+ * texts, and changes it once the owner saved another language in Settings or set-up.
  *
  * <p>A plain listener rather than a JavaFX property: the tray and the notifications run on threads of their own, and
  * a JavaFX property would tie them to JavaFX's thread. Each part moves the change to its own thread itself.
@@ -17,21 +16,34 @@ import java.util.function.Consumer;
 public final class LanguageChoice {
 
     private final Language system;
+    private final Locale timeLocale;
     private final List<Consumer<Messages>> listeners = new CopyOnWriteArrayList<>();
     private volatile Messages messages;
 
     /**
-     * Starts with the system's language on its own clock, until the owner's choice and the system's clock are known.
+     * Starts with the system's language, with the times on its own clock.
+     *
+     * @param system the system's language; spoken while the owner follows the system; never null
+     */
+    public LanguageChoice(Language system) {
+        this(system, system.locale());
+    }
+
+    /**
+     * Starts with the system's language, until the owner's choice is known.
      *
      * @param system the system's language, as {@link Language#ofSystem} finds it as the app starts; spoken while the
      *     owner follows the system; never null
+     * @param timeLocale the locale whose clock the times are written on in every language, as {@link TimeLocale}
+     *     finds it as the app starts; never null
      */
-    public LanguageChoice(Language system) {
-        if (system == null) {
-            throw new IllegalArgumentException("the system's language must not be null");
+    public LanguageChoice(Language system, Locale timeLocale) {
+        if (system == null || timeLocale == null) {
+            throw new IllegalArgumentException("the system's language and time locale must not be null");
         }
         this.system = system;
-        this.messages = new Messages(system);
+        this.timeLocale = timeLocale;
+        this.messages = new Messages(system, timeLocale);
     }
 
     /**
@@ -52,7 +64,7 @@ public final class LanguageChoice {
      */
     public Messages of(Language chosen) {
         var now = messages;
-        return chosen == now.language() ? now : new Messages(chosen, now.clock());
+        return chosen == now.language() ? now : new Messages(chosen, timeLocale);
     }
 
     /**
@@ -74,21 +86,7 @@ public final class LanguageChoice {
         if (chosen == messages.language()) {
             return;
         }
-        tell(new Messages(chosen, messages.clock()));
-    }
-
-    /**
-     * Writes the times on the system's clock from now on and tells every listener, as {@link #choose(Language)}. The
-     * clock written already does nothing.
-     *
-     * @param clock the system's 12- or 24-hour clock, or {@link ClockFormat#LANGUAGE} for the language's own; never
-     *     null
-     */
-    public synchronized void useClock(ClockFormat clock) {
-        if (clock == messages.clock()) {
-            return;
-        }
-        tell(new Messages(messages.language(), clock));
+        tell(new Messages(chosen, timeLocale));
     }
 
     private void tell(Messages now) {
@@ -104,7 +102,7 @@ public final class LanguageChoice {
     }
 
     /**
-     * Calls a listener at every switch to another language or clock from now on; not for the ones used now.
+     * Calls a listener at every switch to another language from now on; not for the ones used now.
      *
      * @param listener gets the new messages, on the thread that chose it; it should hand slow work on and
      *     never block

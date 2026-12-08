@@ -13,7 +13,7 @@ import javafx.scene.text.Text;
 
 /**
  * Text fields that hold a time of day, as wide as the widest time on the owner's clock in the field's own font, so
- * no font or text size makes a time scroll out of sight.
+ * no font makes a time scroll out of sight.
  */
 public final class TimeFields {
 
@@ -30,10 +30,10 @@ public final class TimeFields {
 
     /**
      * Keeps the field as wide as the widest time of day in its language and on its clock, measured in the font the
-     * field has now, so it follows the text size; a stylesheet must not set the field's width.
+     * field has now, so it follows the font's size; a stylesheet must not set the field's width.
      *
      * @param field the field that holds a time, such as "07:30" or "7:30 p.m."
-     * @param messages the owner's language and the system's clock, which the times are written in
+     * @param messages the owner's language and the time locale's clock, which the times are written in
      */
     public static void fit(TextField field, Messages messages) {
         var times = IntStream.range(0, MINUTES_A_DAY)

@@ -2,9 +2,9 @@ package nl.enadeag.carchargeplanner.desktop.settings.setup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import nl.enadeag.carchargeplanner.desktop.DisplayScale;
 import nl.enadeag.carchargeplanner.desktop.FxTest;
 import nl.enadeag.carchargeplanner.desktop.Scenes;
-import nl.enadeag.carchargeplanner.desktop.TextScale;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,14 +45,14 @@ class SetUpLanguagesTest {
     }
 
     static Stream<Arguments> languagesAndScales() {
-        return Stream.of(Language.values()).flatMap(language -> Stream.of(TextScale.values())
+        return Stream.of(Language.values()).flatMap(language -> Stream.of(DisplayScale.values())
                 .map(scale -> Arguments.of(language, scale)));
     }
 
-    /** As the owner's system makes the text larger, at 150 and 200 %, in a window as much larger as the screen allows. */
+    /** With the display scaled to 150 and 200 %, in a window no larger than the screen then holds. */
     @ParameterizedTest
     @MethodSource("languagesAndScales")
-    void withLargerTextNoTextIsCutOffOrOverlapsEither(Language language, TextScale scale) throws Exception {
+    void atALargerDisplayScaleNoTextIsCutOffOrOverlapsEither(Language language, DisplayScale scale) throws Exception {
         setUp = new SetUpFixture(folder, language);
         var view = setUp.open(scale);
 

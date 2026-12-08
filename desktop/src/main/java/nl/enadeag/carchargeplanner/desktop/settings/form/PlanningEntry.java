@@ -62,7 +62,7 @@ public record PlanningEntry(double minimumPct, double targetPct, double marginPc
      * What the page shows for the planning preferences.
      *
      * @param planning the preferences as the engine keeps them
-     * @param messages the owner's language and the system's clock, which the charging hours are shown on
+     * @param messages the owner's language and the time locale's clock, which the charging hours are shown on
      * @return their values as the fields show them
      */
     public static PlanningEntry of(PlanningPreferences planning, Messages messages) {

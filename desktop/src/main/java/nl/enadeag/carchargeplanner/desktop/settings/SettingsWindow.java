@@ -57,8 +57,8 @@ public final class SettingsWindow {
      * @param saved gets the app settings as stored, on the JavaFX thread, after something was saved, so the app follows
      *     them and plans again; it should hand slow work on
      * @param runSetUp opens set-up once Settings closed
-     * @param theme light or dark and the text size for the window, followed while the app runs: the owner's appearance
-     *     over the system's ({@link Appearance#scheme}) and the system's text size; never null
+     * @param theme light or dark for the window, followed while the app runs: the owner's appearance over the
+     *     system's ({@link Appearance#scheme}); never null
      * @param icon the app icon, for the title bar and the taskbar
      * @param appName the app's name, for the title bar
      * @param language the language the texts are in, followed while the app runs; never null
@@ -107,7 +107,7 @@ public final class SettingsWindow {
         made.setScene(scene);
         made.setTitle(spoken.text(TextKey.SETTINGS_TITLE, appName));
         made.getIcons().setAll(icon.fxImages());
-        var size = WindowSize.on(WIDTH_EM, HEIGHT_EM, theme.atTextSize(Font.getDefault().getSize()),
+        var size = WindowSize.on(WIDTH_EM, HEIGHT_EM, Font.getDefault().getSize(),
                 Screen.getPrimary().getVisualBounds());
         made.setWidth(size.getWidth());
         made.setHeight(size.getHeight());

@@ -10,7 +10,6 @@ import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.DisplayMode;
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.store.SaveOutcome;
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
@@ -31,6 +30,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -268,7 +268,7 @@ class SettingsViewTest {
     void onA12HourClockTheChargingHoursShowWhatTheFileHoldsWithTheirMarker() throws Exception {
         settings.close();
         settings = new SettingsFixture(Files.createDirectory(folder.resolve("twelve")),
-                new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR), List.of());
+                new Messages(Language.ENGLISH, Locale.US), List.of());
         Files.writeString(settings.configPath, Files.readString(settings.configPath).replace(
                 "\"notifyLeadMinutes\": 15", "\"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"06:15\", \"end\": \"23:00\"}"));
         var view = settings.open();

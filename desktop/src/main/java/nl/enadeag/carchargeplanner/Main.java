@@ -7,6 +7,7 @@ import nl.enadeag.carchargeplanner.desktop.app.AppSettingsFile;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
+import nl.enadeag.carchargeplanner.desktop.text.TimeLocale;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.host.ConfigLocation;
 import nl.enadeag.carchargeplanner.host.Host;
@@ -61,7 +62,8 @@ public final class Main {
                 Clock.systemUTC());
         // the mode is read once, as the app starts, and applies at the next start; language and appearance follow Settings
         var appSettings = appSettingsFile.read();
-        var language = new LanguageChoice(Language.ofSystem(host.environment(), Locale.getDefault(Locale.Category.DISPLAY)));
+        var language = new LanguageChoice(Language.ofSystem(host.environment(), Locale.getDefault(Locale.Category.DISPLAY)),
+                TimeLocale.of(host.environment(), Locale.getDefault(Locale.Category.FORMAT)));
         appSettings.language().ifPresentOrElse(language::choose, language::followSystem);
         var instance = new SingleInstance(InstanceLocation.folder(host.os(), host.environment(), host.home()),
                 host.owner(), INSTANCE_TIMEOUT);

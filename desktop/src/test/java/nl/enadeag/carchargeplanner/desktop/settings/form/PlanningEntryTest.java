@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import nl.enadeag.carchargeplanner.desktop.settings.form.PlanningEntry.Checked;
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.config.ChargingHours;
@@ -14,6 +13,7 @@ import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.Locale;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +31,7 @@ class PlanningEntryTest {
 
     @Test
     void onA12HourClockTheChargingHoursAreShownWithTheirMarkerAndReadBackAsTheSameHours() {
-        var twelveHour = new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR);
+        var twelveHour = new Messages(Language.ENGLISH, Locale.US);
 
         var shown = PlanningEntry.of(PlanningPreferences.RECOMMENDED, twelveHour);
 

@@ -2,13 +2,13 @@ package nl.enadeag.carchargeplanner.desktop.settings.form;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.system.ClockFormat;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import java.time.LocalTime;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class TimeTextTest {
 
@@ -22,17 +22,17 @@ class TimeTextTest {
 
     @Test
     void onA12HourClockATimeIsWrittenWithTheLanguagesMarker() {
-        assertThat(TimeText.write(LocalTime.of(19, 5), new Messages(Language.ENGLISH, ClockFormat.TWELVE_HOUR)))
+        assertThat(TimeText.write(LocalTime.of(19, 5), new Messages(Language.ENGLISH, Locale.US)))
                 .isEqualTo("7:05 pm");
-        assertThat(TimeText.write(LocalTime.of(7, 5), new Messages(Language.DUTCH, ClockFormat.TWELVE_HOUR)))
+        assertThat(TimeText.write(LocalTime.of(7, 5), new Messages(Language.DUTCH, Locale.US)))
                 .isEqualTo("7:05 a.m.");
     }
 
     @ParameterizedTest
-    @EnumSource(ClockFormat.class)
-    void whatAFieldShowsIsReadBackAsTheSameTimeOnEveryClock(ClockFormat clock) {
+    @ValueSource(strings = {"en-US", "nl-NL"})
+    void whatAFieldShowsIsReadBackAsTheSameTimeOnEveryClock(String timeLocale) {
         for (var language : Language.values()) {
-            var messages = new Messages(language, clock);
+            var messages = new Messages(language, Locale.forLanguageTag(timeLocale));
             for (var time : new LocalTime[] {LocalTime.MIDNIGHT, LocalTime.of(0, 1), LocalTime.of(11, 59),
                     LocalTime.NOON, LocalTime.of(13, 0), LocalTime.of(23, 59)}) {
                 assertThat(TimeText.read(TimeText.write(time, messages), messages)).contains(time);

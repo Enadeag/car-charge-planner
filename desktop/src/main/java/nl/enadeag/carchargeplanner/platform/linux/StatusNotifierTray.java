@@ -1,12 +1,10 @@
 package nl.enadeag.carchargeplanner.platform.linux;
 
-import nl.enadeag.carchargeplanner.desktop.system.PanelShade;
 import nl.enadeag.carchargeplanner.desktop.system.StatusDot;
 import nl.enadeag.carchargeplanner.desktop.system.StatusIcon;
 import nl.enadeag.carchargeplanner.desktop.system.Tray;
 import nl.enadeag.carchargeplanner.desktop.system.TrayStatus;
 import java.lang.System.Logger.Level;
-import java.nio.file.Path;
 import java.util.List;
 import org.freedesktop.dbus.connections.impl.DBusConnection;
 import org.freedesktop.dbus.exceptions.DBusException;
@@ -16,8 +14,7 @@ import org.freedesktop.dbus.interfaces.DBus;
  * The tray icon on Linux: our own StatusNotifierItem over D-Bus. AWT's tray is not used here: on Wayland it shows a
  * grey square that ignores clicks.
  *
- * <p>The icon goes to the panel twice: by name from an {@link IconThemeFolder}, which KDE Plasma colours to suit its
- * panel, and as pixels in several sizes for panels that cannot find it by name.
+ * <p>The icon goes to the panel as pixels, in several sizes.
  *
  * <p>When the panel restarts, such as after a crash of Plasma's shell, its new StatusNotifierWatcher knows no items:
  * the tray registers again as soon as the watcher's name has a new owner.
@@ -31,7 +28,6 @@ public final class StatusNotifierTray implements Tray {
 
     private final BusConnector connector;
     private final StatusIcon icon;
-    private final IconThemeFolder theme;
     private final String id;
     private final String title;
     private String busName;
@@ -48,15 +44,12 @@ public final class StatusNotifierTray implements Tray {
      *
      * @param connector opens the session bus connection the icon is served on
      * @param icon draws the icon with its status dot, in every size the panel may need
-     * @param iconFolder a folder of the tray's own that only this user may use, where it writes its icons for the
-     *     panel; {@link #remove()} removes it again
      * @param id the app's ID, by which the panel knows the icon from one run to the next, such as to keep its place
      * @param title the name the panel shows for the icon, such as in its tooltip
      */
-    public StatusNotifierTray(BusConnector connector, StatusIcon icon, Path iconFolder, String id, String title) {
+    public StatusNotifierTray(BusConnector connector, StatusIcon icon, String id, String title) {
         this.connector = connector;
         this.icon = icon;
-        this.theme = new IconThemeFolder(iconFolder);
         this.id = id;
         this.title = title;
     }
@@ -71,8 +64,7 @@ public final class StatusNotifierTray implements Tray {
         if (labels == null) {
             throw new IllegalStateException("the menu needs its labels before the tray shows");
         }
-        theme.write(icon);
-        item = new TrayItem(id, title, theme.path(), where -> onOwnThread(() -> actions.clicked().accept(where)));
+        item = new TrayItem(id, title, where -> onOwnThread(() -> actions.clicked().accept(where)));
         copyStatusToItem();
         menu = new TrayMenu(labels, entry -> () -> onOwnThread(entry.action(actions)));
         try {
@@ -157,9 +149,8 @@ public final class StatusNotifierTray implements Tray {
 
     /** Gives the item the icon and tooltip of the status; the panel sees them when it next reads them. */
     private void copyStatusToItem() {
-        // the pixels are for panels without the icon theme, GNOME's dark top bar among them: light shapes
-        var images = SIZES.stream().map(size -> icon.image(status.dot(), PanelShade.DARK, size)).toList();
-        item.setLook(theme.iconName(status.dot()), images, status.text());
+        var images = SIZES.stream().map(size -> icon.image(status.dot(), size)).toList();
+        item.setLook(images, status.text());
     }
 
     @Override
@@ -168,6 +159,5 @@ public final class StatusNotifierTray implements Tray {
             // the panel drops the icon as soon as our name leaves the bus
             bus.disconnect();
         }
-        theme.delete();
     }
 }
