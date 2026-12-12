@@ -8,4 +8,3 @@ Each folder here is one area of the app and holds the decisions about its behavi
 | `android/` | The Android app: [set-up](android/setup.md), [the home](android/dashboard.md), [Settings and every screen](android/settings.md), [notifications and background work](android/notifications.md), [build, tests and CI](android/build.md) |
 | `settings-window/` | The desktop's Settings and set-up: typed numbers and times |
 | `secrets/` | Keeping and removing API keys |
-| `battery-level/` | [Research](battery-level/research.md) for #422 on needing the battery level less often by hand |

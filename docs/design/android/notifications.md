@@ -4,10 +4,8 @@ The reasons behind the notifications, their channels and permission, and the rou
 
 ### Notifications
 
-- The battery check's channel id stays `battery_trip_checks` since trips went, as Android keeps the owner's choices under the id (#361).
-- Every notification is `VISIBILITY_PRIVATE`: the lock screen shows only "Charge window soon", or the battery check's title (#361).
-- Taps go through an explicit, immutable `PendingIntent` to the non-exported alias `.NoticeTap`, so only the app's own intents can take a notification away or open the battery entry (#382).
-- The battery check's tap opens the entry only on the home; in set-up or Settings it only brings the app forward (#361).
+- Every notification is `VISIBILITY_PRIVATE`: the lock screen shows only "Charge window soon" (#361).
+- Taps go through an explicit, immutable `PendingIntent` to the non-exported alias `.NoticeTap`, so only the app's own intents can take a notification away (#382).
 - The words are made when posted, in the app's language and the phone's clock (#361).
 - Away and window times are logged at DEBUG only (#382).
 

@@ -4,9 +4,8 @@ The reasons behind the first-run set-up and the place search, which Settings' Lo
 
 ### Steps
 
-- Set-up is seven steps without a navigation library (#314, #450).
+- Set-up is a few steps without a navigation library (#314, #450).
 - Set-up does not ask for the house's use: it saves the typical value (#450).
-- Set-up has no Planning step, so the charging hours are chosen in Settings only (#452).
 - Set-up forgets its step and texts when the home opens, because its forms' saved-state keys are the same as Settings' (#315).
 - A failed check shows **Check again** and the details, and Finish stays on (#314).
 - The charge power's choice is kept in the saved state as the name of `ChargePowerChoice`, so a set-up that comes back after the system ended the app keeps it; kept state that no longer fits counts as no choice (#451).

@@ -1,10 +1,12 @@
 ---
-status: accepted
+status: superseded by ADR 0013 (2026-12-12)
 ---
 
 # One "away" with an optional distance replaces trips
 
 ADR 0009 layer 1 made a trip its own concept beside the away periods: a departure, a return, a distance, two choices ("I can charge at the destination", "Not with this car"), and its own planning. That planning grew a grid charge of its own beside the grid advice, chains of trips that charge for each other, four reasons why a trip leaves short, three notices with their own file, four wordings for the departure day, and many rules on how the trip's charge and the grid advice keep out of each other's way (#511, #553, #557, #558). For an app made for its maintainer and a handful of owners like them, that is more than the question needs: "to how much, and by when?"
+
+Superseded by [ADR 0013](0013-solar-window-only.md): the distance, the grid advice and the battery level are gone.
 
 Decided with the maintainer on 2026-12-07, when the project went back to the basics.
 
