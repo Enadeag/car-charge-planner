@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.outlook;
 
-import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceMapper;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayMapper;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayMapper;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
@@ -112,16 +111,8 @@ public final class OutlookMapper {
 
     private DashboardModel.Plan plan(Outlook.Planned planned, List<OneOffAwayPeriod> away) {
         var dashboard = planned.dashboard(away);
-        var dayMapper = new DayMapper(messages, dashboard.zone(), dashboard.levels());
-        var grid = new GridAdviceMapper(dashboard.zone(), dashboard.madeAt().atZone(dashboard.zone()).toLocalDate(),
-                dashboard.levels(), messages);
-        var days = dashboard.days().stream()
-                .map(day -> {
-                    var model = dayMapper.map(day);
-                    return dashboard.gridAdviceOn(day).map(advice -> model.withGridAdvice(grid.map(advice)))
-                            .orElse(model);
-                })
-                .toList();
+        var dayMapper = new DayMapper(messages, dashboard.zone());
+        var days = dashboard.days().stream().map(dayMapper::map).toList();
         var coming = new OneOffAwayMapper(dashboard.zone(), messages).map(dashboard.away());
         return new DashboardModel.Plan(days, coming,
                 footer(dashboard.footer(), dashboard.zone()), keyRefused(dashboard.footer().keyRefusedBy()));

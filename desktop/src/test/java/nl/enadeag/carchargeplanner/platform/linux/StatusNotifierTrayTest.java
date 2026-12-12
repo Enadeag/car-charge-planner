@@ -165,13 +165,13 @@ class StatusNotifierTrayTest {
         panel.addGenericSigHandler(signalRule("org.kde.StatusNotifierItem", "NewToolTip"),
                 _ -> newToolTip.countDown());
 
-        tray.setStatus(new TrayStatus(StatusDot.GRID, "Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10."));
+        tray.setStatus(new TrayStatus(StatusDot.SOLAR, "Charge on solar Sunday 11:15 – 14:30, at 10 A."));
 
         assertThat(newIcon.await(TIMEOUT_S, TimeUnit.SECONDS)).as("NewIcon").isTrue();
         assertThat(newToolTip.await(TIMEOUT_S, TimeUnit.SECONDS)).as("NewToolTip").isTrue();
         var after = properties(name);
         assertThat(after.get("IconPixmap").getValue()).isNotEqualTo(before.get("IconPixmap").getValue());
-        assertThat(toolTipText(after)).isEqualTo("Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10.");
+        assertThat(toolTipText(after)).isEqualTo("Charge on solar Sunday 11:15 – 14:30, at 10 A.");
     }
 
     @Test

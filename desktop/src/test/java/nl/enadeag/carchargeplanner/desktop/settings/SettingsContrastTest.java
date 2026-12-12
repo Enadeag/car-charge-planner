@@ -39,7 +39,7 @@ class SettingsContrastTest {
         var view = settings.open(true, scheme);
 
         var problems = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "95");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "0");
             SettingsFixture.save(view);
             view.cancel();
             var found = new ArrayList<String>();

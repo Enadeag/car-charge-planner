@@ -5,7 +5,6 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.UnsavedChange;
 import nl.enadeag.carchargeplanner.desktop.dashboard.UnsavedChange.Kind;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.function.Consumer;
@@ -34,10 +33,6 @@ final class DashboardChanges {
         this.engine = engine;
         this.saving = saving;
         this.unsaved = unsaved;
-    }
-
-    void setBatteryLevel(Percent level) {
-        save("the battery level", Kind.BATTERY_LEVEL, () -> engine.setBatteryLevel(level));
     }
 
     void addAwayPeriod(OneOffAwayPeriod period) {

@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.parts;
 
-import nl.enadeag.carchargeplanner.engine.dashboard.DayKind;
 import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource;
 import java.util.Locale;
 import javafx.scene.Group;
@@ -36,17 +35,13 @@ public final class Glyphs {
     }
 
     /**
-     * The glyph on a day's tab: its source's, or a hollow circle for a day without a charge window.
+     * The glyph on a day's tab: a sun, or a hollow circle for a day without a charge window.
      *
-     * @param kind where the day's charge comes from
+     * @param hasWindow true when the day has a charge window
      * @return a new 16 px glyph, coloured by dashboard.css
      */
-    public static Node of(DayKind kind) {
-        return switch (kind) {
-            case SOLAR -> of(EnergySource.SOLAR);
-            case GRID -> of(EnergySource.GRID);
-            case NONE -> glyph("none", ring());
-        };
+    public static Node ofDay(boolean hasWindow) {
+        return hasWindow ? of(EnergySource.SOLAR) : glyph("none", ring());
     }
 
     /**
@@ -75,13 +70,23 @@ public final class Glyphs {
     }
 
     /**
-     * The CSS class of a source or a kind of day.
+     * The CSS class of a source.
      *
-     * @param kind a {@link EnergySource} or a {@link DayKind}
-     * @return its name in lower case: "solar", "grid", "car", "none"
+     * @param source the source
+     * @return its name in lower case: "solar", "grid", "car"
      */
-    public static String styleClass(Enum<?> kind) {
-        return kind.name().toLowerCase(Locale.ROOT);
+    public static String styleClass(EnergySource source) {
+        return source.name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The CSS class of a day's card.
+     *
+     * @param hasWindow true when the day has a charge window
+     * @return "solar" for a day with a charge window, "none" for one without
+     */
+    public static String dayStyleClass(boolean hasWindow) {
+        return hasWindow ? "solar" : "none";
     }
 
     /** Every glyph takes the full 16 px square, so glyphs of different shapes line up. */

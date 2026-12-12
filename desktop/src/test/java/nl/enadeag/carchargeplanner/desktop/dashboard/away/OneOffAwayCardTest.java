@@ -92,7 +92,7 @@ class OneOffAwayCardTest {
 
     @Test
     void partOfTheDayIsAddedBetweenTheTypedTimes() throws Exception {
-        show(Models.GRID_SUNDAY, Models.AWAY);
+        show(Models.SUNDAY, Models.AWAY);
 
         openEntry();
         Fx.run(() -> {
@@ -207,49 +207,5 @@ class OneOffAwayCardTest {
         show(Models.SUNNY_TODAY, new OneOffAwayModel(Models.BRUSSELS, List.of()));
 
         assertThat(Fx.call(() -> Scenes.visibleTexts(card))).contains(ENGLISH.text(TextKey.ONE_OFF_NONE));
-    }
-
-    @Test
-    void aDistanceIsAddedWithThePeriodAndOnlyWholeKmWithinTheBoundsAreSaved() throws Exception {
-        show(Models.GRID_SUNDAY, Models.AWAY);
-
-        openEntry();
-        Fx.run(() -> {
-            card.editor().enterDistance("30.5");
-            card.editor().save();
-        });
-        assertThat(added).isEmpty();
-        assertThat(Fx.call(() -> card.editor().problem())).isEqualTo(ENGLISH.text(TextKey.ONE_OFF_DISTANCE_NOT_WHOLE));
-
-        Fx.run(() -> {
-            card.editor().enterDistance("20001");
-            card.editor().save();
-        });
-        assertThat(added).isEmpty();
-        assertThat(Fx.call(() -> card.editor().problem()))
-                .isEqualTo(ENGLISH.text(TextKey.ONE_OFF_DISTANCE_OUT_OF_RANGE, "20,000"));
-
-        Fx.run(() -> {
-            card.editor().enterDistance("300");
-            card.editor().save();
-        });
-        assertThat(added).containsExactly(
-                OneOffAwayPeriod.allDay(Models.TODAY.plusDays(2), Models.BRUSSELS).withDistance(300));
-        assertThat(entering()).isFalse();
-    }
-
-    @Test
-    void anEntryOpenedAgainStartsWithoutTheEarlierDistance() throws Exception {
-        show(Models.GRID_SUNDAY, Models.AWAY);
-
-        openEntry();
-        Fx.run(() -> {
-            card.editor().enterDistance("300");
-            card.editor().save();
-        });
-        openEntry();
-        Fx.run(() -> card.editor().save());
-
-        assertThat(added).last().isEqualTo(OneOffAwayPeriod.allDay(Models.TODAY.plusDays(2), Models.BRUSSELS));
     }
 }

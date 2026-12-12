@@ -47,7 +47,7 @@ class AppearanceTest {
         settingsWindow = settings.window(language, appearance, system);
         dashboard = Fx.call(() -> new Dashboard(new AppIcon(), AppName.TITLE, Scenes.theme(Appearance.scheme(appearance, system)),
                 Fx.REDUCED_MOTION, () -> Instant.parse("2026-10-15T08:00:00Z"),
-                TaskbarHiding.NONE, language, List.of(), new DashboardActions(level -> { }, period -> { },
+                TaskbarHiding.NONE, language, List.of(), new DashboardActions(period -> { },
                         period -> { }, () -> { }, () -> { }, () -> { }, () -> { })));
         dashboard.openWindow();
         settingsWindow.open(Category.APP);

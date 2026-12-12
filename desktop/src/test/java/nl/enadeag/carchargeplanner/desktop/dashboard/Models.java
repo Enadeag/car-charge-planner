@@ -1,8 +1,6 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard;
 
-import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
-import nl.enadeag.carchargeplanner.desktop.dashboard.battery.BatteryModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.DashboardModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.parts.ChipModel;
@@ -11,7 +9,6 @@ import nl.enadeag.carchargeplanner.desktop.dashboard.solar.SolarChartModel.TickL
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart;
-import nl.enadeag.carchargeplanner.engine.dashboard.DayKind;
 import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
 import java.time.Duration;
@@ -33,31 +30,20 @@ public final class Models {
     /** A Friday. */
     public static final LocalDate TODAY = LocalDate.of(2026, 7, 3);
 
-    public static final DayModel SUNNY_TODAY = new DayModel(TODAY, "Today", "Today", DayKind.SOLAR, "Charge window", "11:15 – 14:30",
+    public static final DayModel SUNNY_TODAY = new DayModel(TODAY, "Today", "Today", true, "Charge window", "11:15 – 14:30",
             List.of("Set 10 A (2.3 kW)", "about 7.9 kWh"),
-            List.of(new ChipModel(EnergySource.SOLAR, "92 % sun"), new ChipModel(EnergySource.CAR, "Battery 50 → 74 %"),
-                    new ChipModel(EnergySource.GRID, "0.6 kWh from the grid")),
-            "The plan assumes the battery is at 50 %.",
-            curve(3.6, List.of(window(11.25, 14.5)), OptionalDouble.of(8.2)),
-            new BatteryModel(50, 74, 30, 80, "50 → 74 %", "min 30", "target 80", "", true),
-            Optional.empty());
+            List.of(new ChipModel(EnergySource.SOLAR, "92 % sun"), new ChipModel(EnergySource.GRID, "0.6 kWh from the grid")),
+            "Also 16:00 – 17:00 at 6 A.",
+            curve(3.6, List.of(window(11.25, 14.5)), OptionalDouble.of(8.2)));
 
-    public static final DayModel CLOUDY_TOMORROW = new DayModel(TODAY.plusDays(1), "Sat", "Tomorrow", DayKind.NONE, "No charge window", "",
+    public static final DayModel CLOUDY_TOMORROW = new DayModel(TODAY.plusDays(1), "Sat", "Tomorrow", false, "No charge window", "",
             List.of(), List.of(),
             "There is too little solar power while the car is home.",
-            curve(0.9, List.of(), OptionalDouble.empty()),
-            new BatteryModel(62, 62, 30, 80, "62 → 62 %", "min 30", "target 80", "", false),
-            Optional.empty());
+            curve(0.9, List.of(), OptionalDouble.empty()));
 
-    public static final DayModel GRID_SUNDAY = new DayModel(TODAY.plusDays(2), "Sun", "Sunday", DayKind.GRID, "No good window", "01:00 – 04:00",
-            List.of("Set 16 A (3.7 kW)"), List.of(new ChipModel(EnergySource.GRID, "11.0 kWh from the grid")),
-            "Charge from the grid to stay above the minimum.",
-            curve(2.0, List.of(), OptionalDouble.empty()),
-            new BatteryModel(20, 20, 30, 80, "20 → 20 %", "min 30", "target 80", "", false),
-            Optional.empty());
-
-    public static final GridAdviceModel ADVICE = new GridAdviceModel("Grid advice", "Charge from the grid on Saturday night.",
-            "Sunday is cloudy: charge 01:00 – 04:00 at 16 A to stay above 30 %.");
+    public static final DayModel SUNDAY = new DayModel(TODAY.plusDays(2), "Sun", "Sunday", true, "Charge window", "10:00 – 15:00",
+            List.of("Set 8 A (1.8 kW)", "about 9.2 kWh"), List.of(new ChipModel(EnergySource.SOLAR, "100 % sun")), "",
+            curve(2.6, List.of(window(10, 15)), OptionalDouble.empty()));
 
     public static final String FOOTER = "Forecast: Open-Meteo · 08:12";
 
@@ -116,13 +102,6 @@ public final class Models {
         return TODAY.atStartOfDay(BRUSSELS).toInstant().plus(Duration.ofSeconds(Math.round(hour * 3600)));
     }
 
-    /** The day with this advice on its tab instead of its own. */
-    public static DayModel with(DayModel day, Optional<GridAdviceModel> gridAdvice) {
-        var without = new DayModel(day.date(), day.tab(), day.title(), day.kind(), day.heading(), day.hero(),
-                day.facts(), day.chips(), day.note(), day.curve(), day.battery(), Optional.empty());
-        return gridAdvice.map(without::withGridAdvice).orElse(without);
-    }
-
     /** The warning that Open-Meteo refused its API key, as the mapper words it in English. */
     public static final String OPEN_METEO_REFUSED =
             "Open-Meteo refused the API key. Check it under Forecast in Settings.";
@@ -146,8 +125,8 @@ public final class Models {
         return new DashboardModel.Plan(plan.days(), plan.away(), plan.footer(), List.of(lines));
     }
 
-    /** The plan of today, tomorrow and Sunday, with this grid advice on today's tab. */
-    public static DashboardModel.Plan plan(Optional<GridAdviceModel> advice) {
-        return plan(with(SUNNY_TODAY, advice), CLOUDY_TOMORROW, GRID_SUNDAY);
+    /** The plan of today, tomorrow and Sunday. */
+    public static DashboardModel.Plan threeDays() {
+        return plan(SUNNY_TODAY, CLOUDY_TOMORROW, SUNDAY);
     }
 }

@@ -45,7 +45,7 @@ class DashboardContrastTest {
             view.onOneOffAwayChange(_ -> { }, _ -> { }, Models.CLOCK);
             stage = Scenes.show(view, scheme);
             var problems = new ArrayList<String>();
-            var plan = Models.withKeyRefused(Models.plan(Optional.of(Models.ADVICE)), Models.OPEN_METEO_REFUSED);
+            var plan = Models.withKeyRefused(Models.threeDays(), Models.OPEN_METEO_REFUSED);
             for (int day = 0; day < plan.days().size(); day++) {
                 view.show(plan);
                 ((javafx.scene.control.TabPane) view.lookup(".day-tabs")).getSelectionModel().select(day);

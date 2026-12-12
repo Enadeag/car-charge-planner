@@ -74,15 +74,4 @@ class MessagesBundleTest {
                     .doesNotThrowAnyException();
         }
     }
-
-    @ParameterizedTest
-    @EnumSource(Language.class)
-    void theCarsDrivingSettingsUseTheTermsOfTheGlossary(Language language) throws IOException {
-        var texts = file(language);
-        var dailyDistance = language == Language.DUTCH ? "Dagelijkse afstand" : "Daily distance";
-        var shopping = language == Language.DUTCH ? "boodschappen" : "shopping";
-
-        assertThat(texts.getProperty("FIELD_CAR_DAILY_DISTANCE")).isEqualTo(dailyDistance);
-        assertThat(texts.getProperty("FIELD_CAR_DAILY_DISTANCE_HINT")).contains(shopping);
-    }
 }

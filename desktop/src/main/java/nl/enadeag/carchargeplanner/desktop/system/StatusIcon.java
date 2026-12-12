@@ -64,11 +64,10 @@ public final class StatusIcon {
         return image;
     }
 
-    /** One amber, blue and red for every panel: bright enough on a dark one, saturated enough on a light one. */
+    /** One amber and red for every panel: bright enough on a dark one, saturated enough on a light one. */
     private static Optional<Color> dotColour(StatusDot dot) {
         return switch (dot) {
             case SOLAR -> Optional.of(SUN);
-            case GRID -> Optional.of(Color.decode("#3b82f6"));
             case ACTION -> Optional.of(Color.decode("#e5484d"));
             case NONE -> Optional.empty();
         };

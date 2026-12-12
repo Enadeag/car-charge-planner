@@ -41,7 +41,6 @@ class DashboardKeyboardTest {
         return Fx.call(() -> {
             var view = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION, AppName.TITLE, ENGLISH);
             view.onOneOffAwayChange(_ -> { }, _ -> { }, Models.CLOCK);
-            view.onBatteryEntered(_ -> { });
             view.onSetUp(() -> { });
             stage = Scenes.show(view, scheme);
             stage.setY(0);
@@ -60,9 +59,8 @@ class DashboardKeyboardTest {
     void everyControlOfADayIsReachedInOrderWithANameAndAVisibleFocus(ColorScheme scheme) throws Exception {
         var view = show(scheme);
         Fx.run(() -> {
-            view.show(Models.withKeyRefused(Models.plan(Optional.of(Models.ADVICE)), Models.OPEN_METEO_REFUSED));
-            // both entries open, with the times of part of the day: every control the day can show
-            press(view, TextKey.BATTERY_UPDATE);
+            view.show(Models.withKeyRefused(Models.threeDays(), Models.OPEN_METEO_REFUSED));
+            // the entry open, with the times of part of the day: every control the day can show
             press(view, TextKey.ONE_OFF_ADD);
             OneOffAwayEntry.enterTimes(view, "10:00", "12:00");
         });

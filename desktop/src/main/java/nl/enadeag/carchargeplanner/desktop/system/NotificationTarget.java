@@ -4,8 +4,5 @@ package nl.enadeag.carchargeplanner.desktop.system;
 public enum NotificationTarget {
 
     /** The dashboard, as a window in front. */
-    DASHBOARD,
-
-    /** The dashboard on today, with the entry of the battery level open. */
-    BATTERY_LEVEL
+    DASHBOARD
 }

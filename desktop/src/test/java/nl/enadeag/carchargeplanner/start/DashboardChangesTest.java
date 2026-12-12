@@ -12,16 +12,12 @@ import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
-import nl.enadeag.carchargeplanner.engine.battery.BatteryReading;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastService;
 import nl.enadeag.carchargeplanner.engine.forecast.Providers;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
@@ -46,6 +42,8 @@ class DashboardChangesTest {
     private static final Instant NOW = Instant.parse("2026-07-03T06:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private static final OneOffAwayPeriod AWAY = new OneOffAwayPeriod(NOW.plus(Duration.ofHours(2)), NOW.plus(Duration.ofHours(12)));
+    private static final OneOffAwayPeriod LATER = new OneOffAwayPeriod(NOW.plus(Duration.ofHours(26)),
+            NOW.plus(Duration.ofHours(30)));
 
     @TempDir
     Path folder;
@@ -66,9 +64,8 @@ class DashboardChangesTest {
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, CLOCK),
                 new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, CLOCK), CLOCK),
-                new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK), CLOCK,
-                new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                        new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), _ -> { }));
+                CLOCK,
+                new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK), _ -> { }));
         changes = new DashboardChanges(engine, new Background(handedOn::add, Runnable::run), unsaved::add);
     }
 
@@ -79,53 +76,51 @@ class DashboardChangesTest {
 
     @Test
     void theChangesAreSavedOnTheSavingThreadInTheOrderTheyWereMade() {
-        changes.setBatteryLevel(new Percent(60));
         changes.addAwayPeriod(AWAY);
-        changes.setBatteryLevel(new Percent(72));
         changes.removeAwayPeriod(AWAY);
-        assertThat(Files.exists(folder.resolve("battery.json"))).isFalse();
+        changes.addAwayPeriod(LATER);
+        assertThat(Files.exists(folder.resolve("away.json"))).isFalse();
 
         runTheSavingThread();
 
-        assertThat(new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK).reading().map(BatteryReading::level))
-                .contains(new Percent(72));
-        assertThat(Files.exists(folder.resolve("away.json"))).isTrue();
-        assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).isEmpty();
+        assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).containsExactly(LATER);
         assertThat(unsaved).isEmpty();
     }
 
     @Test
     void aChangeThatCannotBeSavedDoesNotStopTheNextOne() throws Exception {
-        Files.createDirectory(folder.resolve("battery.json"));
+        Files.createDirectory(folder.resolve("away.json"));
 
         try (var log = LogCapture.of(Background.class)) {
-            changes.setBatteryLevel(new Percent(72));
             changes.addAwayPeriod(AWAY);
+            changes.addAwayPeriod(LATER);
+            handedOn.removeFirst().run();
+            Files.delete(folder.resolve("away.json"));
             runTheSavingThread();
 
             assertThat(log.lines()).containsExactly(
-                    "WARNING failed in the background: saving the battery level (UncheckedIOException)");
+                    "WARNING failed in the background: saving the away period (UncheckedIOException)");
         }
-        assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).containsExactly(AWAY);
+        assertThat(new AwayFile(folder.resolve("away.json"), FILES, CLOCK).periods()).containsExactly(LATER);
     }
 
     @Test
     void aChangeThatCannotBeSavedIsReportedWithTheSystemsReason() throws Exception {
-        Files.createDirectory(folder.resolve("battery.json"));
+        Files.createDirectory(folder.resolve("away.json"));
 
         try (var log = LogCapture.of(Background.class)) {
-            changes.setBatteryLevel(new Percent(72));
+            changes.addAwayPeriod(AWAY);
             runTheSavingThread();
 
             assertThat(log.lines()).singleElement().satisfies(line -> assertThat(line)
-                    .endsWith("(UncheckedIOException)").doesNotContain("battery.json"));
+                    .endsWith("(UncheckedIOException)").doesNotContain("away.json"));
         }
 
         assertThat(unsaved).singleElement().satisfies(change -> {
-            assertThat(change.kind()).isEqualTo(UnsavedChange.Kind.BATTERY_LEVEL);
+            assertThat(change.kind()).isEqualTo(UnsavedChange.Kind.AWAY_PERIOD);
             // the system's own message, which differs per system, names the file
             assertThat(change.reason(new Messages(Language.ENGLISH)))
-                    .contains(folder.resolve("battery.json").toString());
+                    .contains(folder.resolve("away.json").toString());
         });
     }
 

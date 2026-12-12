@@ -14,12 +14,11 @@ import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.away.WeeklyAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.ChargePowerChoice;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
-import nl.enadeag.carchargeplanner.engine.config.ChargingHours;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
+import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.config.House;
 import nl.enadeag.carchargeplanner.engine.config.PanelArray;
 import nl.enadeag.carchargeplanner.engine.config.PlaceName;
@@ -143,10 +142,6 @@ class SetUpViewTest {
             setUp.type(view, TextKey.FIELD_PANEL_POWER, "310");
         });
         next(view, 1);
-        Fx.run(() -> setUp.type(view, TextKey.FIELD_CAR_BATTERY, "75"));
-        assertThat(Fx.call(() -> SetUpFixture.field(view, setUp.messages.text(TextKey.FIELD_CAR_DAILY_DISTANCE))))
-                .as("set-up asks for the daily distance").isNotNull();
-        next(view, 1);
         Fx.run(() -> setUp.choose(view, TextKey.FIELD_CHARGE_POWER, ChargePowerChoice.KW_11));
         next(view, 2);
         Fx.run(() -> setUp.button(view, TextKey.AWAY_ADD).fire());
@@ -167,19 +162,15 @@ class SetUpViewTest {
         assertThat(config.system().panels()).containsExactly(new PanelArray("",
                 new PanelSize.Panels(20, OptionalInt.of(310), Optional.of(Year.of(2021))), 35, 0, 0.14));
         assertThat(config.system().panels()).extracting(PanelArray::kwp).containsExactly(6.2);
-        assertThat(config.system().car()).isEqualTo(new Car(75, Car.TYPICAL.consumptionKwhPer100km(),
-                Car.TYPICAL.kmPerDay()));
         assertThat(config.system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 16, 230, 0.9));
-        assertThat(config.typical().system()).contains(ConfigSetting.CAR_CONSUMPTION, ConfigSetting.HOUSE_BASELOAD,
+        assertThat(config.typical().system()).contains(ConfigSetting.HOUSE_BASELOAD,
                 ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY)
-                .doesNotContain(ConfigSetting.CAR_BATTERY, ConfigSetting.CHARGER_PHASES,
-                        ConfigSetting.CHARGER_MAX_CURRENT);
+                .doesNotContain(ConfigSetting.CHARGER_PHASES, ConfigSetting.CHARGER_MAX_CURRENT);
         assertThat(config.typical().ofPanel(0)).containsExactly(ConfigSetting.PANEL_LOSSES);
         assertThat(config.away().weekly()).containsExactly(
                 new WeeklyAwayPeriod(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)));
         assertThat(setUp.appSettings.read().mode()).isEqualTo(DisplayMode.WINDOW);
-        assertThat(config.planning().chargingHours()).isEqualTo(ChargingHours.STANDARD);
-        assertThat(setUp.configPath).content().doesNotContain("chargingHours");
+        assertThat(config.planning()).isEqualTo(PlanningPreferences.RECOMMENDED);
     }
 
     @Test
@@ -270,7 +261,7 @@ class SetUpViewTest {
     @Test
     void aValueTheRecordsRefuseKeepsTheOwnerOnItsStepWithTheProblemAtItsField() throws Exception {
         var view = atSolar();
-        next(view, 2);
+        next(view, 1);
         Fx.run(() -> {
             setUp.type(view, TextKey.FIELD_MIN_CURRENT, "10");
             setUp.type(view, TextKey.FIELD_MAX_CURRENT, "8");
@@ -298,21 +289,6 @@ class SetUpViewTest {
 
         assertThat(Fx.call(() -> SettingsFixture.shownWith(maximum)))
                 .doesNotContain(setUp.messages.text(TextKey.PROBLEM_BELOW_MINIMUM_CURRENT));
-    }
-
-    @Test
-    void iDontKnowFillsInTypicalValuesAgainAndMarksThem() throws Exception {
-        var view = atSolar();
-        next(view, 1);
-        Fx.run(() -> setUp.type(view, TextKey.FIELD_CAR_BATTERY, "75"));
-
-        Fx.run(() -> setUp.button(view, TextKey.USE_TYPICAL).fire());
-
-        assertThat(Fx.call(() -> ((TextField) setUp.field(view, TextKey.FIELD_CAR_BATTERY)).getText()))
-                .isEqualTo(setUp.messages.number(Car.TYPICAL.usableBatteryKwh(), 1));
-        var config = finish(view);
-        assertThat(config.system().car().usableBatteryKwh()).isEqualTo(Car.TYPICAL.usableBatteryKwh());
-        assertThat(config.typical().system()).contains(ConfigSetting.CAR_BATTERY);
     }
 
     /** The charger step's "More settings" row; on that step. */

@@ -97,9 +97,9 @@ class SlowStoresTest {
         keychain.letGo.countDown();
         SettingsFixture.waitFor(() -> !view.isReading());
 
-        var target = new ConfigFile(settings.configPath, FILES, CLOCK).read().planning().targetPct().value();
-        assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_TARGET_CHARGE)).getText()))
-                .isEqualTo(settings.messages.number(target, 0));
+        var minutes = new ConfigFile(settings.configPath, FILES, CLOCK).read().planning().minWindow().toMinutes();
+        assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_MIN_WINDOW)).getText()))
+                .isEqualTo(settings.messages.number(minutes, 0));
         assertThat(Fx.call(() -> planningPage(view).isDisabled())).isFalse();
         assertThat(texts(view)).doesNotContain(settings.messages.text(TextKey.SETTINGS_READING));
     }

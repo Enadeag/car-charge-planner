@@ -25,8 +25,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Where the owner enters an away period on one day: the whole day, or part of it from a time to a time, and the
- * optional distance there and back, with Save and Cancel; Enter saves and Escape cancels. A period that is not valid
+ * Where the owner enters an away period on one day: the whole day, or part of it from a time to a time, with
+ * Save and Cancel; Enter saves and Escape cancels. A period that is not valid
  * is not saved: the entry says why, stays open and puts the focus where the owner can fix it.
  */
 final class OneOffAwayEditor extends VBox {
@@ -39,7 +39,6 @@ final class OneOffAwayEditor extends VBox {
     private final RadioButton partOfDay;
     private final TextField from = new TextField();
     private final TextField to = new TextField();
-    private final TextField distance = new TextField();
     private final HBox times;
     private final Label problem = Labels.paragraph("", "field-problem");
     private OneOffAwayCheck check;
@@ -79,13 +78,6 @@ final class OneOffAwayEditor extends VBox {
         times = new HBox(fromLabel, from, toLabel, to);
         times.getStyleClass().add("away-times");
 
-        distance.getStyleClass().add("away-distance");
-        distance.setPrefColumnCount(5);
-        var distanceLabel = Labels.line(messages.text(TextKey.ONE_OFF_DISTANCE), "fact");
-        distanceLabel.setLabelFor(distance);
-        var distanceRow = new FlowPane(distanceLabel, distance);
-        distanceRow.getStyleClass().add("away-distance-row");
-
         var save = new Button(messages.text(TextKey.ONE_OFF_SAVE));
         save.getStyleClass().add("accent");
         save.setOnAction(_ -> save());
@@ -111,7 +103,7 @@ final class OneOffAwayEditor extends VBox {
                 event.consume();
             }
         });
-        getChildren().setAll(kinds, distanceRow, actions, problem);
+        getChildren().setAll(kinds, actions, problem);
         getStyleClass().add("away-editor");
         problem.setVisible(false);
         problem.setManaged(false);
@@ -130,7 +122,6 @@ final class OneOffAwayEditor extends VBox {
         wholeDay.setSelected(true);
         from.setText(messages.time(OneOffAwayEntryRules.FIRST_START));
         to.setText(messages.time(OneOffAwayEntryRules.FIRST_END));
-        distance.clear();
         showProblem("");
         wholeDay.requestFocus();
     }
@@ -144,9 +135,8 @@ final class OneOffAwayEditor extends VBox {
                 closed.run();
             }
             case OneOffAwayCheck.Checked.Refused(var why) -> {
-                // the longest distance goes in for the text that names it; the others have no place for it
-                showProblem(messages.text(why, messages.whole(OneOffAwayPeriod.MAX_DISTANCE_KM)));
-                focusFor(why).requestFocus();
+                showProblem(messages.text(why));
+                focusFor().requestFocus();
             }
         }
     }
@@ -164,15 +154,6 @@ final class OneOffAwayEditor extends VBox {
     }
 
     /**
-     * Types the distance there and back, as the owner does by hand.
-     *
-     * @param km the distance as typed, such as "300"
-     */
-    void enterDistance(String km) {
-        distance.setText(km);
-    }
-
-    /**
      * Why the entered period was not saved.
      *
      * @return the problem shown, or empty while there is none
@@ -183,15 +164,11 @@ final class OneOffAwayEditor extends VBox {
 
     /** The period as entered, or why it cannot be saved; changes nothing on screen. */
     private OneOffAwayCheck.Checked checked() {
-        return wholeDay.isSelected() ? check.wholeDay(distance.getText())
-                : check.partOfDay(from.getText(), to.getText(), distance.getText());
+        return wholeDay.isSelected() ? check.wholeDay() : check.partOfDay(from.getText(), to.getText());
     }
 
-    /** The field a problem is about: the distance, else the first time, else the choice of the day. */
-    private Node focusFor(TextKey why) {
-        if (why == TextKey.ONE_OFF_DISTANCE_NOT_WHOLE || why == TextKey.ONE_OFF_DISTANCE_OUT_OF_RANGE) {
-            return distance;
-        }
+    /** The field a problem is about: the first time, else the choice of the day. */
+    private Node focusFor() {
         return partOfDay.isSelected() ? from : wholeDay;
     }
 

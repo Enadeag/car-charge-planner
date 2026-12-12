@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 import javafx.scene.Node;
 
 /**
- * The house's own use, with a typical value on request, which the page folds under "More settings". The field asks for
+ * The house's own use, with a typical value on request. The field asks for
  * kWh per day and refuses only what the engine refuses, a negative use; the settings keep the average in kW, which a
  * field the owner did not change gives back exactly.
  */
@@ -48,14 +48,11 @@ public final class HouseCard implements ConfigPart {
                 FieldRow.of(messages, TextKey.FIELD_HOUSEHOLD_USE, TextKey.FIELD_HOUSEHOLD_USE_HINT, perDay));
         typical.follow(ConfigSetting.HOUSE_BASELOAD);
         perDay.onChange(() -> typical.edited(ConfigSetting.HOUSE_BASELOAD));
-        // named by its field, as the car's button is by its own
-        rows = List.of(row,
-                TypicalButton.line(this::useTypical, messages));
+        rows = List.of(row, TypicalButton.line(this::useTypical, messages));
     }
 
     /**
-     * What the page folds under "More settings" of the house: the household use's row and its typical value's
-     * button.
+     * The household use's row and its typical value's button.
      *
      * @return the same rows every time
      */
@@ -80,7 +77,7 @@ public final class HouseCard implements ConfigPart {
             return Optional.empty();
         }
         var system = config.system();
-        return house(_ -> { }).map(house -> config.withSystem(system.withHouseAndCar(house, system.car()),
+        return house(_ -> { }).map(house -> config.withSystem(system.withHouse(house),
                 new TypicalValues(typical.appliedTo(config.typical().system()), config.typical().panels())));
     }
 

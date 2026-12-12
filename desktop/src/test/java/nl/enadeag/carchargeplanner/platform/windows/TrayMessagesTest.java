@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.platform.windows;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,22 +39,6 @@ class TrayMessagesTest {
         messages.claimClick();
 
         assertThat(opened).hasValue(1);
-    }
-
-    @Test
-    void aClickPassesOnWhatTheLatestMessageOpens() {
-        var clicked = new ArrayList<NotificationTarget>();
-        messages.attach((title, body) -> shown.add(title));
-        messages.onClick(clicked::add);
-
-        messages.show(new NotificationText("a", "b"));
-        messages.show(new NotificationText("Check the battery level", "Is the battery at about 50%?",
-                NotificationTarget.BATTERY_LEVEL));
-        messages.claimClick();
-        messages.show(new NotificationText("c", "d"));
-        messages.claimClick();
-
-        assertThat(clicked).containsExactly(NotificationTarget.BATTERY_LEVEL, NotificationTarget.DASHBOARD);
     }
 
     @Test

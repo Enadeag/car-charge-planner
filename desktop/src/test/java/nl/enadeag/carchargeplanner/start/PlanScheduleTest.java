@@ -9,16 +9,14 @@ import java.time.Duration;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.away.TripConversion;
-import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastService;
 import nl.enadeag.carchargeplanner.engine.forecast.Providers;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
 import nl.enadeag.carchargeplanner.engine.secrets.NoKeychain;
@@ -27,6 +25,7 @@ import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
@@ -233,15 +232,14 @@ class PlanScheduleTest {
                 new ForecastService(providers, new ForecastCache(folder.resolve("cache"), files, clock), apiKeys),
                 providers, apiKeys, new AwayFile(folder.resolve("away.json"), files, clock),
                 new TripConversion(folder, files, new AwayFile(folder.resolve("away.json"), files, clock), clock),
-                new BatteryFile(folder.resolve("battery.json"), files, clock), clock,
-                new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), files, clock),
-                        new ToldChecks(folder.resolve("battery-checks.json"), files, clock), _ -> { }));
+                clock,
+                new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), files, clock), _ -> { }));
         var following = PlanSchedule.following(engine, planner);
         following.start(rounds::incrementAndGet);
         planner.runPending();
         assertThat(rounds).hasValue(1);
 
-        engine.setBatteryLevel(new Percent(60));
+        engine.addAwayPeriod(OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), ZoneOffset.UTC));
         planner.runPending();
 
         assertThat(rounds).hasValue(2);

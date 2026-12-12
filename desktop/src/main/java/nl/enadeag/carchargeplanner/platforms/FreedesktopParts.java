@@ -1,7 +1,6 @@
 package nl.enadeag.carchargeplanner.platforms;
 
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
-import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.StartAtLogin;
 import nl.enadeag.carchargeplanner.desktop.system.StatusIcon;
 import nl.enadeag.carchargeplanner.desktop.system.TaskbarHiding;
@@ -45,8 +44,7 @@ final class FreedesktopParts implements PlatformParts {
         var tray = new StatusNotifierTray(sessionBus, new StatusIcon(), AppName.ID, AppName.TITLE);
         // a notification server is there also without a tray
         var notifications = new FreedesktopNotifications(sessionBus, AppName.TITLE, desktopEntry(), icon,
-                runtimeFolder("notify"), target -> language.messages().text(
-                        target == NotificationTarget.BATTERY_LEVEL ? TextKey.ENTER_BATTERY_LEVEL : TextKey.OPEN_DASHBOARD));
+                runtimeFolder("notify"), _ -> language.messages().text(TextKey.OPEN_DASHBOARD));
         return new TrayParts(tray, notifications, false);
     }
 

@@ -26,7 +26,7 @@ class TrayLookTest {
 
     @Test
     void aTooLongTooltipIsCutToWhatWindowsShowsWithAnEllipsis() {
-        var tooltip = look.tooltip(new TrayStatus(StatusDot.GRID, "x".repeat(200)));
+        var tooltip = look.tooltip(new TrayStatus(StatusDot.SOLAR, "x".repeat(200)));
 
         assertThat(tooltip).hasSize(TrayLook.TOOLTIP_MAX)
                 .isEqualTo("Car charge planner\n" + "x".repeat(TrayLook.TOOLTIP_MAX - 20) + "…");

@@ -49,12 +49,12 @@ class LimitTest {
     void aLimitIsInTheUnitItsFieldShows() {
         assertThat(Limit.of(ConfigSetting.HOUSE_BASELOAD)).isEqualTo(Limit.atLeast(0));
         assertThat(Limit.of(ConfigSetting.CHARGER_EFFICIENCY)).isEqualTo(Limit.fromTo(1, 100));
-        assertThat(Limit.of(ConfigSetting.CAR_BATTERY)).isEqualTo(Limit.fromTo(1, 1000));
+        assertThat(Limit.of(ConfigSetting.CHARGER_VOLTAGE)).isEqualTo(Limit.fromTo(100, 400));
         assertThat(Limit.of(ConfigSetting.IMPORT_TOLERANCE)).isEqualTo(Limit.atLeast(0));
     }
 
     @ParameterizedTest
-    @EnumSource(value = ConfigSetting.class, names = {"PANEL_COUNT", "PANEL_TILT", "NOTIFY_LEAD", "CHARGING_HOURS"})
+    @EnumSource(value = ConfigSetting.class, names = {"PANEL_COUNT", "PANEL_TILT", "NOTIFY_LEAD"})
     void aSettingThatIsNotATypedNumberHasNoLimit(ConfigSetting setting) {
         assertThatIllegalArgumentException().isThrownBy(() -> Limit.of(setting));
     }

@@ -77,11 +77,14 @@ class SetUpKeyboardTest {
     @Test
     void enterInAFieldGoesToTheNextStep() throws Exception {
         var view = open(ColorScheme.LIGHT);
-        Fx.run(() -> view.show(SetUpStep.CAR)); // the focus is in its first field
+        Fx.run(() -> {
+            view.show(SetUpStep.CHARGER); // the focus is in its first field
+            setUp.choose(view, TextKey.FIELD_CHARGE_POWER, ChargePowerChoice.KW_3_7);
+        });
 
         Keyboard.press(view.getScene(), KeyCode.ENTER);
 
-        assertThat(Fx.call(view::step)).isEqualTo(SetUpStep.CHARGER);
+        assertThat(Fx.call(view::step)).isEqualTo(SetUpStep.FORECAST);
     }
 
     @Test

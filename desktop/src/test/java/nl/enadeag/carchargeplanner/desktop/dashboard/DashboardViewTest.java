@@ -13,17 +13,14 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
-import nl.enadeag.carchargeplanner.engine.dashboard.DayKind;
 import nl.enadeag.carchargeplanner.host.AppName;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.ColorScheme;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.robot.Robot;
@@ -69,7 +66,7 @@ class DashboardViewTest {
 
     @Test
     void thereIsATabForEveryDayWithTodayOpen() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         var texts = Fx.call(() -> Scenes.visibleTexts(view));
 
@@ -78,8 +75,8 @@ class DashboardViewTest {
     }
 
     @Test
-    void gridAdviceComesRightBelowTodaysDayCardAndTheChartsFollow() throws Exception {
-        var view = shown(Models.plan(Optional.of(Models.ADVICE)));
+    void theChartComesRightBelowTodaysDayCard() throws Exception {
+        var view = shown(Models.threeDays());
 
         var cards = Fx.call(() -> Scenes.all(selectedPage(view)).stream()
                 .filter(node -> node.getStyleClass().contains("card"))
@@ -87,67 +84,22 @@ class DashboardViewTest {
                         .filter(style -> style.endsWith("-card")).findFirst().orElseThrow())
                 .toList());
 
-        assertThat(cards).containsExactly("main-card", "advice-card", "solar-card", "battery-card");
+        assertThat(cards).containsExactly("main-card", "solar-card");
     }
 
     @Test
     void theChartsFollowTheSelectedDay() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         Fx.run(() -> tabs(view).getSelectionModel().select(1));
 
-        // tomorrow's chart has no "now", and its battery its own levels
+        // tomorrow's chart has no "now"
         assertThat(Fx.call(() -> Scenes.reallyVisible(selectedPage(view).lookup(".chart-now")))).isFalse();
-        assertThat(Fx.call(() -> Scenes.visibleTexts(selectedPage(view).lookup(".battery-card"))))
-                .contains(Models.CLOUDY_TOMORROW.battery().levels());
-    }
-
-    @Test
-    void theBatteryLevelEnteredOnTodaysCardReachesTheDashboardsHandler() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
-        var levels = new ArrayList<Integer>();
-        Fx.run(() -> view.onBatteryEntered(levels::add));
-        var update = Fx.call(() -> (Button) selectedPage(view).lookupAll(".button").stream()
-                .filter(node -> "Update".equals(((Button) node).getText())).findFirst().orElseThrow());
-
-        Fx.run(() -> {
-            update.fire();
-            var editor = selectedPage(view).lookup(".battery-editor");
-            ((Spinner<?>) editor.lookup(".battery-level-field")).getEditor().setText("81");
-            editor.lookupAll(".button").stream().map(Button.class::cast)
-                    .filter(button -> "Save".equals(button.getText())).findFirst().orElseThrow().fire();
-        });
-
-        assertThat(levels).containsExactly(81);
-    }
-
-    @Test
-    void gridAdviceShowsOnTheTabWhoseDayCarriesItAndNoOther() throws Exception {
-        var view = shown(Models.plan(Models.SUNNY_TODAY,
-                Models.with(Models.CLOUDY_TOMORROW, Optional.of(Models.ADVICE)), Models.GRID_SUNDAY));
-
-        var onTabs = Fx.call(() -> {
-            var shown = new ArrayList<Boolean>();
-            for (int day = 0; day < 3; day++) {
-                tabs(view).getSelectionModel().select(day);
-                shown.add(view.lookup(".advice-card") != null);
-            }
-            return shown;
-        });
-
-        assertThat(onTabs).containsExactly(false, true, false);
-    }
-
-    @Test
-    void withoutAdviceThereIsNoGridAdviceCard() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
-
-        assertThat(Fx.call(() -> view.lookup(".advice-card"))).isNull();
     }
 
     @Test
     void theArrowKeysMoveBetweenTheDays() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         Fx.run(() -> {
             tabs(view).requestFocus();
@@ -162,11 +114,11 @@ class DashboardViewTest {
 
     @Test
     void aNewPlanKeepsTheDayThatIsOpen() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         Fx.run(() -> {
             tabs(view).getSelectionModel().select(2);
-            view.show(Models.plan(Optional.empty()));
+            view.show(Models.threeDays());
         });
 
         assertThat(Fx.call(() -> tabs(view).getSelectionModel().getSelectedIndex())).isEqualTo(2);
@@ -174,7 +126,7 @@ class DashboardViewTest {
 
     @Test
     void aPlanWithoutDaysShowsNoTabsAndDoesNotFail() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         Fx.run(() -> view.show(Models.plan()));
 
@@ -185,9 +137,9 @@ class DashboardViewTest {
 
     @Test
     void aDayTallerThanTheSpaceScrollsBelowHeaderAndTabsThatStayInView() throws Exception {
-        var busy = new DayModel(Models.TODAY.plusDays(1), "Sat", "Tomorrow", DayKind.SOLAR, "Charge window", "06:00 – 06:10",
+        var busy = new DayModel(Models.TODAY.plusDays(1), "Sat", "Tomorrow", true, "Charge window", "06:00 – 06:10",
                 Models.SUNNY_TODAY.facts(), Models.SUNNY_TODAY.chips(), "Also 06:15 – 06:25 at 6 A. ".repeat(80),
-                Models.SUNNY_TODAY.curve(), Models.CLOUDY_TOMORROW.battery(), Optional.empty());
+                Models.SUNNY_TODAY.curve());
         var plan = Models.plan(Models.CLOUDY_TOMORROW, busy);
         var view = Fx.call(() -> {
             var it = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION,
@@ -247,7 +199,7 @@ class DashboardViewTest {
     @Test
     void refusedKeysAreWarnedOfAboveTheDayCardOnEveryDayALinePerProviderInTheirOrder() throws Exception {
         var second = "Forecast.Solar refused the API key. Check it under Forecast in Settings.";
-        var view = shown(Models.withKeyRefused(Models.plan(Optional.of(Models.ADVICE)), Models.OPEN_METEO_REFUSED,
+        var view = shown(Models.withKeyRefused(Models.threeDays(), Models.OPEN_METEO_REFUSED,
                 second));
 
         for (int day = 0; day < 3; day++) {
@@ -267,13 +219,10 @@ class DashboardViewTest {
     }
 
     @Test
-    void theDayAndGridAdviceCardsAreNoTabStops() throws Exception {
-        var view = shown(Models.plan(Optional.of(Models.ADVICE)));
+    void theDayCardIsNoTabStop() throws Exception {
+        var view = shown(Models.threeDays());
 
-        var stops = Fx.call(() -> List.of(view.lookup(".main-card"), view.lookup(".grid.advice-card")).stream()
-                .map(card -> card == null ? "missing" : String.valueOf(card.isFocusTraversable())).toList());
-
-        assertThat(stops).containsExactly("false", "false");
+        assertThat(Fx.call(() -> view.lookup(".main-card").isFocusTraversable())).isFalse();
     }
 
     @Test
@@ -289,7 +238,7 @@ class DashboardViewTest {
 
     @Test
     void aPlanWithoutRefusedKeysHasNoWarning() throws Exception {
-        var view = shown(Models.plan(Optional.of(Models.ADVICE)));
+        var view = shown(Models.threeDays());
 
         assertThat(Fx.call(() -> view.lookup(".warning-card"))).isNull();
     }
@@ -323,14 +272,14 @@ class DashboardViewTest {
 
     @Test
     void theFooterNamesTheForecast() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
 
         assertThat(Fx.call(() -> Scenes.visibleTexts(view.lookup(".dashboard-footer")))).contains(Models.FOOTER);
     }
 
     @Test
     void theFootersButtonsOpenTheAwayPeriodsAndSettings() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
         var away = new java.util.concurrent.atomic.AtomicInteger();
         var settings = new java.util.concurrent.atomic.AtomicInteger();
         Fx.run(() -> {
@@ -348,7 +297,7 @@ class DashboardViewTest {
 
     @Test
     void theAwayPeriodsShowOnEveryDayOnceTheyCanBeChangedAndAreAddedOnTheSelectedDay() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
         assertThat(Fx.call(() -> view.lookup(".away-card"))).as("nowhere to send a change yet").isNull();
         var added = new ArrayList<OneOffAwayPeriod>();
 
@@ -363,12 +312,12 @@ class DashboardViewTest {
         Fx.run(() -> OneOffAwayEntry.save(view));
 
         assertThat(added).containsExactly(OneOffAwayPeriod.allDay(
-                Models.GRID_SUNDAY.date(), Models.BRUSSELS));
+                Models.SUNDAY.date(), Models.BRUSSELS));
     }
 
     @Test
     void theDetachButtonOpensAWindowAndOnlyShowsInThePopup() throws Exception {
-        var view = shown(Models.plan(Optional.empty()));
+        var view = shown(Models.threeDays());
         var detach = Fx.call(() -> (Button) view.lookup(".detach"));
 
         Fx.run(detach::fire);

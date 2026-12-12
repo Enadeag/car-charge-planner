@@ -1,14 +1,12 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard;
 
 import nl.enadeag.carchargeplanner.engine.Outlook;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.IntToDoubleFunction;
 
-/** The engine's plans as the chart and battery mappers get them, in Brussels, with a baseload of 0.4 kW. */
+/** The engine's plans as the chart mapper gets them, in Brussels, with a baseload of 0.4 kW. */
 public final class PlannedDays {
 
     public static final ZoneId BRUSSELS = ZoneId.of("Europe/Brussels");
@@ -30,10 +28,10 @@ public final class PlannedDays {
 
     private static final Window WINDOW = new Window(at(TODAY, 11, 15), at(TODAY, 14, 30), 10, 2.3, 7.3, 0.2);
 
-    /** Made at 08:12 with an assumed battery level: today sunny with a window, tomorrow sunnier without one. */
-    public static final Outlook.Planned TWO_DAYS = planned(at(TODAY, 8, 12), true,
-            day(TODAY, 50, 74, sunny(TODAY, 4.2), WINDOW),
-            day(TODAY.plusDays(1), 62, 62, sunny(TODAY.plusDays(1), 5.3)));
+    /** Made at 08:12: today sunny with a window, tomorrow sunnier without one. */
+    public static final Outlook.Planned TWO_DAYS = planned(at(TODAY, 8, 12),
+            day(TODAY, sunny(TODAY, 4.2), WINDOW),
+            day(TODAY.plusDays(1), sunny(TODAY.plusDays(1), 5.3)));
 
     private PlannedDays() {
     }
@@ -57,16 +55,13 @@ public final class PlannedDays {
         return hourly(day, hour -> hour >= 7 && hour < 19 ? peakKw - Math.abs(hour - 13) * peakKw / 7 : 0);
     }
 
-    public static DayPlan day(LocalDate date, double start, double after, List<ForecastStep> forecast, Window... windows) {
-        return DayPlans.of(date, new Percent(start), List.of(windows), new Percent(after), new Percent(80),
-                new Percent(start), 12, forecast);
+    public static DayPlan day(LocalDate date, List<ForecastStep> forecast, Window... windows) {
+        return new DayPlan(date, List.of(windows), forecast);
     }
 
-    /** A plan with a minimum of 30 % and a target of 80 %. */
-    public static Outlook.Planned planned(Instant madeAt, boolean assumed, DayPlan... days) {
+    public static Outlook.Planned planned(Instant madeAt, DayPlan... days) {
         var source = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", "Weather data", madeAt, Freshness.FRESH,
                 ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
-        return new Outlook.Planned(madeAt, BRUSSELS, List.of(days), new Percent(50), assumed, Optional.empty(), List.of(), source, 0.4,
-                new Percent(30), new Percent(80));
+        return new Outlook.Planned(madeAt, BRUSSELS, List.of(days), source, 0.4);
     }
 }

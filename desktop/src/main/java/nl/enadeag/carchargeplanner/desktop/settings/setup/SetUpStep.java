@@ -9,7 +9,6 @@ enum SetUpStep {
     /** Where the home is, found by the place search or typed as coordinates; it must be chosen. */
     LOCATION(TextKey.CATEGORY_LOCATION),
     SOLAR(TextKey.CATEGORY_SOLAR),
-    CAR(TextKey.SET_UP_CAR),
     CHARGER(TextKey.CATEGORY_CHARGER),
     FORECAST(TextKey.CATEGORY_FORECAST),
     /** The weekly away periods, which may be skipped; set-up keeps the typical house's use, asking for none. */

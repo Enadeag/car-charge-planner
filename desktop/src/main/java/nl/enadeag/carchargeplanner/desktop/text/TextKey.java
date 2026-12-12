@@ -42,24 +42,6 @@ public enum TextKey {
     CHART_SCALE,
     /** One step's values on hover: {0} its start time, {1} the solar power in kW, {2} the baseload in kW. */
     CHART_READOUT,
-    /** The battery's heading. */
-    BATTERY_HEADING,
-    /** The battery's levels: {0} at the start, {1} after charging, in %. */
-    BATTERY_LEVELS,
-    /** The label of the minimum charge level's mark: {0} the minimum, a number of percent without the sign. */
-    BATTERY_MINIMUM,
-    /** The label of the target charge level's mark: {0} the target, a number of percent without the sign. */
-    BATTERY_TARGET,
-    /** The button that opens the battery level's entry. */
-    BATTERY_UPDATE,
-    /** What the update button does. */
-    BATTERY_UPDATE_HINT,
-    /** The button that saves the entered battery level. */
-    BATTERY_SAVE,
-    /** The button that closes the battery level's entry without saving. */
-    BATTERY_CANCEL,
-    /** Why a battery level that is not a whole number is not saved. */
-    BATTERY_NOT_A_NUMBER,
     /** The heading of the card with the away periods entered for specific days. */
     ONE_OFF_HEADING,
     /** The button that opens the entry of an away period on the selected day. */
@@ -88,58 +70,6 @@ public enum TextKey {
     ONE_OFF_DAYS,
     /** The button that removes an away period. */
     ONE_OFF_REMOVE,
-    /** The label of the optional distance of an away period, in km there and back. */
-    ONE_OFF_DISTANCE,
-    /** An away period in the list with its distance: {0} the period in words, {1} the distance in km. */
-    ONE_OFF_LISTED_WITH_DISTANCE,
-    /** Why a distance that is not a whole number is not saved. */
-    ONE_OFF_DISTANCE_NOT_WHOLE,
-    /** Why a distance of 0 or less, or above the longest, is not saved: {0} the longest distance in km. */
-    ONE_OFF_DISTANCE_OUT_OF_RANGE,
-    /** The chip above the grid advice. */
-    ADVICE_LABEL,
-    /** The grid advice's title with a window: {0} kWh, {1} the day in a sentence, {2} the window's times. */
-    ADVICE_TITLE_WINDOW,
-    /** The grid advice's title without a window: {0} kWh, {1} the day in a sentence. */
-    ADVICE_TITLE_NO_WINDOW,
-    /**
-     * The grid advice's setting: {0} the current in A, {1} the power in kW, {2} the charge limit to set in the car or
-     * the charger in %.
-     */
-    ADVICE_SET,
-    /** The grid advice when no day has room for a grid charge. */
-    ADVICE_NO_ROOM,
-    /**
-     * The title of the advice for a departure with a distance, with a window: {0} the limit in %, {1} the day, {2} the
-     * time.
-     */
-    ADVICE_DEADLINE_TITLE,
-    /** The title of that advice when nothing can be charged in time: {0} the day, {1} the time of the deadline. */
-    ADVICE_DEADLINE_TITLE_NOTHING,
-    /** What that advice charges, with its window: {0} kWh, {1} the window's day, {2} its times. */
-    ADVICE_DEADLINE_WINDOW,
-    /** What the departure's charge cannot fix: {0} the km short. */
-    ADVICE_DEADLINE_SHORT,
-    /** What the departure's drive is short when no charge fits: {0} the km short. */
-    ADVICE_DEADLINE_SHORT_NO_WINDOW,
-    /** The day after the return that needs another charge once the car is back: {0} the day in a sentence. */
-    ADVICE_DEADLINE_AFTER_RETURN,
-    /** Why the grid charge, when the battery would run empty: {0} the day in a sentence, {1} the minimum in %. */
-    ADVICE_RUNS_EMPTY,
-    /** Why the grid charge: {0} the day in a sentence, {1} the end level in %, {2} the minimum in %. */
-    ADVICE_ENDS_LOW,
-    /**
-     * What the grid charge cannot fix, as the battery cannot take more: {0} the day in a sentence, {1} the end level
-     * with it in %, {2} the minimum in %.
-     */
-    ADVICE_STILL_ENDS_LOW,
-    /**
-     * What the grid charge cannot fix, when the day's driving is more than a full battery holds: {0} the day in a
-     * sentence.
-     */
-    ADVICE_STILL_RUNS_EMPTY,
-    /** What the grid charge cannot fix, when the battery still runs empty for another reason: {0} the day in a sentence. */
-    ADVICE_STILL_RUNS_EMPTY_NO_REASON,
     /** The dashboard and tray before the first plan. */
     LOADING,
     /** The dashboard's headline without a forecast. */
@@ -150,8 +80,6 @@ public enum TextKey {
     NO_FORECAST_DETAIL,
     /** The dashboard's warning that a provider refused its API key: {0} is the provider's name. */
     KEY_REFUSED,
-    /** The dashboard's warning that the battery level the owner entered could not be stored. */
-    NOT_SAVED_BATTERY_LEVEL,
     /** The dashboard's warning that a one-off away period the owner entered could not be stored. */
     NOT_SAVED_AWAY_PERIOD,
     /** The dashboard's warning that the removal of a one-off away period could not be stored. */
@@ -184,8 +112,6 @@ public enum TextKey {
     TRAY_NOTHING,
     /** The tray menu's entry and the notifications' button that open the dashboard. */
     OPEN_DASHBOARD,
-    /** The button of the notification that asks whether the assumed battery level is right, on Linux. */
-    ENTER_BATTERY_LEVEL,
     /** The tray menu's entry that quits the app. */
     QUIT,
     /** Today, as a tab and a title. */
@@ -196,8 +122,6 @@ public enum TextKey {
     DAY_TODAY_IN_SENTENCE,
     /** Tomorrow, in the middle of a sentence. */
     DAY_TOMORROW_IN_SENTENCE,
-    /** Today's note while the battery level is assumed: {0} the level in %. */
-    DAY_BATTERY_ASSUMED,
     /** A window's setting: {0} the current in A, {1} the power in kW. */
     DAY_SET,
     /** A window's energy: {0} kWh. */
@@ -208,20 +132,10 @@ public enum TextKey {
     DAY_FROM_GRID,
     /** The heading of a day with a charge window. */
     DAY_WINDOW,
-    /** The heading of the day that needs a grid charge. */
-    DAY_GRID,
-    /** Why that day has no window. */
-    DAY_GRID_WHY,
     /** The heading of a day without a charge window that is not one of the others. */
     DAY_NONE,
-    /** The heading of a day without a charge window on which the car needs no charging. */
-    DAY_NOT_NEEDED,
     /** Why a day on which the car could use a charge has no window. */
     DAY_TOO_LITTLE_SOLAR,
-    /** The battery chip: {0} the level at the start of the day, {1} after charging, both in %. */
-    DAY_BATTERY,
-    /** The line on a day with a departure with a distance: {0} the battery level at the departure in %. */
-    BATTERY_DEPARTURE,
     /** A later window of the same day: {0} its times, {1} the current in A. */
     DAY_LATER_WINDOW,
     /** The later windows of the same day: {0} the windows, separated by commas. */
@@ -234,25 +148,6 @@ public enum TextKey {
     NOTIFY_WINDOW_TITLE,
     /** The rest of a charge window's notification: {0} kWh, {1} the solar share in %. */
     NOTIFY_WINDOW_BODY,
-    /** The title of a grid charge's notification: {0} the window's times. */
-    NOTIFY_GRID_TITLE,
-    /**
-     * The rest of a grid charge's notification: {0} kWh, {1} the minimum in %, {2} the charge limit to set in the car
-     * or the charger in %.
-     */
-    NOTIFY_GRID_BODY,
-    /**
-     * The rest of the notification of a grid charge that is as much as can be charged for its day, less than the day
-     * needs: {0} kWh, {1} the charge limit to set in the car or the charger in %.
-     */
-    NOTIFY_GRID_FULL_BODY,
-    /** The title of the notification that asks whether the assumed battery level is right. */
-    NOTIFY_LEVEL_TITLE,
-    /**
-     * The rest of the notification that asks whether the assumed battery level is right: {0} the weekday of the
-     * departure, {1} its time, {2} the battery level the plan starts from in %.
-     */
-    NOTIFY_LEVEL_BODY,
     /** The title of the test notification, which the command line asks for. */
     NOTIFY_TEST_TITLE,
     /** The rest of the test notification: {0} the app's name. */
@@ -386,24 +281,10 @@ public enum TextKey {
     PROBLEM_MORE_THAN_AT_MOST,
     /** A number outside its setting's limit; {0} the lowest allowed, {1} the highest end, itself not allowed. */
     PROBLEM_AT_LEAST_BELOW,
-    /** A minimum charge level that is not below the target. */
-    PROBLEM_NOT_BELOW_TARGET,
     /** The unit after a number of minutes. */
     UNIT_MINUTES,
     /** The unit after an amount of energy per day, such as the house's own use. */
     UNIT_KWH_PER_DAY,
-    /** The title of the card with the minimum and target charge levels. */
-    CARD_CHARGE_LEVELS,
-    /** What the charge levels do. */
-    CARD_CHARGE_LEVELS_HINT,
-    /** The minimum charge level's name. */
-    FIELD_MINIMUM_CHARGE,
-    /** What the minimum charge level does. */
-    FIELD_MINIMUM_CHARGE_HINT,
-    /** The target charge level's name. */
-    FIELD_TARGET_CHARGE,
-    /** What the target charge level does. */
-    FIELD_TARGET_CHARGE_HINT,
     /** The planning margin's name. */
     FIELD_MARGIN,
     /** What the planning margin does. */
@@ -416,14 +297,6 @@ public enum TextKey {
     FIELD_MIN_WINDOW,
     /** What the minimum window length does. */
     FIELD_MIN_WINDOW_HINT,
-    /** The title of the card with the charging hours. */
-    CARD_CHARGING_HOURS,
-    /** The charging hours' name, which their first time completes. */
-    FIELD_CHARGING_HOURS,
-    /** What the charging hours do. */
-    FIELD_CHARGING_HOURS_HINT,
-    /** The word between the two times of the charging hours. */
-    CHARGING_HOURS_AND,
     /** The title of the card with the notification lead time. */
     CARD_NOTIFICATIONS,
     /** What notifications do. */
@@ -628,22 +501,6 @@ public enum TextKey {
     FIELD_TIMEZONE,
     /** What the time zone is. */
     FIELD_TIMEZONE_HINT,
-    /** The title of the car's card. */
-    CARD_CAR,
-    /** What the car's values are for. */
-    CARD_CAR_HINT,
-    /** The usable battery. */
-    FIELD_CAR_BATTERY,
-    /** What the usable battery is. */
-    FIELD_CAR_BATTERY_HINT,
-    /** The consumption. */
-    FIELD_CAR_CONSUMPTION,
-    /** What the consumption is. */
-    FIELD_CAR_CONSUMPTION_HINT,
-    /** The daily distance: how far the car is driven on a normal day. */
-    FIELD_CAR_DAILY_DISTANCE,
-    /** What the daily distance is. */
-    FIELD_CAR_DAILY_DISTANCE_HINT,
     /** The house's own use, its baseload, which the screen asks for per day. */
     FIELD_HOUSEHOLD_USE,
     /** What the house's own use is and where to find it. */
@@ -698,8 +555,6 @@ public enum TextKey {
     PROBLEM_SAME_AS_PRIMARY,
     /** An away period that does not end after it starts. */
     PROBLEM_NOT_AFTER_START,
-    /** Charging hours that end at the time they start. */
-    PROBLEM_SAME_AS_START,
     /** A time that is not a time. */
     PROBLEM_NOT_A_TIME,
     /** A number of panels that is not a whole number from 1 to 200. */
@@ -851,8 +706,6 @@ public enum TextKey {
     SET_UP_TYPICAL_TITLE,
     /** What to do with a value the owner does not know. */
     SET_UP_TYPICAL,
-    /** The car step's name. */
-    SET_UP_CAR,
     /** The name of the step with the weekly away periods. */
     SET_UP_AWAY,
     /** What that step is for. */

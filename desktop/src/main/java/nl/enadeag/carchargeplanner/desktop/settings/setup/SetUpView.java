@@ -5,7 +5,6 @@ import nl.enadeag.carchargeplanner.desktop.app.Appearance;
 import nl.enadeag.carchargeplanner.desktop.app.Background;
 import nl.enadeag.carchargeplanner.desktop.settings.app.AppPage;
 import nl.enadeag.carchargeplanner.desktop.settings.away.WeeklyAwayCard;
-import nl.enadeag.carchargeplanner.desktop.settings.car.CarCard;
 import nl.enadeag.carchargeplanner.desktop.settings.charger.ChargerPage;
 import nl.enadeag.carchargeplanner.desktop.settings.forecast.ForecastPage;
 import nl.enadeag.carchargeplanner.desktop.settings.forecast.ProviderTester;
@@ -156,7 +155,6 @@ final class SetUpView extends BorderPane {
                 (provider, text) -> stores.searchPlaces(provider, text, messages.language().code()),
                 stores::hasPlaceSearch, background, messages);
         var solar = new SolarPage(stores::thisYear, true, messages);
-        var car = new CarCard(messages);
         var charger = new ChargerPage(true, messages);
         // a provider's own Test asks for the system as it was when the owner reached the forecast step
         var system = new AtomicReference<HomeSystem>();
@@ -165,15 +163,12 @@ final class SetUpView extends BorderPane {
         var away = new WeeklyAwayCard(messages);
         var awayPage = new PageView(messages.text(SetUpStep.AWAY.title()));
         awayPage.show(Labels.paragraph(messages.text(TextKey.SET_UP_AWAY_HINT), "field-label"), away.view());
-        var carPage = new PageView(messages.text(SetUpStep.CAR.title()));
-        carPage.show(car.view());
 
         var pages = new EnumMap<SetUpStep, SetUpStepPage>(SetUpStep.class);
         pages.put(SetUpStep.WELCOME, new SetUpWelcome(providers, stores::hasPlaceSearch, messages));
         pages.put(SetUpStep.APP, SetUpStepPage.of(app.view()));
         pages.put(SetUpStep.LOCATION, SetUpStepPage.of(location.view()));
         pages.put(SetUpStep.SOLAR, SetUpStepPage.of(solar.view()));
-        pages.put(SetUpStep.CAR, SetUpStepPage.of(carPage));
         pages.put(SetUpStep.CHARGER, SetUpStepPage.of(charger.view()));
         pages.put(SetUpStep.FORECAST,
                 SetUpStepPage.of(forecast.view(), reached -> system.set(reached.config().system())));
@@ -189,7 +184,6 @@ final class SetUpView extends BorderPane {
         var parts = new EnumMap<SetUpStep, List<ConfigPart>>(SetUpStep.class);
         parts.put(SetUpStep.LOCATION, List.of(location));
         parts.put(SetUpStep.SOLAR, List.of(solar));
-        parts.put(SetUpStep.CAR, List.of(car));
         parts.put(SetUpStep.CHARGER, List.of(charger));
         parts.put(SetUpStep.FORECAST, List.of(forecast));
         parts.put(SetUpStep.AWAY, List.of(away));

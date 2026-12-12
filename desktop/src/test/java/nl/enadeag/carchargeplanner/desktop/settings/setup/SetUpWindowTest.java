@@ -18,6 +18,7 @@ import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.LanguageChoice;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
+import nl.enadeag.carchargeplanner.engine.config.ChargePowerChoice;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.host.AppName;
@@ -107,17 +108,20 @@ class SetUpWindowTest {
     @Test
     void aValueTypedBeforeTheLanguageChangesIsStillThere() throws Exception {
         var before = open();
-        Fx.run(() -> before.show(SetUpStep.CAR));
-        Fx.run(() -> setUp.type(before, TextKey.FIELD_CAR_BATTERY, "77"));
+        Fx.run(() -> {
+            before.show(SetUpStep.CHARGER);
+            setUp.choose(before, TextKey.FIELD_CHARGE_POWER, ChargePowerChoice.KW_3_7);
+            setUp.type(before, TextKey.FIELD_VOLTAGE, "235");
+        });
 
         setUp.appSettings.write(new AppSettings(Optional.of(Language.DUTCH), DisplayMode.AUTOMATIC, Appearance.SYSTEM));
         language.choose(Language.DUTCH);
         Fx.settle();
 
         var after = view();
-        assertThat(Fx.call(after::step)).isEqualTo(SetUpStep.CAR);
-        assertThat(Fx.call(() -> ((TextField) SetUpFixture.field(after, DUTCH.text(TextKey.FIELD_CAR_BATTERY)))
-                .getText())).isEqualTo(DUTCH.number(77, 1));
+        assertThat(Fx.call(after::step)).isEqualTo(SetUpStep.CHARGER);
+        assertThat(Fx.call(() -> ((TextField) SetUpFixture.field(after, DUTCH.text(TextKey.FIELD_VOLTAGE)))
+                .getText())).isEqualTo("235");
     }
 
     @Test

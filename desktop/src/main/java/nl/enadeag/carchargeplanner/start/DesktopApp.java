@@ -230,7 +230,7 @@ public final class DesktopApp {
         var setUpOffer = new SetUpOffer(setUp::open, settings::open, !commandLine.atLogin());
         // a change can only fail after the owner made it on the dashboard, which is made by then
         var changes = new DashboardChanges(engine, saving, unsaved -> dashboardMade.join().changeNotSaved(unsaved));
-        var actions = new DashboardActions(changes::setBatteryLevel, changes::addAwayPeriod,
+        var actions = new DashboardActions(changes::addAwayPeriod,
                 changes::removeAwayPeriod,
                 () -> setUpOffer.openSettingsOrSetUp(Category.AWAY),
                 () -> setUpOffer.openSettingsOrSetUp(Category.SOLAR), setUp::open, this::quit);

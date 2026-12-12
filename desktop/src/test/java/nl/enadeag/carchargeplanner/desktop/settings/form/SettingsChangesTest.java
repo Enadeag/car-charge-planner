@@ -20,8 +20,7 @@ class SettingsChangesTest {
 
     private static final ProviderId PROVIDER = new ProviderId("forecast-solar");
     private static final EngineConfig CONFIG = EngineConfig.setUpDraft(ZoneId.of("Europe/Amsterdam"), PROVIDER);
-    private static final EngineConfig OTHER_CONFIG = CONFIG.withPlanning(new PlanningPreferences(
-            PlanningPreferences.RECOMMENDED.minimumPct(), PlanningPreferences.RECOMMENDED.targetPct(), 0.5, 0.2,
+    private static final EngineConfig OTHER_CONFIG = CONFIG.withPlanning(new PlanningPreferences(0.5, 0.2,
             Duration.ofMinutes(45), Duration.ofMinutes(15)));
     private static final Secrets KEY = new Secrets(Map.of(PROVIDER, Map.of("api_key", "abc123")));
     private static final AppSettings FOLLOWING = AppSettings.following();
