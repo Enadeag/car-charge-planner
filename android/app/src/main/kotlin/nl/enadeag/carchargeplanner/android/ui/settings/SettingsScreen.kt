@@ -301,7 +301,7 @@ internal fun SettingsPage.title(): Int = when (this) {
 internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.SOLAR -> SettingsIcons.SolarPower
     SettingsPage.LOCATION -> Icons.Filled.LocationOn
-    SettingsPage.HOUSE -> SettingsIcons.ElectricCar
+    SettingsPage.HOUSE -> SettingsIcons.Home
     SettingsPage.CHARGER -> SettingsIcons.EvStation
     SettingsPage.FORECAST -> SettingsIcons.WbCloudy
     SettingsPage.AWAY -> SettingsIcons.EventBusy

@@ -1904,7 +1904,7 @@ class SettingsScreenTest {
         assertThat(names).isEqualTo(mapOf(
             SettingsPage.SOLAR to "Filled.SolarPower",
             SettingsPage.LOCATION to "Filled.LocationOn",
-            SettingsPage.HOUSE to "Filled.ElectricCar",
+            SettingsPage.HOUSE to "Filled.Home",
             SettingsPage.CHARGER to "Filled.EvStation",
             SettingsPage.FORECAST to "Filled.WbCloudy",
             SettingsPage.AWAY to "Filled.EventBusy",
@@ -1915,7 +1915,7 @@ class SettingsScreenTest {
 
     @Test
     fun theCopiedIconsDrawMaterialsShapesUnchanged() {
-        val copied = listOf(SettingsIcons.SolarPower, SettingsIcons.ElectricCar, SettingsIcons.EvStation,
+        val copied = listOf(SettingsIcons.SolarPower, SettingsIcons.Home, SettingsIcons.EvStation,
             SettingsIcons.WbCloudy, SettingsIcons.EventBusy, SettingsIcons.Schedule, SettingsIcons.MyLocation)
 
         // measured on Icons.Filled's own icons of material-icons-extended-android 1.7.8 with shape(): the number of
@@ -1923,7 +1923,7 @@ class SettingsScreenTest {
         // default there: black, fully opaque, not stroked, non-zero
         assertThat(copied.associate { it.name to shape(it) }).isEqualTo(mapOf(
             "Filled.SolarPower" to expected(10, 50, -877365170),
-            "Filled.ElectricCar" to expected(2, 43, 995439527),
+            "Filled.Home" to expected(1, 12, -1834155989),
             "Filled.EvStation" to expected(1, 42, -585541679),
             "Filled.WbCloudy" to expected(1, 9, 1954581329),
             "Filled.EventBusy" to expected(1, 38, -955125091),

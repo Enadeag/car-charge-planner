@@ -79,6 +79,13 @@ class SettingsSessionTest {
     }
 
     @Test
+    fun aSavedPageNameFromAnOlderVersionOpensTheList() = runTest {
+        val old = SavedStateHandle(mapOf("settings.page" to "CAR_AND_HOUSE"))
+
+        assertThat(session(old).page.value).isNull()
+    }
+
+    @Test
     fun backWithEditsAsksAndKeepEditingStaysWithTheEdits() = runTest {
         val session = session()
         session.open(SettingsPage.HOUSE)
