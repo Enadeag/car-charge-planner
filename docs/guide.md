@@ -21,12 +21,6 @@ Set-up takes a few minutes. It starts with what leaves your computer, then asks 
 
 It does not ask for the house's own use: it plans with a typical household's, which you can change in Settings. Every question says where to find the answer; where you don't know a value, **I don't know: use typical values** fills in a typical one, which you can change there or later in Settings. Before Finish it checks the forecast and shows a preview of the dashboard. **Nothing is saved until Finish**: cancelled, the app stays not set up.
 
-<p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/java/setup-welcome-english-dark.png"><img alt="Set-up's welcome step: what the app does, what leaves your computer, and that a typical value, which you can change later, fills in what you are not sure of." src="screenshots/java/setup-welcome-english-light.png" width="300"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/java/setup-location-english-dark.png"><img alt="Set-up's location step: the place chosen at the top, a search to choose another, and the coordinates and time zone folded away." src="screenshots/java/setup-location-english-light.png" width="300"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/java/setup-preview-english-dark.png"><img alt="Set-up's preview of the dashboard, before Finish." src="screenshots/java/setup-preview-english-light.png" width="300"></picture>
-</p>
-
 When the app is started hidden at login, set-up does not open by itself; one notification offers it.
 
 ## The tray icon and the dashboard

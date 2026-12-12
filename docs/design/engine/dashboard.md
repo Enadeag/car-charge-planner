@@ -5,7 +5,7 @@ The reasons behind `engine.dashboard`, the model both apps show. What each recor
 ### The model
 
 - The dashboard's rules are the engine's alone; each app keeps only the words and the drawing, so the two apps cannot disagree (#400, #401).
-- Nothing in `engine.dashboard` reads the clock: "now" is the moment the plan was made (`theEngineReadsNoClock`) (#400).
+- Nothing in `engine.dashboard` reads the clock: "now" is the moment the plan was made (#400).
 - Flags such as `DashboardDay.kind()` are derived, not stored, so they cannot disagree with what they come from (#401).
 
 ### The solar chart

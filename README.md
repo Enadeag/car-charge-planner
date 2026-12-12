@@ -14,10 +14,6 @@ It is advisory only: it shows the **charge window**, the period with enough sola
 
 It plans from a description of your set-up: your solar panels (the number of panels, their direction and tilt, and the year they were placed or their power per panel), your location and the power your car charges with at home, entered in set-up and changed in Settings later. Where you do not know a value, the app uses a **typical value**: replace it with yours when you know it, or the plan will not fit your home.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/java/charts-dark.png"><img alt="The dashboard three times, from a version that also had grid advice and a battery level: a day with a charge window and the expected solar power is what stays." src="docs/screenshots/java/charts-light.png"></picture>
-
-The pictures are of an example home; they may still show features that are gone, and a real desktop theme looks a little different.
-
 ## What it does
 
 - Turns a solar forecast ([Open-Meteo](https://open-meteo.com) by default, or [Forecast.Solar](https://forecast.solar); both free, no account; a second can be a fallback) into expected surplus: panel output minus the house's own use (a typical household's until you enter yours).
