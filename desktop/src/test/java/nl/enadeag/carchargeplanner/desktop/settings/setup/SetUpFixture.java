@@ -18,7 +18,6 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.config.CompassPoint;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
@@ -128,7 +127,6 @@ final class SetUpFixture {
                 providers,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 clock,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, clock), _ -> { }));
     }

@@ -21,7 +21,6 @@ import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.desktop.theme.WindowTheme;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastProvider;
@@ -134,7 +133,6 @@ public final class SettingsFixture {
                 providers,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 clock,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, clock), _ -> { }));
     }

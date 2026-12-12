@@ -43,11 +43,7 @@ The reasons behind the engine's files and the settings both apps edit. What each
 
 ### Files of an older version
 
-- A field that no longer exists, such as the car's capacity or the levels, is ignored when read from a settings file older than version 3 and dropped at the next save, so a file of 0.9.x loads; a version-3 file with such a field, such as `car`, is refused. The km of an away period are ignored on reading and dropped at the next save of the away periods (ADR 0013).
-
-### What a setting may be
-
-- `Percent` stays a value type that throws `IllegalArgumentException`, as the planner makes percentages too; a percentage the owner sets is made with `Percent.of(setting, value)`, which throws `InvalidSetting` (#317).
+- A field that no longer exists, such as the car's capacity, the levels or the charger's efficiency, is ignored when read from a settings file older than version 3 and dropped at the next save, so a file of 0.9.x loads; a version-3 file with such a field, such as `car`, is refused. The km of an away period are ignored on reading and dropped at the next save of the away periods (ADR 0013).
 
 ### The house's use
 
@@ -60,7 +56,7 @@ The reasons behind the engine's files and the settings both apps edit. What each
 
 ### The charge power at home
 
-- The file keeps the charger's phases, currents, voltage and efficiency; both apps offer it first as a power (`ChargePowerChoice`), or "Other" (#451).
+- The file keeps the charger's phases, currents and voltage; both apps offer it first as a power (`ChargePowerChoice`), or "Other" (#451).
 - A charger is a power only when its phases and highest current are the power's and its voltage is 230 V exactly; anything else is "Other", so the page never shows a kW that is not true (#451).
 - Each power's label is a text of its own per language, never a number put into a pattern (#451).
 - On the desktop a chosen "Other" comes back as "Choose…" when set-up is rebuilt from its draft, as the draft is the config and remembers the choice only through the typical marks it took away; Android keeps the choice itself in its saved state (#451).

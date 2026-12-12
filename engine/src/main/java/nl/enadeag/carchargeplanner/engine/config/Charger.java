@@ -12,10 +12,8 @@ import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
  * @param maxAmps the highest current per phase the charger, the car and the home connection allow in A, at least
  *     {@code minAmps} and at most {@link #MAX_CURRENT_AMPS}
  * @param volts the voltage per phase in V, from {@link #MIN_VOLTS} to {@link #MAX_VOLTS}
- * @param efficiency the share of the energy from the wall that ends up in the battery, from {@link #MIN_EFFICIENCY}
- *     to {@link #MAX_EFFICIENCY}
  */
-public record Charger(Phases phases, int minAmps, int maxAmps, double volts, double efficiency) {
+public record Charger(Phases phases, int minAmps, int maxAmps, double volts) {
 
     /** The lowest current per phase either current may be, in A. */
     public static final int MIN_CURRENT_AMPS = 1;
@@ -32,14 +30,8 @@ public record Charger(Phases phases, int minAmps, int maxAmps, double volts, dou
     /** The highest voltage per phase, in V: more than any home supply gives on one phase. */
     public static final int MAX_VOLTS = 400;
 
-    /** The lowest efficiency, 1%: the energy that reaches the battery is divided by it. */
-    public static final double MIN_EFFICIENCY = 0.01;
-
-    /** The highest efficiency, 100%: a charger without losses. */
-    public static final double MAX_EFFICIENCY = 1;
-
-    /** A common home charger, for an owner who does not know the values: one phase, 6 to 16 A, 230 V, 90 %. */
-    public static final Charger TYPICAL = new Charger(Phases.ONE, 6, 16, 230, 0.9);
+    /** A common home charger, for an owner who does not know the values: one phase, 6 to 16 A, 230 V. */
+    public static final Charger TYPICAL = new Charger(Phases.ONE, 6, 16, 230);
 
     /**
      * Checks the values.
@@ -62,10 +54,6 @@ public record Charger(Phases phases, int minAmps, int maxAmps, double volts, dou
         if (volts < MIN_VOLTS || volts > MAX_VOLTS || Double.isNaN(volts)) {
             throw new InvalidSetting(ConfigSetting.CHARGER_VOLTAGE, InvalidSetting.Rule.OUT_OF_RANGE,
                     "volts must be from " + MIN_VOLTS + " to " + MAX_VOLTS + ", not " + volts);
-        }
-        if (efficiency < MIN_EFFICIENCY || efficiency > MAX_EFFICIENCY || Double.isNaN(efficiency)) {
-            throw new InvalidSetting(ConfigSetting.CHARGER_EFFICIENCY, InvalidSetting.Rule.OUT_OF_RANGE,
-                    "efficiency must be from " + MIN_EFFICIENCY + " to " + MAX_EFFICIENCY + ", not " + efficiency);
         }
     }
 }

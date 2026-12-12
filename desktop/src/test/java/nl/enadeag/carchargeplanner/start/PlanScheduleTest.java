@@ -10,7 +10,6 @@ import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastService;
@@ -231,7 +230,6 @@ class PlanScheduleTest {
         var engine = new Engine(new ConfigFile(folder.resolve("engine.json"), files, clock),
                 new ForecastService(providers, new ForecastCache(folder.resolve("cache"), files, clock), apiKeys),
                 providers, apiKeys, new AwayFile(folder.resolve("away.json"), files, clock),
-                new TripConversion(folder, files, new AwayFile(folder.resolve("away.json"), files, clock), clock),
                 clock,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), files, clock), _ -> { }));
         var following = PlanSchedule.following(engine, planner);

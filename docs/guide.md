@@ -48,7 +48,7 @@ Open **Settings…** from the tray menu or the dashboard. Settings is a window w
 | Solar panels | The panel arrays: of each the number of panels, direction, tilt, year placed and power per panel, with the peak power they give together, and under **More settings** the losses and the name. The forecast is the sum of the arrays. |
 | Location | The place you chose ("Chosen place: …", or "No place chosen yet"), a place search to choose another, and the latitude, longitude and time zone folded under **Coordinates and time zone**, which opens by itself without a place or when a coordinate has a problem. The place's name is kept with the coordinates and goes when you type other ones. With a forecast provider that has no place search, only the coordinates and the time zone. |
 | House | The **household use**: what the house uses in kWh per day, without charging the car, as your energy supplier shows it per day (12 kWh, a typical household, until you enter yours). |
-| Charger | The **charge power at home**: 3.7 kW, 7.4 kW, 11 kW, 22 kW or **Other**, the lower of what the charger and the car can take. Under **More settings**: one or three phases, minimum and maximum charge current, voltage and charging efficiency, with "I don't know" for the last three. |
+| Charger | The **charge power at home**: 3.7 kW, 7.4 kW, 11 kW, 22 kW or **Other**, the lower of what the charger and the car can take. Under **More settings**: one or three phases, minimum and maximum charge current and voltage, with "I don't know" for the minimum current and the voltage. |
 | Forecast | Which forecast provider to use, an optional fallback, and each one's settings, with a **Test** button. A provider's optional settings are folded under **API key and server** (Open-Meteo) or **API key** (Forecast.Solar): the free services need neither. The fold is open when you stored a key or a server address of your own, and stays closed while you have Settings open once you close it. API keys are kept in the system keychain. |
 | Away | The weekly away periods: when the car is not at home every week. |
 | Planning | The notification lead time, chosen from at the start or 5, 10, 15, 30 or 60 minutes ahead (a lead saved before that is none of these stays as it is until you choose another); under **More settings** the planning margin, the import tolerance and the minimum charge window length. |
@@ -57,7 +57,7 @@ Open **Settings…** from the tray menu or the dashboard. Settings is a window w
 
 The power per panel (Wp) is on the invoice or the panel itself. Left empty, the app counts on the usual power of a panel placed in that year, from 220 Wp up to 2010 to 430 Wp from 2024, which may be 30 to 40 Wp off; the field shows it in grey. An array entered in an older version as a size in kWp says "Now set: … kWp" and keeps that size until you enter its number of panels. A tilt or direction entered in degrees shows as the nearest choice and stays as it is until you choose.
 
-A charge power fills in the phases and the maximum charge current at 230 V; the minimum current and the efficiency stay as they are:
+A charge power fills in the phases and the maximum charge current at 230 V; the minimum current stays as it is:
 
 | Charge power | Phases | Maximum current |
 | --- | --- | --- |
@@ -143,6 +143,6 @@ The app keeps its settings, your entries, a forecast cache and a log of what it 
 
 [`docs/example-engine.json`](example-engine.json) shows every setting of `engine.json`, for a made-up place. The app reads the files when it starts and writes them whole when you save; edit one by hand only while the app is closed. Delete the data folder to reset your entries and the cache.
 
-- **Versions.** Each file says which version of its shape it holds, such as `"version": 2` in `engine.json`, which a panel array's number of panels and the place's name (`placeName`) need. One without it, from before, is read as version 1, and one written by a newer version of the app is not used, so a settings file saved by this version cannot be read by 0.6.0 or older.
+- **Versions.** Each file says which version of its shape it holds, such as `"version": 3` in `engine.json`. One without it, from before, is read as version 1, and one written by a newer version of the app is not used, so a settings file saved by this version cannot be read by 0.9 or older.
 - **A damaged file**, or another the app cannot use, is never overwritten: before it saves, the app renames it to `<name>.damaged-<date>-<time>` (UTC) and logs that, so you can still recover what it held.
 - **A file written by a newer version** of the app is never overwritten, renamed or removed: saving then fails, until you update the app.

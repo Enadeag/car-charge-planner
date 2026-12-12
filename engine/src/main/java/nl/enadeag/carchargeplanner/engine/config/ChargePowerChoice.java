@@ -54,7 +54,7 @@ public enum ChargePowerChoice {
     }
 
     /**
-     * The choice that values entered for a charger stand for; the lowest current and the efficiency play no part.
+     * The choice that values entered for a charger stand for; the lowest current plays no part.
      *
      * @param phases the phases the charger charges on
      * @param maxAmps the highest current per phase in A

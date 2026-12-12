@@ -86,7 +86,7 @@ class PlannerInvariantsTest {
         int minAmps = 6 + random.nextInt(3);
         var system = new HomeSystem(new Coordinates(51.0, 5.0), Optional.empty(), zone, List.of(Forecasts.PANELS),
                 new House(random.nextDouble() * 1.0),
-                new Charger(phases, minAmps, minAmps + random.nextInt(27), 230, 0.8 + random.nextDouble() * 0.2));
+                new Charger(phases, minAmps, minAmps + random.nextInt(27), 230));
         var preferences = new PlanningPreferences(0.5 + random.nextDouble() * 0.5, random.nextDouble() * 0.5,
                 Duration.ofMinutes(15 + random.nextInt(60)), Duration.ofMinutes(15));
 

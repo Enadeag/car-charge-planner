@@ -140,17 +140,6 @@ class EngineInFolderTest {
     }
 
     @Test
-    void theTripsOfAnOlderVersionAreAwayPeriodsOnceTheEngineReadsThem() throws IOException {
-        Files.writeString(folder.resolve("trips.json"), """
-                {"version": 1, "trips": [{"departure": "%s", "return": "%s", "distanceKm": 300,
-                  "canChargeAtDestination": false}]}""".formatted(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-
-        assertThat(inFolder().awayPeriods()).containsExactly(
-                new OneOffAwayPeriod(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-        assertThat(folder.resolve("trips.json")).doesNotExist();
-    }
-
-    @Test
     void aRoundKeepsTheForecastAndWhatItToldInTheDataFolder() throws IOException {
         var engine = onTheExample(NOW);
 
@@ -164,7 +153,10 @@ class EngineInFolderTest {
         assertThat(folder.resolve("announced.json")).exists();
     }
 
-    /** The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours and the car's typical values. */
+    /**
+     * The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours, the efficiency and the car's
+     * typical values.
+     */
     private static final String SETTINGS_OF_0_9_2 = """
             {
               "version": 2,
@@ -189,10 +181,10 @@ class EngineInFolderTest {
     void theFilesOf092LoadAndPlanAndTheNextSaveDropsWhatIsGone() throws IOException, ConfigProblem {
         Files.writeString(folder.resolve("engine.json"), SETTINGS_OF_0_9_2);
         Files.writeString(folder.resolve("away.json"), """
-                {"version": 1, "periods": [{"start": "%s", "end": "%s", "distanceKm": 300}]}"""
+                {"version": 1, "periods": [{"start": "%s", "end": "%s", "distanceKm": 300}], "tripsConverted": true}"""
                 .formatted(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-        var battery = "{\"version\": 1, \"levelPct\": 64.5, \"enteredAt\": \"2026-10-05T19:00:00Z\"}";
-        Files.writeString(folder.resolve("battery.json"), battery);
+        Files.writeString(folder.resolve("battery.json"),
+                "{\"version\": 1, \"levelPct\": 64.5, \"enteredAt\": \"2026-10-05T19:00:00Z\"}");
         Files.writeString(folder.resolve("battery-checks.json"), "{\"version\": 1, \"checked\": []}");
         var engine = inFolder();
 
@@ -208,8 +200,9 @@ class EngineInFolderTest {
         engine.saveConfig(config);
 
         assertThat(Files.readString(folder.resolve("engine.json"))).contains("\"version\" : 3")
-                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "CAR_");
+                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "efficiency", "CAR_");
         assertThat(engine.config()).isEqualTo(config);
-        assertThat(folder.resolve("battery.json")).hasContent(battery);
+        assertThat(folder.resolve("battery.json")).doesNotExist();
+        assertThat(folder.resolve("battery-checks.json")).doesNotExist();
     }
 }

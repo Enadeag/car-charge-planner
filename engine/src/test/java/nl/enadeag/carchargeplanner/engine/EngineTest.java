@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
@@ -139,7 +138,6 @@ class EngineTest {
         var service = new ForecastService(known, new ForecastCache(folder.resolve("cache"), FILES, clock), apiKeys);
         return new Engine(new ConfigFile(config, FILES, clock), service, known, apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 clock, announcer(clock));
     }
 
@@ -565,7 +563,6 @@ class EngineTest {
                 new ForecastService(known, new ForecastCache(folder.resolve("cache"), FILES, clock), apiKeys), known,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
                 clock, announcer(clock));
         withoutKeychain.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "x")))));
         assertThat(withoutKeychain.keyStorage()).isEqualTo(KeyStorage.FILE);

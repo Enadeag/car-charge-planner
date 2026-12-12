@@ -10,7 +10,6 @@ import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Engine;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
@@ -63,7 +62,6 @@ class DashboardChangesTest {
                 providers,
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, CLOCK),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, CLOCK), CLOCK),
                 CLOCK,
                 new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK), _ -> { }));
         changes = new DashboardChanges(engine, new Background(handedOn::add, Runnable::run), unsaved::add);

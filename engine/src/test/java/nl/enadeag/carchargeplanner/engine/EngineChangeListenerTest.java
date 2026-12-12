@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.FakeProvider;
@@ -140,7 +139,6 @@ class EngineChangeListenerTest {
                 new ForecastService(providers, new ForecastCache(folder.resolve("cache"), FILES, CLOCK), apiKeys),
                 providers, apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, CLOCK),
-                new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, CLOCK), CLOCK),
                 CLOCK, new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
                         ignored -> { }));
         engine.addChangeListener(() -> told.add(Thread.currentThread()));

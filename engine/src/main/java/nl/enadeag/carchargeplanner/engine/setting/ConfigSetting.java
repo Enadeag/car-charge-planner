@@ -33,8 +33,6 @@ public enum ConfigSetting {
     CHARGER_MAX_CURRENT,
     /** The voltage at the charger. */
     CHARGER_VOLTAGE,
-    /** The share of the energy from the wall that ends up in the battery. */
-    CHARGER_EFFICIENCY,
     /** The primary forecast provider. */
     PRIMARY_PROVIDER,
     /** The fallback forecast provider. */

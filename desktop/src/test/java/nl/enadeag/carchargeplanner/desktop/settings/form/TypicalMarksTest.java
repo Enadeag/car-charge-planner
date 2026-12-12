@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class TypicalMarksTest {
 
     private static final Set<ConfigSetting> FOLLOWED = Set.of(ConfigSetting.CHARGER_VOLTAGE,
-            ConfigSetting.CHARGER_EFFICIENCY, ConfigSetting.CHARGER_PHASES);
+            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_PHASES);
 
     private final TypicalMarks typicalMarks = new TypicalMarks();
     private final StringBuilder filled = new StringBuilder();
@@ -38,21 +38,21 @@ class TypicalMarksTest {
 
     @Test
     void anEditOfTheOwnersTakesItsMarkAway() {
-        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_MIN_CURRENT), fill("stored"));
 
         typicalMarks.edited(ConfigSetting.CHARGER_VOLTAGE);
 
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_EFFICIENCY);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_MIN_CURRENT);
         assertThat(typicalMarks.isChanged()).isTrue();
     }
 
     @Test
     void anEditOfAnUnmarkedFieldChangesNoMark() {
-        typicalMarks.load(Set.of(ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_MIN_CURRENT), fill("stored"));
 
         typicalMarks.edited(ConfigSetting.CHARGER_VOLTAGE);
 
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_EFFICIENCY);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_MIN_CURRENT);
         assertThat(typicalMarks.isChanged()).isFalse();
     }
 
@@ -80,12 +80,12 @@ class TypicalMarksTest {
 
     @Test
     void afterAFailedFillAnEditCountsAgain() {
-        typicalMarks.load(Set.of(ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_MIN_CURRENT), fill("stored"));
 
         assertThatIllegalStateException().isThrownBy(() -> typicalMarks.useTypical(() -> {
             throw new IllegalStateException("failed");
         }));
-        typicalMarks.edited(ConfigSetting.CHARGER_EFFICIENCY);
+        typicalMarks.edited(ConfigSetting.CHARGER_MIN_CURRENT);
 
         assertThat(typicalMarks.marked()).isEmpty();
     }
@@ -100,7 +100,7 @@ class TypicalMarksTest {
         var applied = typicalMarks.appliedTo(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.HOUSE_BASELOAD));
 
         assertThat(applied).containsExactlyInAnyOrder(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CHARGER_VOLTAGE,
-                ConfigSetting.CHARGER_EFFICIENCY);
+                ConfigSetting.CHARGER_MIN_CURRENT);
     }
 
     @Test

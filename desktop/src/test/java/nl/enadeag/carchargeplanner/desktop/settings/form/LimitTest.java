@@ -48,7 +48,6 @@ class LimitTest {
     @Test
     void aLimitIsInTheUnitItsFieldShows() {
         assertThat(Limit.of(ConfigSetting.HOUSE_BASELOAD)).isEqualTo(Limit.atLeast(0));
-        assertThat(Limit.of(ConfigSetting.CHARGER_EFFICIENCY)).isEqualTo(Limit.fromTo(1, 100));
         assertThat(Limit.of(ConfigSetting.CHARGER_VOLTAGE)).isEqualTo(Limit.fromTo(100, 400));
         assertThat(Limit.of(ConfigSetting.IMPORT_TOLERANCE)).isEqualTo(Limit.atLeast(0));
     }

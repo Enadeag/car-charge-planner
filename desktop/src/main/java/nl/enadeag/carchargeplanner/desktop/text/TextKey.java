@@ -543,10 +543,6 @@ public enum TextKey {
     FIELD_VOLTAGE,
     /** What the voltage is. */
     FIELD_VOLTAGE_HINT,
-    /** The charging efficiency. */
-    FIELD_EFFICIENCY,
-    /** What the efficiency is. */
-    FIELD_EFFICIENCY_HINT,
     /** The category of the forecast providers. */
     CATEGORY_FORECAST,
     /** The category of the weekly away periods. */

@@ -27,7 +27,7 @@ class PlannerExtremesTest {
     @Test
     void aRoundWithTheLargestChargerEndsWithFiniteFigures() {
         var day = LocalDate.of(2026, 7, 1);
-        var charger = new Charger(Phases.THREE, 1, 80, 400, 1);
+        var charger = new Charger(Phases.THREE, 1, 80, 400);
         var system = system(new House(5), charger);
         var preferences = new PlanningPreferences(1, 0, Duration.ofMinutes(1), Duration.ofMinutes(15));
         var forecast = new ArrayList<ForecastStep>();
@@ -47,7 +47,7 @@ class PlannerExtremesTest {
     void aWindowAtTheLargestChargerTakesItsWholePower() {
         var zone = ZONE;
         var day = LocalDate.of(2026, 7, 1);
-        var system = system(new House(0), new Charger(Phases.THREE, 1, 80, 400, 1));
+        var system = system(new House(0), new Charger(Phases.THREE, 1, 80, 400));
         var preferences = new PlanningPreferences(1, 0, Duration.ofMinutes(1), Duration.ofMinutes(15));
         var forecast = hourly(day, hour -> hour >= 10 && hour < 14 ? 1e6 : 0);
 

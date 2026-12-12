@@ -2,7 +2,7 @@ package nl.enadeag.carchargeplanner.engine.config;
 
 /**
  * The charge powers the owner chooses from for charging at home, each a common charger at 230 V. A choice sets the
- * charger's phases, its highest current and its voltage; its lowest current and its efficiency stay as they are.
+ * charger's phases, its highest current and its voltage; its lowest current stays as it is.
  * {@link ChargePowerChoice} adds "Other" for a charger whose values are none of these.
  */
 public enum HomeChargePower {

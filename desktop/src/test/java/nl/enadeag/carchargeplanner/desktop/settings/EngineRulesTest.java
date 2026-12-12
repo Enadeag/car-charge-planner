@@ -135,17 +135,16 @@ class EngineRulesTest {
     }
 
     @Test
-    void aChargersVoltageAndEfficiencyWithMoreDecimalsThanShownAreKeptAsTheyAre() throws Exception {
-        var charger = new Charger(Phases.THREE, 8, 32, 231.46, 0.9375);
+    void aChargersVoltageWithMoreDecimalsThanShownIsKeptAsItIs() throws Exception {
+        var charger = new Charger(Phases.THREE, 8, 32, 231.46);
         var view = openWith(Language.ENGLISH,
                 config -> config.withSystem(config.system().withCharger(charger), config.typical()));
         Fx.run(() -> view.show(Category.CHARGER));
 
         assertThat(text(view, TextKey.FIELD_VOLTAGE)).isEqualTo("231");
-        assertThat(text(view, TextKey.FIELD_EFFICIENCY)).isEqualTo("94");
         assertThat(typeAndSave(view, TextKey.FIELD_MIN_CURRENT, "10")).isTrue();
 
-        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 10, 32, 231.46, 0.9375));
+        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 10, 32, 231.46));
     }
 
     @Test
@@ -203,9 +202,9 @@ class EngineRulesTest {
     void theLimitIsWrittenInTheOwnersLanguage() throws Exception {
         var view = openWith(Language.DUTCH, config -> config);
 
-        assertThat(typeAndSave(view, TextKey.FIELD_EFFICIENCY, "0,5")).isFalse();
+        assertThat(typeAndSave(view, TextKey.FIELD_VOLTAGE, "0,5")).isFalse();
 
-        assertThat(help(view, TextKey.FIELD_EFFICIENCY)).startsWith("Typ een getal van 1 tot en met 100.");
+        assertThat(help(view, TextKey.FIELD_VOLTAGE)).startsWith("Typ een getal van 100 tot en met 400.");
     }
 
     @Test
