@@ -7,8 +7,5 @@ public enum EnergySource {
     SOLAR,
 
     /** The grid. */
-    GRID,
-
-    /** The car and its battery. */
-    CAR
+    GRID
 }
