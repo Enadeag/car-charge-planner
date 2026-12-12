@@ -36,14 +36,14 @@ The reasons behind the engine's files and the settings both apps edit. What each
 
 ### Bounds
 
-- Only the numbers that can hang the planner or make its figures infinite have bounds (the car, the charger, a distance); the household use, margin, tolerance, shortest window and lead time have none, as a bound would only add the risk of a refused file (#410).
+- Only the numbers that can hang the planner or make its figures infinite have bounds (the charger); the household use, margin, tolerance, shortest window and lead time have none, as a bound would only add the risk of a refused file (#410).
 - Both apps' fields take their limits from the engine's constants and have no ranges of their own (#317, [ADR 0011](../../adr/0011-engine-says-what-a-setting-may-be.md)).
 - A settings file with a value out of bounds is unusable, with no migration and no clamping on read (#410).
 - `OneOffAwayPeriod` has no check of the range of moments, as `ComingAway` makes an all-day period around a stored one that may start in 1969 or end in 10000; `AwayFile` holds the stored rows to it (#410).
 
-### An older version's trips
+### Files of an older version
 
-- `TripConversion` turns an older version's `trips.json` into away periods once. `trips.json` is removed only once `away.json` holds them and records `tripsConverted`, so a failed write tries again at the next start and a converted period the owner removed does not come back (ADR 0012, #604).
+- A field that no longer exists, such as the car's capacity, the levels or the km of an away period, is ignored on reading and dropped at the next save, so a file of 0.9.x loads (ADR 0013).
 
 ### What a setting may be
 

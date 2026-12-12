@@ -27,9 +27,7 @@ The reasons behind the engine's planning rounds and what they tell. How the Andr
 
 - No notice is told while the forecast is stale or more than 6 hours old, as the owner would act on a plan that may be wrong (#231, #359).
 - A window that overlaps one announced before counts as announced, as a newer forecast can move a start by a few minutes.
-- A lead of 0 tells a grid charge's window from its start for at most 10 minutes, as a round or Android's alarm may be late; a solar window begins at each round's moment, so it is told as soon as it is seen (#360).
-- The battery check is not part of `nextNoticeDue`: it waits for the rounds that come anyway (#359).
-- A departure asked about by a battery check is kept in `battery-checks.json` until it leaves, so a restart asks nothing again (ADR 0012).
+- A window begins at each round's moment, so with a lead of 0 it is told as soon as it is seen (#360).
 
 ### Telling of a change
 

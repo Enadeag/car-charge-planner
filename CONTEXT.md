@@ -19,7 +19,7 @@ The share of produced solar energy that is used on-site (home or car) rather tha
 _Avoid_: Own use, direct use
 
 **Charge window**:
-A contiguous period of the day that the tool recommends for charging the car, chosen to capture the most solar surplus.
+A contiguous period of the day that the tool recommends for charging the car: the time with enough surplus while the car is home, however full the car is.
 _Avoid_: Slot, charge time, window (on its own)
 
 **Charge current**:
@@ -47,73 +47,29 @@ A span of time on one weekday, every week, when the car is not at home and so ca
 _Avoid_: Recurring away time, absence, trip
 
 **One-off away period**:
-A span of time on specific days, entered on the dashboard, when the car is not at home: all day or between two times, with an optional **distance** there and back for a long drive ([ADR 0012](docs/adr/0012-away-with-a-distance.md)).
-_Avoid_: Away day, absence, trip (no longer a concept of its own)
-
-**Departure**:
-The start of a one-off away period with a distance; the energy for the drive must be in the battery an hour before it, the **deadline** of the grid advice.
-_Avoid_: Trip, start
-
-**Drive surcharge**:
-The fixed 15% added to the average consumption for the energy of a distance, as long drives use more. Not a setting.
-_Avoid_: Trip surcharge, margin, buffer
-
-**Daily distance**:
-How far the car is driven on a normal day, such as for shopping, school or sport; the distance of an away period comes on top of it.
-_Avoid_: Other driving, distance per day, average distance
-
-**Charging hours**:
-The hours in which the owner can start a charge (07:00–22:00 unless the owner changes it), both ends included; they may span midnight, such as 20:00–02:00. A grid charge starts within them and may run on after them.
-_Avoid_: Awake hours, charge times
-
-**Charge limit**:
-The battery level the owner sets in the car or the charger for a grid charge, at which charging stops: the level the grid charge brings the battery to, in whole percent. Not a setting of the app. How it is worked out is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-before-or-after-the-days-driving).
-_Avoid_: Target, maximum (the target charge level is the app's setting)
-
-**Battery level**:
-How full the car's battery is, in percent, as the car shows it.
-_Avoid_: State of charge, SoC, charge
-
-**Assumed battery level**:
-The battery level a plan starts from while the owner has not entered the level the car shows. The dashboard says it is assumed until the owner enters one. Not a typical value: it is not a setting, and the next entered level replaces it.
-_Avoid_: Default level, estimated level, state of charge
-
-**Minimum charge level**:
-The battery level the car must never fall below (30% unless the owner changes it). The plan must keep the car above it, even if that means charging outside the best solar window.
-_Avoid_: Floor, reserve
-
-**Target charge level**:
-The highest battery level the plan charges the car to in everyday use (80% unless the owner changes it).
-_Avoid_: Maximum, limit, goal
+A span of time on specific days, entered on the dashboard, when the car is not at home: all day or between two times.
+_Avoid_: Away day, absence, trip
 
 **Planning margin**:
 The share of the forecast surplus the plan counts on; lower is more cautious.
 _Avoid_: Safety factor, buffer
 
 **Import tolerance**:
-The grid energy a charge window may draw before its charge power is lowered. That energy is allowed but not counted toward what the car needs.
+The grid energy a charge window may draw before its charge power is lowered.
 _Avoid_: Grid allowance, import limit
 
 **Announcement**:
-A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app; also for the grid advice's grid charge. When each is told is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
+A notification that tells the owner, the notification lead time before a charge window starts, what to set in the charger's app. When each is told is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
 _Avoid_: Reminder, alert
 
-**Battery check**:
-A notification on the evening before a departure that asks whether the assumed battery level is right. When it is asked, and what a click on it opens, is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#notices).
-_Avoid_: Battery question, level reminder
-
 **Notice**:
-Anything the app tells the owner of its own accord, shown as a notification: an announcement, a battery check, and on Android the problem notice. The engine decides all but the problem notice, the Android app's own, which says that the forecast cannot be updated until the owner fixes a problem ([docs/design/android/notifications.md](docs/design/android/notifications.md#problems-notification)).
+Anything the app tells the owner of its own accord, shown as a notification: an announcement, and on Android the problem notice. The engine decides the announcement; the problem notice is the Android app's own, which says that the forecast cannot be updated until the owner fixes a problem ([docs/design/android/notifications.md](docs/design/android/notifications.md#problems-notification)).
 _Avoid_: Alert, message, notification (the way a system shows a notice)
-
-**Grid advice**:
-The advice to charge from the grid, because on solar power alone the battery would end a day below the minimum charge level, or not hold what a departure needs by its deadline: how much energy, and the charge window to take it in, on that day or a day before it. The charging it asks for is a **grid charge**, announced like any charge window. Which day it is for and how its window and charge are chosen is in [docs/design/engine/plan.md](docs/design/engine/plan.md#the-grid-advice-which-day).
-_Avoid_: Grid warning, top-up, emergency charge
 
 ## Setting up
 
 **Set-up**:
-The guided first-run process in which the owner describes their system (location, panels, car, charger, and optionally the weekly away periods; the baseload keeps its typical value) so a plan can be made. Short for what the owner does once; the ongoing editing of values is Settings.
+The guided first-run process in which the owner describes their system (location, panels, charger, and optionally the weekly away periods; the baseload keeps its typical value) so a plan can be made. Short for what the owner does once; the ongoing editing of values is Settings.
 _Avoid_: Onboarding, configuration, wizard (the wizard is only the form set-up takes)
 
 **Not set up**:
@@ -137,7 +93,7 @@ A common value the app fills in for a setting when the owner does not know their
 _Avoid_: Default, assumed value, guess
 
 **Planning preferences**:
-The owner's choices about how the plan is made: the minimum and target charge level, the planning margin, the import tolerance, the minimum window length, the notification lead time and the charging hours. Kept by the engine beside the description of the system; never a typical value.
+The owner's choices about how the plan is made: the planning margin, the import tolerance, the minimum window length and the notification lead time. Kept by the engine beside the description of the system; never a typical value.
 _Avoid_: Planning settings, options
 
 **App settings**:
@@ -157,8 +113,8 @@ Whether the charger charges on one phase or three. Each amp delivers three times
 _Avoid_: Single/three-phase connection (the home connection can have three phases while the charger uses one)
 
 **Charge power at home**:
-The power the car charges with at home, the lower of what the charger and the car can take, which the owner chooses from a few common powers or "Other". A choice stands for the charger phases and the highest charge current; the settings keep those, not the kW. The powers and their rules are in [docs/design/engine/files-and-settings.md](docs/design/engine/files-and-settings.md#the-charge-power-at-home).
-_Avoid_: Charger power, charger size, wallbox rating (the car may take less than the charger gives)
+The power the car charges with at home, which the owner chooses from a few common powers or "Other". A choice stands for the charger phases and the highest charge current; the settings keep those, not the kW. The powers and their rules are in [docs/design/engine/files-and-settings.md](docs/design/engine/files-and-settings.md#the-charge-power-at-home).
+_Avoid_: Charger power, charger size, wallbox rating
 
 ## Forecasts
 
@@ -213,7 +169,7 @@ How far a system or an integration is known to work. **Supported**: a person che
 _Avoid_: Experimental, unofficial, verified
 
 **Dashboard**:
-The one screen that shows the plan: the next charge window, grid advice, today's solar curve, the battery and the coming days. It opens from the tray as a popup, or as a window in window mode. The engine's dashboard model gives what the dashboard shows as numbers, hours and flags; each client writes the words and draws it.
+The one screen that shows the plan: the next charge window, today's solar curve and the coming days. It opens from the tray as a popup, or as a window in window mode. The engine's dashboard model gives what the dashboard shows as numbers, hours and flags; each client writes the words and draws it.
 _Avoid_: Popup (only one of the places it appears), plan window, main screen
 
 **Engine**:
@@ -243,16 +199,12 @@ _Avoid_: Tray app, the application (too vague)
 ## Integrations
 
 **Integration**:
-Not built yet: only the forecast providers exist today. Built-in code that connects the app to one outside service or device, such as a forecast provider, a smart meter, an inverter or a car maker's service. Added to the app by pull request and released with it.
+Not built yet: only the forecast providers exist today. Built-in code that connects the app to one outside service or device, such as a forecast provider, a smart meter or an inverter. Added to the app by pull request and released with it.
 _Avoid_: Plugin, connector, driver, recipe (a recipe is a deferred idea, not an integration)
 
 **Ability**:
-Not built yet (no device is read). One kind of thing a device can give or do, such as a battery level, solar production, house use and grid flow, or the charger's state. The planner asks for an ability without knowing which integration provides it; one integration can offer several.
+Not built yet (no device is read). One kind of thing a device can give or do, such as solar production, house use and grid flow, or the charger's state. The planner asks for an ability without knowing which integration provides it; one integration can offer several.
 _Avoid_: Capability, feature, sensor
-
-**Official route**:
-Not built yet (no car is read). A way for an owner to read their own car that the car maker offers and allows, with an API key, a sign-in or a developer app of the owner's own. A car without one is read by entering its battery level by hand.
-_Avoid_: Official API (a maker can have an API that owners may not use), unofficial route
 
 **Local network (not encrypted)**:
 Not built yet. An integration that reaches a device on the owner's own network over plain http, which only a private address allows; Settings is to label it so. What may use plain http today is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#fetching-from-the-web).

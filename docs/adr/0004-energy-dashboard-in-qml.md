@@ -1,5 +1,5 @@
 ---
-status: superseded in part by ADR 0005 (the dashboard is built in JavaFX; the design stands)
+status: superseded in part by ADR 0005 (the dashboard is built in JavaFX; the design stands; amended by ADR 0013, the dashboard no longer holds grid advice, the battery or distances)
 ---
 
 # The interface is an energy dashboard in QML

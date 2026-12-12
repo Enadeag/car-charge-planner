@@ -30,19 +30,11 @@ For every other text, the Dutch files themselves (`messages_nl.properties` and `
 | Solar share | zonnestroom, as in "92% zonnestroom" |
 | Baseload | verbruik van het huis, shown as "Household use"; never "basisverbruik" |
 | Weekly away period | wekelijkse afwezigheid |
-| One-off away period | afwezig, never afwezigheid; with an optional distance (afstand heen en terug) |
-| Departure | vertrek |
-| Daily distance | dagelijkse afstand |
-| Charging hours | laaduren |
+| One-off away period | afwezig, never afwezigheid |
 | Notification lead time | melding vooraf |
-| Charge limit | laadlimiet |
-| Battery level / assumed battery level | accuniveau / aangenomen accuniveau |
-| Minimum charge level / target charge level | minimaal laadniveau / doelniveau |
 | Planning margin | planningsmarge |
 | Import tolerance | toegestane netstroom |
 | Announcement, notice | melding |
-| Battery check | controle van het accuniveau |
-| Grid advice | advies: laden uit het net |
 | Set-up | instelhulp |
 | Not set up, unusable config | niet ingesteld |
 | Settings file | instellingenbestand |
@@ -62,7 +54,7 @@ For every other text, the Dutch files themselves (`messages_nl.properties` and `
 | Integration | koppeling |
 | Wi-Fi only | Alleen wifi (lower case in Dutch) |
 
-On Android, "batterij" is the phone's battery and "accu" stays the car's. Engine, client, outlook, round, ability and official route are not shown in the app.
+On Android, "batterij" is the phone's battery. Engine, client, outlook, round and ability are not shown in the app.
 
 ## How the texts are written
 

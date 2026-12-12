@@ -28,7 +28,7 @@ These hold for set-up's forms too.
 - A typed value is refused only when the engine's own rules refuse it; nothing is clamped or rounded (#313, #317).
 - The amps and the minutes refuse decimals, even `,0`, rather than round them (#313).
 
-### Car and house, Charger, Planning
+### House, Charger, Planning
 
 - Seldom changed settings fold under "More settings", closed when the page opens (the Charger's is open on "Other"). A problem in a folded field opens the fold and keeps it open until the next check finds none (#449, #451, #452).
 
