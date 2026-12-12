@@ -8,7 +8,7 @@ public enum Category {
     SOLAR(TextKey.CATEGORY_SOLAR),
     /** Where the home is, and its time zone. */
     LOCATION(TextKey.CATEGORY_LOCATION),
-    /** The car, and the house's own use of power. */
+    /** The house's own use of power. */
     CAR_HOUSE(TextKey.CATEGORY_CAR_HOUSE),
     /** The wall charger. */
     CHARGER(TextKey.CATEGORY_CHARGER),
@@ -16,7 +16,7 @@ public enum Category {
     FORECAST(TextKey.CATEGORY_FORECAST),
     /** The weekly away periods. */
     AWAY(TextKey.CATEGORY_AWAY),
-    /** The planning preferences: charge levels, how cautious the plan is, and notifications. */
+    /** The planning preferences: how cautious the plan is, the shortest window and notifications. */
     PLANNING(TextKey.CATEGORY_PLANNING),
     /** The desktop app's own settings: how it shows itself, its language and appearance, and start at login. */
     APP(TextKey.CATEGORY_APP),

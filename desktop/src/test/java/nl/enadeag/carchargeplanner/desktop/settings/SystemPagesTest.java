@@ -849,7 +849,7 @@ class SystemPagesTest {
         return view;
     }
 
-    /** The Car and house page. */
+    /** The House page. */
     private static Node housePage(SettingsView view) {
         return view.pages().stream().filter(page -> page.category() == Category.CAR_HOUSE).findFirst().orElseThrow()
                 .view();

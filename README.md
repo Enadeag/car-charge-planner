@@ -6,26 +6,25 @@
 [![Platforms: Linux, Windows, Android 10 or newer](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20Android%2010%2B-blue.svg)](docs/install.md)
 [![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-A desktop app for Linux and Windows that tells you when to charge your electric car so that as much of your own solar energy as possible is used and as little as possible is fed back to the grid. It suits a fixed-price energy contract: it does not look at hourly energy prices.
+A desktop app for Linux and Windows that tells you when to charge your electric car at home so that as much of your own solar energy as possible is used and as little as possible is fed back to the grid. It suits a fixed-price energy contract: it does not look at hourly energy prices.
 
 There is also an **Android app**, the same planner on your phone. It works without the desktop app and without a server: it fetches the forecast and makes the plan itself, and tells you before a charge window starts, also while it is closed. It is described under [The Android app](#the-android-app).
 
-It is advisory only: it recommends a **charge window** and a **charge power**, and you set the charge current in your charger's app yourself.
+It is advisory only: it shows the **charge window**, the period with enough solar surplus while the car is home, and the **charge current** to set. You set that current in your charger's app yourself; the car or the charger stops at its own limit, so the app does not ask how full the car is.
 
-It plans from a description of your set-up: your solar panels (the number of panels, their direction and tilt, and the year they were placed or their power per panel), your location, the power your car charges with at home and your car's battery, entered in set-up and changed in Settings later. Where you do not know a value, the app uses a **typical value**: replace it with yours when you know it, or the plan will not fit your home.
+It plans from a description of your set-up: your solar panels (the number of panels, their direction and tilt, and the year they were placed or their power per panel), your location and the power your car charges with at home, entered in set-up and changed in Settings later. Where you do not know a value, the app uses a **typical value**: replace it with yours when you know it, or the plan will not fit your home.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/java/charts-dark.png"><img alt="The dashboard three times: today with grid advice, a day with a charge window and the expected solar power, and the battery level being entered." src="docs/screenshots/java/charts-light.png"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/java/charts-dark.png"><img alt="The dashboard three times, from a version that also had grid advice and a battery level: a day with a charge window and the expected solar power is what stays." src="docs/screenshots/java/charts-light.png"></picture>
 
-The pictures are of an example home; a real desktop theme looks a little different.
+The pictures are of an example home; they may still show features that are gone, and a real desktop theme looks a little different.
 
 ## What it does
 
 - Turns a solar forecast ([Open-Meteo](https://open-meteo.com) by default, or [Forecast.Solar](https://forecast.solar); both free, no account; a second can be a fallback) into expected surplus: panel output minus the house's own use (a typical household's until you enter yours).
-- Recommends charge windows within the hours the car is at home, with one constant power per window (in amps and kW), aiming for almost no grid draw.
-- **Grid advice:** if the battery would end a day below your minimum charge level, it says how much to charge from the grid and when.
-- **Away with a distance:** give an away time the distance of a long drive, and the grid advice makes sure the battery holds it an hour before you leave.
-- Shows the plan in a tray icon (on the desktop) and on the **dashboard**, and notifies you a few minutes before each window.
-- Reads nothing from the car: you enter the battery level by hand. Reading it from the car is not planned for now; [ADR 0006](docs/adr/0006-integrations-built-in.md) records which car makers offer their owners an official route.
+- Shows a **charge window** per day, within the hours the car is at home, with one constant charge current (in amps and kW) aiming for almost no grid draw.
+- **Away periods:** every week, or on specific days, tell it when the car is away, and no window is planned then.
+- Shows the plan in a tray icon (on the desktop) and on the **dashboard**, and sends a **start charging** notification a few minutes before each window.
+- Reads nothing from the car, and asks for no battery level or distance: [ADR 0013](docs/adr/0013-solar-window-only.md) says why.
 
 **Current state:** all of this works, in the desktop app (Java with JavaFX, [ADR 0005](docs/adr/0005-java-with-javafx.md)), released for Linux and Windows, and in the Android app ([ADR 0010](docs/adr/0010-android-app.md)), released since its 0.1.0. This page describes the code on `main`; where the latest desktop release does something else, the Unreleased part of the [changelog](CHANGELOG.md) says what. Mind the [limits](docs/guide.md#limits-to-know-about).
 
@@ -80,7 +79,7 @@ The Android app is the same planner on your phone: the same engine, so the same 
 
 ## Data and privacy
 
-The app runs on your computer or phone: no account, no telemetry, no update check. It contacts only the forecast provider you chose, for a forecast for your location and panels; your battery level, away periods and plan never leave the computer or phone. [Data and privacy](docs/privacy.md) has the details, and the third-party software the app brings.
+The app runs on your computer or phone: no account, no telemetry, no update check. It contacts only the forecast provider you chose, for a forecast for your location and panels; your away periods and plan never leave the computer or phone. [Data and privacy](docs/privacy.md) has the details, and the third-party software the app brings.
 
 ## Contributing
 
