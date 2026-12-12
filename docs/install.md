@@ -89,7 +89,7 @@ The app tells you before each charge window starts, with what to set in your cha
 
 - **When it asks.** Not at the first start. After set-up the dashboard shows a card, **Get a notice before each charge window**, that says why, with **Turn on notifications**. Only that button makes Android ask. On Android 10 to 12 notifications are on already, and the card shows only when you have blocked them for the app.
 - **If you refuse,** or have blocked them in Android's settings, the app shows no notices and does nothing in the background: it does not ask the forecast provider while it is closed. The dashboard and the plan work as before, with the forecast fetched when you open the app. The card then offers **Open notification settings**, as Android does not ask again; turn notifications on there, and the app takes it up again when you come back to it. **×** on the card closes it for good; Settings has a **Notifications** row that opens Android's settings for the app at any time.
-- **What you can set there.** The app has three channels in Android's settings: **Charge windows** and **Problems** ("Forecast not updated", for a settings file the app cannot use or an API key the provider refused). The lock screen shows only "Charge window soon" for a charge window, and the title of the other notices.
+- **What you can set there.** The app has two channels in Android's settings: **Charge windows** and **Problems** ("Forecast not updated", for a settings file the app cannot use or an API key the provider refused). The lock screen shows only "Charge window soon" for a charge window, and the title of the other notices.
 
 ### Notices while the app is closed
 

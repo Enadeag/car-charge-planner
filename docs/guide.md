@@ -41,13 +41,13 @@ When the app is started hidden at login, set-up does not open by itself; one not
 
 ## Settings
 
-Open **Settings…** from the tray menu or the dashboard. Settings is a window with a page per category: Solar panels, Location, Car and house, Charger, Forecast, Away, Planning, App and About.
+Open **Settings…** from the tray menu or the dashboard. Settings is a window with a page per category: Solar panels, Location, House, Charger, Forecast, Away, Planning, App and About.
 
 | Page | What it holds |
 | --- | --- |
 | Solar panels | The panel arrays: of each the number of panels, direction, tilt, year placed and power per panel, with the peak power they give together, and under **More settings** the losses and the name. The forecast is the sum of the arrays. |
 | Location | The place you chose ("Chosen place: …", or "No place chosen yet"), a place search to choose another, and the latitude, longitude and time zone folded under **Coordinates and time zone**, which opens by itself without a place or when a coordinate has a problem. The place's name is kept with the coordinates and goes when you type other ones. With a forecast provider that has no place search, only the coordinates and the time zone. |
-| Car and house | The **household use**: what the house uses in kWh per day, without charging the car, as your energy supplier shows it per day (12 kWh, a typical household, until you enter yours). |
+| House | The **household use**: what the house uses in kWh per day, without charging the car, as your energy supplier shows it per day (12 kWh, a typical household, until you enter yours). |
 | Charger | The **charge power at home**: 3.7 kW, 7.4 kW, 11 kW, 22 kW or **Other**, the lower of what the charger and the car can take. Under **More settings**: one or three phases, minimum and maximum charge current, voltage and charging efficiency, with "I don't know" for the last three. |
 | Forecast | Which forecast provider to use, an optional fallback, and each one's settings, with a **Test** button. A provider's optional settings are folded under **API key and server** (Open-Meteo) or **API key** (Forecast.Solar): the free services need neither. The fold is open when you stored a key or a server address of your own, and stays closed while you have Settings open once you close it. API keys are kept in the system keychain. |
 | Away | The weekly away periods: when the car is not at home every week. |
@@ -112,10 +112,10 @@ Each day's page scrolls and holds, in this order, the warnings and the card that
 
 ### Settings on the phone
 
-**Settings** (the gear in the top bar) lists the desktop's pages, Solar panels, Location, Car and house, Charger, Forecast, Away and Planning, then **Notifications**, **Battery optimisation** and **Open source licences**. There are no App and About pages: language and look follow the phone (see above), and there is no tray icon or start at login to set. The licences row shows the licence of the app and of the libraries it brings, read in the app, without a network. Each page has its own **Save** and stays open after it; **Back** with unsaved changes asks "Discard changes?".
+**Settings** (the gear in the top bar) lists the desktop's pages, Solar panels, Location, House, Charger, Forecast, Away and Planning, then **Notifications**, **Battery optimisation** and **Open source licences**. There are no App and About pages: language and look follow the phone (see above), and there is no tray icon or start at login to set. The licences row shows the licence of the app and of the libraries it brings, read in the app, without a network. Each page has its own **Save** and stays open after it; **Back** with unsaved changes asks "Discard changes?".
 
 - **Forecast** has **Check connection to** the provider where the desktop has **Test**, and the API keys are masked until you choose **Show**. A server address must start with https://, as the phone connects over https only; an address saved earlier with http:// must be changed before the page can be saved while that provider is chosen. The phone allows no screenshot of the page while it is open. **Wi-Fi only** is a switch that applies at once, without **Save**: the hourly update while the app is closed then waits for Wi-Fi, or another network without a data limit; off, any network will do.
-- **Notifications** opens Android's own settings for the app, where you can set its three channels, **Charge windows** and **Problems**.
+- **Notifications** opens Android's own settings for the app, where you can set its two channels, **Charge windows** and **Problems**.
 - **Battery optimisation** says whether Android leaves the app out of its battery saving, and opens Android's list of apps. Choose all apps if the list shows only some, find Car charge planner and turn optimisation off for it, so Android does not stop its notices. The wording differs per phone maker.
 - A settings file the app cannot use shows "Settings file cannot be used", with the details in English and **Set up again**, which keeps the file aside under another name and starts set-up; a file of a newer version shows "Update the app" and is left as it is.
 
