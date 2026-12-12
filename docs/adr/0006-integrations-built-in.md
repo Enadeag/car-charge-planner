@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: accepted; amended by ADR 0013 (2026-12-12)
 ---
 
 # Integrations are built into the app
+
+Amended by [ADR 0013](0013-solar-window-only.md): the battery level is gone, so the car integrations and "entering the battery level by hand stays" no longer apply.
 
 After the public launch the app reads devices: the car's battery level, the inverter's production, the smart meter's house use and grid flow, and later a charger. Each of those is an **integration**, and an integration is code in this repository: it comes in by pull request, is reviewed, and is released with the app. There are no code plugins, and declarative "recipes" that users could add without a release are deferred (below), not rejected. The forecast providers showed the pattern (a contract, an injected transport, a conformance kit, one service for retries and cool-downs, [docs/providers.md](../providers.md)); #11 generalises it into a shared core that every integration uses.
 

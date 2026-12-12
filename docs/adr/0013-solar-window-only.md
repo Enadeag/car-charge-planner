@@ -15,6 +15,7 @@ The app does one thing: it shows the **charge window**, the period with enough s
 ## Consequences
 
 - **Goes:** the battery level and its entry, the car's capacity and consumption, the minimum and target charge level, the km on away periods, the daily distance, the grid advice with its charge limit and charging hours, and the battery check notification.
+- **Reading the car** (its battery level through a car maker's service, the "official route") goes too, as nothing uses a level any more.
 - **Stays:** the charger's settings and the advised charge current, the away periods without a distance (weekly and one-off), the planning margin, import tolerance, shortest window and lead time, the announcement.
 - Settings and data files of 0.9.x still load: fields that no longer exist are ignored and dropped at the next save.
 - ADR 0012 is superseded, and with it what was left of ADR 0009. The work follows in #633 (engine), #634 (desktop) and #635 (Android); until then the docs describe the target.

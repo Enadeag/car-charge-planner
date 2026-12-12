@@ -4,7 +4,6 @@ The reasons behind the first-run set-up and the place search, which Settings' Lo
 
 ### Steps
 
-- Set-up is a few steps without a navigation library (#314, #450).
 - Set-up does not ask for the house's use: it saves the typical value (#450).
 - Set-up forgets its step and texts when the home opens, because its forms' saved-state keys are the same as Settings' (#315).
 - A failed check shows **Check again** and the details, and Finish stays on (#314).
