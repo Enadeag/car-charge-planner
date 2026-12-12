@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
 ### Removed
 - The plan no longer looks at the car's battery: the battery level, the car's capacity and consumption, the minimum and target charge level and the daily distance are gone. A charge window is the time with enough solar surplus while the car is home, however full the car is ([ADR 0013](docs/adr/0013-solar-window-only.md), #633).
 - The grid advice and the evening battery check are gone, and away periods no longer have a distance. Settings and away periods from 0.9 still load; what is gone is dropped at the next save, and `battery.json`, `battery-checks.json` and an older version's `trips.json` and `trip-notices.json` are removed at the first start. Trips from before 0.9 are not carried over: 0.9 already turned them into away periods, and a `trips.json` still there is removed without being converted. After the first save, 0.9 can no longer read the settings (it says they were written by a newer version), and the km of away periods are gone for good.
@@ -182,7 +184,8 @@ Two fixes: saving API keys no longer loses the keys of the other providers, and 
 
 Versions 0.1.0 to 0.5.0 (2026-10-08 to 2026-10-22) are in the [git history](https://github.com/Enadeag/car-charge-planner/commits/v0.5.0) and the [GitHub releases](https://github.com/Enadeag/car-charge-planner/releases).
 
-[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/Enadeag/car-charge-planner/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/Enadeag/car-charge-planner/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Enadeag/car-charge-planner/compare/v0.8.0...v0.9.0
