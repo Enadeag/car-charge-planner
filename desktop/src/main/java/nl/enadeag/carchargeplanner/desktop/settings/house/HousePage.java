@@ -1,4 +1,4 @@
-package nl.enadeag.carchargeplanner.desktop.settings.car;
+package nl.enadeag.carchargeplanner.desktop.settings.house;
 
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.ConfigPage;
@@ -12,7 +12,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** The house's own use, with a typical value on request. */
-public final class CarHousePage implements ConfigPage {
+public final class HousePage implements ConfigPage {
 
     private final Messages messages;
     private final PageView view;
@@ -24,9 +24,9 @@ public final class CarHousePage implements ConfigPage {
      *
      * @param messages the texts, in the owner's language
      */
-    public CarHousePage(Messages messages) {
+    public HousePage(Messages messages) {
         this.messages = messages;
-        this.view = new PageView(messages.text(Category.CAR_HOUSE.title()));
+        this.view = new PageView(messages.text(Category.HOUSE.title()));
         house = new HouseCard(messages);
         houseCard = new VBox(house.rows().toArray(Node[]::new));
         houseCard.getStyleClass().addAll("card", "settings-card");
@@ -34,7 +34,7 @@ public final class CarHousePage implements ConfigPage {
 
     @Override
     public Category category() {
-        return Category.CAR_HOUSE;
+        return Category.HOUSE;
     }
 
     @Override

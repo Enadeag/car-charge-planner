@@ -23,7 +23,7 @@ The app's tests, in `app/src/test/`, run on the JVM in one task: plain Kotlin lo
 - StrictMode is on in the debug build only; `MainThreadViolationsTest` and `OwnCodeTest` hold its rules.
 - `AppArchitectureTest` holds a few ArchUnit rules: the engine has no Android class and knows none of its clients, no package cycles, only `AndroidHttpGet` opens connections, no class changes how TLS is checked, and no class that handles a request's address logs.
 - The screens are tested in English and Dutch, at twice the font size (every control named, at least 48 dp, reached by scrolling; `ScreenChecks`), and for what survives turning the phone and the system ending the app. Compose's own accessibility checks find nothing on Robolectric, so they are not used.
-- The chart and the battery bar are tested as a draw list in plain Kotlin (`ChartGeometry.kt`, `SolarDrawing`, `BatteryBarLayout`), with pixel probes in `DrawnShapesTest`. `SourceColoursTest` checks the colours' contrast.
+- The chart is tested as a draw list in plain Kotlin (`ChartGeometry.kt`, `SolarDrawing`), with pixel probes in `DrawnShapesTest`. `SourceColoursTest` checks the colours' contrast.
 - The background work's rules, rounds and schedule are tested with JUnit 5 in memory, and on Robolectric with WorkManager's `work-testing`. `ChangeRefreshTest` shows each change reaches the schedule, so the app keeps no list of changes.
 - `StringsResourcesTest` holds the texts to the rules in [docs/translating.md](../translating.md).
 

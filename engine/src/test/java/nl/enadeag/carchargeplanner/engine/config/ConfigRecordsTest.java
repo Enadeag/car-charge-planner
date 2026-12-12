@@ -27,7 +27,7 @@ class ConfigRecordsTest {
     void eachWithMethodChangesItsOwnPartOnly() {
         var panels = List.of(new PanelArray("East", 3, 20, -90, 0.1), new PanelArray("West", 3, 20, 90, 0.1));
         var house = new House(0.3);
-        var charger = new Charger(Phases.THREE, 6, 32, 230, 0.95);
+        var charger = new Charger(Phases.THREE, 6, 32, 230);
 
         assertThat(SYSTEM.withPanels(panels)).isEqualTo(new HomeSystem(SYSTEM.location(), Optional.of(BRUSSELS),
                 SYSTEM.timezone(), panels, SYSTEM.house(), SYSTEM.charger()));

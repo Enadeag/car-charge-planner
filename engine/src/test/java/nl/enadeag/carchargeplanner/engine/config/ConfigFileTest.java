@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.WeeklyAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
@@ -62,7 +61,7 @@ class ConfigFileTest {
         assertThat(config.system().panels()).containsExactly(new PanelArray("South roof",
                 new PanelSize.Panels(20, OptionalInt.of(250), Optional.of(Year.of(2013))), 35, 0, 0.14));
         assertThat(config.system().panels().get(0).kwp()).isEqualTo(5.0);
-        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.ONE, 6, 16, 230, 0.9));
+        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.ONE, 6, 16, 230));
         assertThat(config.planning()).isEqualTo(new PlanningPreferences(0.85, 0.2, Duration.ofMinutes(45),
                 Duration.ofMinutes(15)));
     }
@@ -109,7 +108,7 @@ class ConfigFileTest {
         "\"volts\": 230        | \"volts\": 1e400       | volts",
         "\"baseloadKw\": 0.5   | \"baseloadKw\": 1e400  | baseloadKw",
         "\"importToleranceKwh\": 0.2 | \"importToleranceKwh\": 1e400 | importToleranceKwh",
-        "\"volts\": 230,        | \"volts\": null,       | volts",
+        "\"volts\": 230         | \"volts\": null        | volts",
         "\"primary\": \"open-meteo\" | \"primary\": \"\"  | primary",
         "\"primary\": \"open-meteo\" | \"primary\": \"Open Meteo\" | primary",
         "\"fallback\": \"forecast-solar\" | \"fallback\": \"x y\" | fallback",
@@ -146,8 +145,6 @@ class ConfigFileTest {
         "maxAmps                | 16  | 81     | system.charger: maxAmps must be from 1 to 80, not 81",
         "volts                  | 230 | 99     | system.charger: volts must be from 100 to 400, not 99.0",
         "volts                  | 230 | 401    | system.charger: volts must be from 100 to 400, not 401.0",
-        "efficiency             | 0.9 | 0.009  | system.charger: efficiency must be from 0.01 to 1.0, not 0.009",
-        "efficiency             | 0.9 | 1.01   | system.charger: efficiency must be from 0.01 to 1.0, not 1.01",
     })
     void aNumberOutsideItsBoundIsRejectedWithAMessageThatNamesItsPlaceLimitsAndValue(String name, String stored,
             String outside, String message) throws IOException {
@@ -335,15 +332,19 @@ class ConfigFileTest {
                 .hasMessage("engine.json: system.house: unknown setting 'baseloadKwh'; allowed are 'baseloadKw'");
     }
 
-    /** 0.9 wrote the car, the charge levels and the charging hours (ADR 0013): such a file loads without them. */
+    /**
+     * 0.9 wrote the car, the charge levels, the charging hours and the efficiency (ADR 0013): such a file loads
+     * without them.
+     */
     @Test
-    void aVersionTwoFileIsReadWithoutTheCarTheLevelsAndTheChargingHoursAndWrittenWithout()
+    void aVersionTwoFileIsReadWithoutTheCarTheLevelsTheChargingHoursAndTheEfficiencyAndWrittenWithout()
             throws IOException, ConfigProblem {
         var file = write(Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 2")
+                .replace("\"volts\": 230", "\"volts\": 230, \"efficiency\": 2")
                 .replace("\"charger\": {", "\"car\": {\"usableBatteryKwh\": 0, \"kmPerDay\": \"far\"}, \"charger\": {")
                 .replace("\"margin\": 0.85,", "\"minimumPct\": 90, \"targetPct\": 80, \"margin\": 0.85,"
                         + " \"chargingHours\": {\"start\": \"07:00\", \"end\": \"07:00\"},")
-                .replace("\"system\": []", "\"system\": [\"CAR_BATTERY\", \"CHARGER_PHASES\"]"));
+                .replace("\"system\": []", "\"system\": [\"CAR_BATTERY\", \"CHARGER_EFFICIENCY\", \"CHARGER_PHASES\"]"));
 
         var config = new ConfigFile(file, FILES, CLOCK).read();
 
@@ -353,37 +354,8 @@ class ConfigFileTest {
         var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
         copy.write(config);
         assertThat(Files.readString(folder.resolve("copy.json")))
-                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "CAR_BATTERY");
+                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "CAR_BATTERY", "efficiency", "EFFICIENCY");
         assertThat(copy.read()).isEqualTo(config);
-    }
-
-    /** Builds of main between v0.5.0 and the removal of calendar trips wrote this section. */
-    @Test
-    void aCalendarSectionIsSkippedWithAWarningAndLeftOutAtTheNextSave() throws IOException, ConfigProblem {
-        var ics = folder.resolve("calendar.ics");
-        var file = write(Files.readString(EXAMPLE).replace("\"typical\": {", "\"calendar\": {\"icsFile\": \""
-                + ics.toString().replace("\\", "\\\\") + "\", \"travelMarginMinutes\": 20, "
-                + "\"allDay\": {\"departure\": \"08:00\", \"return\": \"19:30\"}}, \"typical\": {"));
-        var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
-        EngineConfig withoutCalendar;
-        try (var log = LogCapture.of(ConfigFormat.class)) {
-            withoutCalendar = new ConfigFile(EXAMPLE, FILES, CLOCK).read();
-            assertThat(log.lines()).isEmpty();
-        }
-
-        try (var log = LogCapture.of(ConfigFormat.class)) {
-            var config = new ConfigFile(file, FILES, CLOCK).read();
-            assertThat(config).isEqualTo(withoutCalendar);
-            assertThat(log.lines()).singleElement().asString().startsWith("WARNING ").contains("calendar")
-                    .doesNotContain(ics.toString(), "20", "08:00", "19:30");
-
-            copy.write(config);
-            assertThat(copy.read()).isEqualTo(config);
-            assertThat(log.lines()).hasSize(1);
-        }
-        var written = StoredJson.parse(Files.readString(folder.resolve("copy.json")));
-        assertThat(written.has("calendar")).isFalse();
-        assertThat(written.path("version").intValue()).isEqualTo(3);
     }
 
     @Test

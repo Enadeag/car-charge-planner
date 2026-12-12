@@ -35,7 +35,7 @@ Everything the app keeps is on your computer; the Android app's is on your phone
 | Start at login | `~/.config/autostart/car-charge-planner.desktop` | The `Run` key of your user in the registry |
 | `instance.lock`, which keeps a second copy from running, and `instance.sock`, through which a second start reaches the running app | `$XDG_RUNTIME_DIR/car-charge-planner/`; without a usable `XDG_RUNTIME_DIR`, `~/.local/share/car-charge-planner/run/` | `%LOCALAPPDATA%\car-charge-planner\` |
 
-On Linux `XDG_CONFIG_HOME` and `XDG_DATA_HOME` move the config and data folders, as usual, and the app keeps both folders and every file it writes readable only by you (a folder made by an older version is made private when the app starts; a file named with `--config=` keeps its folder as it is). On Windows, `%APPDATA%` is usually `C:\Users\<you>\AppData\Roaming` and `%LOCALAPPDATA%` is `C:\Users\<you>\AppData\Local`. Settings, About lists the folders of your computer. Version 0.9 and older also kept the battery level you entered in `battery.json` and the departures you were asked about in `battery-checks.json`, in the data folder; the app no longer reads them, and you may delete them.
+On Linux `XDG_CONFIG_HOME` and `XDG_DATA_HOME` move the config and data folders, as usual, and the app keeps both folders and every file it writes readable only by you (a folder made by an older version is made private when the app starts; a file named with `--config=` keeps its folder as it is). On Windows, `%APPDATA%` is usually `C:\Users\<you>\AppData\Roaming` and `%LOCALAPPDATA%` is `C:\Users\<you>\AppData\Local`. Settings, About lists the folders of your computer. Version 0.9 and older also kept the battery level you entered in `battery.json` and the departures you were asked about in `battery-checks.json`, and versions before 0.9 kept your trips in `trips.json` and what they told about them in `trip-notices.json`, in the data folder; the app removes these files when it starts.
 
 How the app reads and writes these files, and what it does with a damaged one, is in the [guide](guide.md#the-files-and-the-log).
 
@@ -44,7 +44,7 @@ In the Android app, the engine's files (the settings file, `away.json`, `announc
 What can go to your next phone, and when:
 
 - **What moves:** your settings, your away days and the charge windows you were told about (the engine's files above but the forecast cache), and the **Wi-Fi only** switch. Nothing else.
-- **What never moves:** the API keys. The forecast does not move either: the next phone fetches its own (in version 0.1.0 of the Android app the forecast cache moved too, on Android 12 and later).
+- **What never moves:** the API keys. The forecast does not move either: the next phone fetches its own.
 - **No cloud backup**: the app's rules allow none on any Android version, and a backup through `adb` gets nothing of the app from the releases either. The exception is a phone maker's own backup that treats itself as a transfer between two phones or ignores the app's rules (Android 10 and 11): it could still take the settings and away periods, never the API keys (see [SECURITY.md](../SECURITY.md)).
 - **Android 12 and later:** the files move in Android's own transfer between two phones. A phone maker's own transfer tool may work differently.
 - **Android 10 and 11:** the files move only when the transfer tells the app it is one between two phones; where it does not, nothing of the app moves. This follows from Android's documentation and source; it was not tried on a phone with Android 10 or 11.

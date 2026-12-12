@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.engine;
 
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
@@ -34,6 +33,7 @@ import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.engine.store.Moments;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -58,9 +58,6 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The changes to the away periods may be called from any thread, also at the same time: each reads, changes and
  * writes the file as one step, so no change is lost to another.
- *
- * <p>An older version's trips are converted to away periods before the first plan and the first read or change of the
- * away periods of a run; see {@link TripConversion}.
  */
 public final class Engine {
 
@@ -74,9 +71,6 @@ public final class Engine {
     private final Providers providers;
     private final ApiKeys apiKeys;
     private final AwayFile awayFile;
-    private final TripConversion tripConversion;
-    // tried once per run: a failure keeps the trips file, and the next start tries again
-    private boolean tripsTried;
     private final Clock clock;
     private final Announcer announcer;
     private final ConfigHealth configHealth = new ConfigHealth();
@@ -92,26 +86,26 @@ public final class Engine {
      * @param apiKeys where the providers' secret settings are kept
      * @param awayFile where the away periods the owner enters by hand are kept, read again for a plan when it
      *     changed on disk
-     * @param tripConversion turns an older version's trips into away periods, once
      * @param clock the time plans are made at, and that decides which away periods are old
      * @param announcer tells the owner about the plan's windows shortly before they start, and keeps the ones it told
      *     about as they were told
      */
     public Engine(ConfigFile configFile, ForecastService forecasts, Providers providers, ApiKeys apiKeys,
-            AwayFile awayFile, TripConversion tripConversion, Clock clock, Announcer announcer) {
+            AwayFile awayFile, Clock clock, Announcer announcer) {
         this.configFile = configFile;
         this.forecasts = forecasts;
         this.providers = providers;
         this.apiKeys = apiKeys;
         this.awayFile = awayFile;
-        this.tripConversion = tripConversion;
         this.clock = clock;
         this.announcer = announcer;
     }
 
     /**
      * The engine on the files of one data folder, with the settings file {@value #CONFIG_FILE_NAME} in it too, and the
-     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet.
+     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The files
+     * of older versions that nothing reads any more are removed, as
+     * {@link #inFolder(Path, Path, HttpGet, PrivateFiles, ApiKeys, Notifier, Clock)} says.
      *
      * @param dataFolder the folder that holds the settings file, the away periods, the forecast cache and what was
      *     told; it need not exist yet; never null
@@ -129,9 +123,12 @@ public final class Engine {
 
     /**
      * The engine on the files of one data folder and a settings file kept elsewhere, with the
-     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet.
+     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The files
+     * of older versions that nothing reads any more are removed from the data folder: the battery level and battery
+     * checks of 0.9, and the trips and what was told about them; one that cannot be removed is logged and left.
      *
-     * @param dataFolder the folder that holds the away periods, the forecast cache and what was told; it need not exist yet; never null
+     * @param dataFolder the folder that holds the away periods, the forecast cache and what was told; it need not
+     *     exist yet; never null
      * @param configFile the owner's settings file, where the platform keeps it outside the data folder, such as in its
      *     own settings folder or where the owner named it; it need not exist yet; never null
      * @param http the way to the network the providers ask through; never null
@@ -143,13 +140,28 @@ public final class Engine {
      */
     public static Engine inFolder(Path dataFolder, Path configFile, HttpGet http, PrivateFiles files,
             ApiKeys apiKeys, Notifier notifier, Clock clock) {
+        removeDroppedFiles(dataFolder);
         var providers = Providers.standard(http);
-        var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock), notifier);
-        var awayFile = new AwayFile(dataFolder.resolve("away.json"), files, clock);
+        var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock),
+                notifier);
         return new Engine(new ConfigFile(configFile, files, clock),
                 new ForecastService(providers, new ForecastCache(dataFolder.resolve("forecasts"), files, clock),
                         apiKeys),
-                providers, apiKeys, awayFile, new TripConversion(dataFolder, files, awayFile, clock), clock, announcer);
+                providers, apiKeys, new AwayFile(dataFolder.resolve("away.json"), files, clock), clock, announcer);
+    }
+
+    /**
+     * Removes the files of older versions that nothing reads any more (ADR 0013): the battery level and the battery
+     * checks of 0.9, and the trips and what was told about them from before 0.9, which hold old travel times.
+     */
+    private static void removeDroppedFiles(Path dataFolder) {
+        for (var name : List.of("battery.json", "battery-checks.json", "trips.json", "trip-notices.json")) {
+            try {
+                Files.deleteIfExists(dataFolder.resolve(name));
+            } catch (IOException e) {
+                LOG.warn(dataFolder.resolve(name) + " could not be removed: " + e.getMessage());
+            }
+        }
     }
 
     /**
@@ -369,16 +381,7 @@ public final class Engine {
      * @return the stored periods in order of their start, including any that ended in the last day
      */
     public List<OneOffAwayPeriod> awayPeriods() {
-        convertTrips();
         return awayFile.periods();
-    }
-
-    /** Converts an older version's trips into away periods, the first time it is called. */
-    private synchronized void convertTrips() {
-        if (!tripsTried) {
-            tripsTried = true;
-            tripConversion.run();
-        }
     }
 
     /**
@@ -393,7 +396,6 @@ public final class Engine {
      *     damaged entry in the file is dropped by the change, and logged.
      */
     public List<OneOffAwayPeriod> addAwayPeriod(OneOffAwayPeriod period) throws IOException {
-        convertTrips();
         return thenTell(() -> awayFile.add(period, clock.instant()));
     }
 
@@ -407,7 +409,6 @@ public final class Engine {
      *     it is; the stored ones are then unchanged. A damaged entry in the file is dropped by the change, and logged.
      */
     public List<OneOffAwayPeriod> removeAwayPeriod(OneOffAwayPeriod period) throws IOException {
-        convertTrips();
         return thenTell(() -> awayFile.remove(period));
     }
 

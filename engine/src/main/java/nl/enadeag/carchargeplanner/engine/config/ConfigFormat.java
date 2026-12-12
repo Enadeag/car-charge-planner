@@ -26,8 +26,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.UnaryOperator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -41,20 +39,12 @@ import tools.jackson.databind.node.ObjectNode;
  * with {@code wpPerPanel}, {@code yearPlaced} or both, never as both kinds. The system's {@code placeName}, the name
  * of the place chosen from the place search, may be left out, and is written only when there is one; a blank one
  * means none, and one longer than {@link PlaceName#LONGEST} characters is refused. The file's {@code version} is 3,
- * which dropped the car, the minimum and target charge level and the charging hours (ADR 0013); a file of version 2 or
- * older is read without them, whatever they hold, and the next save leaves them out. Version 2 added the panels'
- * count and the place name; version 1, which knows neither, is read as it is, and so is a file without one.
- *
- * <p>A top-level {@code calendar} section is known but skipped, with a warning in the log, and the next save leaves it
- * out: the builds of {@code main} between v0.5.0 and the removal of calendar trips wrote it, and a file from one of
- * them must still load.
+ * which dropped the car, the minimum and target charge level, the charging hours and the charger's efficiency
+ * (ADR 0013); a file of version 2 or older is read without them, whatever they hold, and the next save leaves them
+ * out. Version 2 added the panels' count and the place name; version 1, which knows neither, is read as it is, and so
+ * is a file without one.
  */
 final class ConfigFormat implements FileFormat<EngineConfig> {
-
-    private static final Logger LOG = LoggerFactory.getLogger(ConfigFormat.class);
-
-    /** The section of the withdrawn calendar trips, skipped when read. */
-    private static final String OLD_CALENDAR = "calendar";
 
     /**
      * The shape this app writes. Version 2 added an array's count of panels and the place name; a version 1 file is
@@ -63,11 +53,11 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
      * told the file is newer rather than that it lacks the car.
      */
     private static final FileVersion VERSION = new FileVersion(3,
-            List.of(UnaryOperator.identity(), ConfigFormat::withoutBatteryLevel));
+            List.of(UnaryOperator.identity(), ConfigFormat::withoutDroppedValues));
 
-    /** The typical values of the car, which version 2 could list. */
-    private static final List<String> OLD_CAR_SETTINGS = List.of("CAR_BATTERY", "CAR_CONSUMPTION",
-            "CAR_DAILY_DISTANCE");
+    /** The typical values of the car and the charger's efficiency, which version 2 could list. */
+    private static final List<String> OLD_SETTINGS = List.of("CAR_BATTERY", "CAR_CONSUMPTION",
+            "CAR_DAILY_DISTANCE", "CHARGER_EFFICIENCY");
 
     /** Strict, so that "24:00" is refused rather than read as the midnight that starts the day. */
     private static final DateTimeFormatter TIME =
@@ -80,19 +70,14 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
      * Reads a whole config.
      *
      * @param root the file's JSON
-     * @return the config, every value checked by its record; a {@code calendar} section is skipped, whatever it holds
+     * @return the config, every value checked by its record
      * @throws FormatProblem when a value is missing, of the wrong kind, refused by its record, or a name is not known,
      *     or the file was written by a newer version of the app; the message names the place in the file and what is
      *     allowed
      */
     @Override
     public EngineConfig read(JsonNode root) throws FormatProblem {
-        var file = ConfigFields.of(VERSION.upToDate(root), "").only("system", "planning", "forecast", "away", "typical",
-                OLD_CALENDAR);
-        if (file.has(OLD_CALENDAR)) {
-            LOG.warn("the settings file has a calendar section, which this version does not "
-                    + "use: it is skipped, and left out at the next save");
-        }
+        var file = ConfigFields.of(VERSION.upToDate(root), "").only("system", "planning", "forecast", "away", "typical");
         var system = system(file.object("system"));
         var planning = planning(file.object("planning"));
         var forecast = forecast(file.object("forecast"));
@@ -101,17 +86,23 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         return file.make(() -> new EngineConfig(system, planning, forecast, away, typical));
     }
 
-    /** A version 2 file without the car, the charge levels and the charging hours, which version 3 dropped. */
-    private static ObjectNode withoutBatteryLevel(ObjectNode file) {
+    /**
+     * A version 2 file without the car, the charge levels, the charging hours and the charger's efficiency, which
+     * version 3 dropped.
+     */
+    private static ObjectNode withoutDroppedValues(ObjectNode file) {
         if (file.get("system") instanceof ObjectNode system) {
             system.remove("car");
+            if (system.get("charger") instanceof ObjectNode charger) {
+                charger.remove("efficiency");
+            }
         }
         if (file.get("planning") instanceof ObjectNode planning) {
             planning.remove(List.of("minimumPct", "targetPct", "chargingHours"));
         }
         if (file.get("typical") instanceof ObjectNode typical && typical.get("system") instanceof ArrayNode system) {
             for (int i = system.size() - 1; i >= 0; i--) {
-                if (system.get(i).isString() && OLD_CAR_SETTINGS.contains(system.get(i).stringValue())) {
+                if (system.get(i).isString() && OLD_SETTINGS.contains(system.get(i).stringValue())) {
                     system.remove(i);
                 }
             }
@@ -227,14 +218,13 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
     }
 
     private static Charger charger(ConfigFields charger) throws FormatProblem {
-        charger.only("phases", "minAmps", "maxAmps", "volts", "efficiency");
+        charger.only("phases", "minAmps", "maxAmps", "volts");
         int count = charger.wholeNumber("phases");
         var phases = charger.make(() -> Phases.of(count));
         int minAmps = charger.wholeNumber("minAmps");
         int maxAmps = charger.wholeNumber("maxAmps");
         double volts = charger.number("volts");
-        double efficiency = charger.number("efficiency");
-        return charger.make(() -> new Charger(phases, minAmps, maxAmps, volts, efficiency));
+        return charger.make(() -> new Charger(phases, minAmps, maxAmps, volts));
     }
 
     private static PlanningPreferences planning(ConfigFields planning) throws FormatProblem {
@@ -353,8 +343,7 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
                 .put("phases", charger.phases().count())
                 .put("minAmps", charger.minAmps())
                 .put("maxAmps", charger.maxAmps())
-                .put("volts", charger.volts())
-                .put("efficiency", charger.efficiency());
+                .put("volts", charger.volts());
     }
 
     private static void writeForecast(ObjectNode node, ForecastSelection forecast) {

@@ -383,8 +383,8 @@ public enum TextKey {
     CATEGORY_SOLAR,
     /** The category of the home's place and time zone. */
     CATEGORY_LOCATION,
-    /** The category of the car and the house's use. */
-    CATEGORY_CAR_HOUSE,
+    /** The category of the house's use. */
+    CATEGORY_HOUSE,
     /** The category of the charger. */
     CATEGORY_CHARGER,
     /** A highest current below the lowest. */
@@ -543,10 +543,6 @@ public enum TextKey {
     FIELD_VOLTAGE,
     /** What the voltage is. */
     FIELD_VOLTAGE_HINT,
-    /** The charging efficiency. */
-    FIELD_EFFICIENCY,
-    /** What the efficiency is. */
-    FIELD_EFFICIENCY_HINT,
     /** The category of the forecast providers. */
     CATEGORY_FORECAST,
     /** The category of the weekly away periods. */

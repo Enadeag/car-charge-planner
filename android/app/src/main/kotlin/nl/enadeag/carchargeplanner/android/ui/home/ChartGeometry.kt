@@ -154,11 +154,9 @@ internal sealed interface Shape {
     /**
      * @property width its width in pixels
      * @property height its height in pixels
-     * @property corner the radius of its round corners in pixels; 0 for square ones
-     * @property outline the width of its outline in pixels; null when it is filled
      */
     data class Rect(val left: Float, val top: Float, val width: Float, val height: Float,
-        override val ink: ChartInk, val corner: Float = 0f, val outline: Float? = null) : Shape
+        override val ink: ChartInk) : Shape
 
     /**
      * @property points its corners in order
@@ -216,8 +214,8 @@ internal data class SolarDrawing(val plot: PlotArea, val shapes: List<Shape>, va
             val windows = chart.windows().flatMap {
                 val start = plot.x(it.startHour())
                 val end = plot.x(it.endHour())
-                listOf(Shape.Rect(start, plot.top, end - start, plot.height, ChartInk.CAR_AREA),
-                    Shape.Line(Point(start, plot.bottom), Point(end, plot.bottom), ChartInk.CAR, WINDOW_MARK_DP * dp,
+                listOf(Shape.Rect(start, plot.top, end - start, plot.height, ChartInk.WINDOW_AREA),
+                    Shape.Line(Point(start, plot.bottom), Point(end, plot.bottom), ChartInk.WINDOW, WINDOW_MARK_DP * dp,
                         round = true))
             }
             val curve = curveOf(chart.steps(), chart.fromHour(), chart.toHour())

@@ -6,7 +6,7 @@ import nl.enadeag.carchargeplanner.desktop.settings.about.AboutFacts;
 import nl.enadeag.carchargeplanner.desktop.settings.about.AboutPage;
 import nl.enadeag.carchargeplanner.desktop.settings.app.AppPage;
 import nl.enadeag.carchargeplanner.desktop.settings.away.AwayPage;
-import nl.enadeag.carchargeplanner.desktop.settings.car.CarHousePage;
+import nl.enadeag.carchargeplanner.desktop.settings.house.HousePage;
 import nl.enadeag.carchargeplanner.desktop.settings.charger.ChargerPage;
 import nl.enadeag.carchargeplanner.desktop.settings.forecast.ForecastPage;
 import nl.enadeag.carchargeplanner.desktop.settings.forecast.ProviderTester;
@@ -210,7 +210,7 @@ final class SettingsView extends BorderPane {
         var location = new LocationPage(
                 (provider, text) -> stores.searchPlaces(provider, text, messages.language().code()),
                 stores::hasPlaceSearch, background, messages);
-        var carHouse = new CarHousePage(messages);
+        var house = new HousePage(messages);
         var charger = new ChargerPage(false, messages);
         ProviderTester tester = (provider, settings) -> {
             try {
@@ -223,7 +223,7 @@ final class SettingsView extends BorderPane {
         var away = new AwayPage(messages);
         var planning = new PlanningPage(messages);
         var about = new AboutPage(facts, openLink, messages);
-        List<ConfigPage> configPages = List.of(solar, location, carHouse, charger, forecast, away, planning);
+        List<ConfigPage> configPages = List.of(solar, location, house, charger, forecast, away, planning);
         var form = new SettingsForm(stores, configPages, forecast, app, about);
         var pages = new ArrayList<Page>(configPages);
         pages.add(app);

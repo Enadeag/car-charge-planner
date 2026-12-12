@@ -35,15 +35,15 @@ import javafx.scene.layout.Region;
 
 /**
  * The wall charger, as far as it limits the charge power: the charge power at home, chosen from a few or "Other", and
- * folded under "More settings" the phases, the currents, the voltage and the efficiency, with typical values on
- * request for the last three. The power shows the choice the values stand for, else "Other"; choosing a power sets
+ * folded under "More settings" the phases, the currents and the voltage, with typical values on request for the
+ * lowest current and the voltage. The power shows the choice the values stand for, else "Other"; choosing a power sets
  * the phases, the highest current and 230 V, and choosing "Other" opens the fold and changes no value. The fold is
  * closed on a choice and open on "Other" as the page loads, and opens while one of its fields shows a problem.
  */
 public final class ChargerPage implements ConfigPage {
 
     private static final Set<ConfigSetting> FILLED_BY_TYPICAL = Set.of(ConfigSetting.CHARGER_MIN_CURRENT,
-            ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY);
+            ConfigSetting.CHARGER_VOLTAGE);
 
     private final Messages messages;
     private final boolean setUp;
@@ -54,12 +54,10 @@ public final class ChargerPage implements ConfigPage {
     private final NumberInput minAmps;
     private final NumberInput maxAmps;
     private final NumberInput volts;
-    private final NumberInput efficiency;
     private final ProblemRows problems;
     private final TypicalMarks typical;
     private final Fold more;
     private final CardView card;
-    private double loadedEfficiency;
     /** True while the page puts values in its fields itself, so the power and the values do not follow each other. */
     private boolean following;
 
@@ -80,8 +78,6 @@ public final class ChargerPage implements ConfigPage {
         minAmps = new NumberInput(NumberRange.whole(Limit.of(ConfigSetting.CHARGER_MIN_CURRENT), 1), "A", messages);
         maxAmps = new NumberInput(NumberRange.whole(Limit.of(ConfigSetting.CHARGER_MAX_CURRENT), 1), "A", messages);
         volts = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CHARGER_VOLTAGE), 1, 0), "V", messages);
-        efficiency = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.CHARGER_EFFICIENCY), 1, 0), "%",
-                messages);
         problems = new ProblemRows(messages);
         typical = new TypicalMarks();
         powerRow = FieldRow.of(messages, TextKey.FIELD_CHARGE_POWER, TextKey.FIELD_CHARGE_POWER_HINT, power);
@@ -92,8 +88,6 @@ public final class ChargerPage implements ConfigPage {
                 row(ConfigSetting.CHARGER_MAX_CURRENT, TextKey.FIELD_MAX_CURRENT, TextKey.FIELD_MAX_CURRENT_HINT,
                         maxAmps),
                 row(ConfigSetting.CHARGER_VOLTAGE, TextKey.FIELD_VOLTAGE, TextKey.FIELD_VOLTAGE_HINT, volts),
-                row(ConfigSetting.CHARGER_EFFICIENCY, TextKey.FIELD_EFFICIENCY, TextKey.FIELD_EFFICIENCY_HINT,
-                        efficiency),
                 TypicalButton.line(this::useTypical, messages));
         card = new CardView(messages.text(TextKey.CARD_CHARGER), messages.text(TextKey.CARD_CHARGER_HINT), powerRow,
                 more);
@@ -128,7 +122,6 @@ public final class ChargerPage implements ConfigPage {
         var charger = config.system().charger();
         var shown = ChargerEntry.of(charger);
         var typicalSettings = config.typical().system();
-        loadedEfficiency = charger.efficiency();
         following = true;
         try {
             typical.load(typicalSettings, () -> {
@@ -136,7 +129,6 @@ public final class ChargerPage implements ConfigPage {
                 minAmps.load(shown.minAmps());
                 maxAmps.load(shown.maxAmps());
                 volts.load(shown.volts());
-                efficiency.load(shown.efficiencyPct());
             });
             if (setUp && typicalSettings.contains(ConfigSetting.CHARGER_PHASES)
                     && typicalSettings.contains(ConfigSetting.CHARGER_MAX_CURRENT)) {
@@ -204,15 +196,12 @@ public final class ChargerPage implements ConfigPage {
 
     /**
      * The charger as entered, after its record checked it; a refused value goes to {@code refused}. The currents are
-     * whole numbers in an int's range, as their fields take no other. An efficiency the owner left alone is the
-     * loaded one exactly, as a share in % divided by 100 can differ from it in the last digit.
+     * whole numbers in an int's range, as their fields take no other.
      */
     private Optional<Charger> charger(Consumer<InvalidSetting> refused) {
         try {
-            var entered = new ChargerEntry(phases.value(), (int) minAmps.value(), (int) maxAmps.value(), volts.value(),
-                    efficiency.value()).charger();
-            return Optional.of(efficiency.isChanged() ? entered : new Charger(entered.phases(), entered.minAmps(),
-                    entered.maxAmps(), entered.volts(), loadedEfficiency));
+            return Optional.of(new ChargerEntry(phases.value(), (int) minAmps.value(), (int) maxAmps.value(),
+                    volts.value()).charger());
         } catch (InvalidSetting e) {
             refused.accept(e);
             return Optional.empty();
@@ -260,12 +249,11 @@ public final class ChargerPage implements ConfigPage {
         typical.useTypical(FILLED_BY_TYPICAL, () -> {
             minAmps.set(common.minAmps());
             volts.set(common.volts());
-            efficiency.set(common.efficiencyPct());
         });
     }
 
     private List<Input> inputs() {
-        return List.of(phases, minAmps, maxAmps, volts, efficiency);
+        return List.of(phases, minAmps, maxAmps, volts);
     }
 
     private FieldRow row(ConfigSetting setting, TextKey name, TextKey hint, Input input) {

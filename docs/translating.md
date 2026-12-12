@@ -51,10 +51,9 @@ For every other text, the Dutch files themselves (`messages_nl.properties` and `
 | Start at login | starten bij aanmelden |
 | Hourly update | de update elk uur |
 | Desktop app | de app |
-| Integration | koppeling |
 | Wi-Fi only | Alleen wifi (lower case in Dutch) |
 
-On Android, "batterij" is the phone's battery. Engine, client, outlook, round and ability are not shown in the app.
+On Android, "batterij" is the phone's battery. Engine, client, outlook and round are not shown in the app.
 
 ## How the texts are written
 

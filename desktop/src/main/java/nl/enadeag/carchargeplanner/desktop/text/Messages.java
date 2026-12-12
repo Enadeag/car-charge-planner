@@ -259,19 +259,6 @@ public final class Messages {
     }
 
     /**
-     * A day's name with its date, as it goes in the middle of a sentence, for a day that may lie beyond the coming
-     * week.
-     *
-     * @param day the day to name, as the dashboard's model names it
-     * @return "today", "tomorrow", or the short weekday and date as the language writes them there: "Sat 17 Oct" in
-     *     English, "za 17 okt" in Dutch
-     */
-    public String dateInSentence(DayName day) {
-        return day instanceof DayName.Other other
-                ? DateTimeFormatter.ofPattern("EEE d MMM", locale()).format(other.date()) : inSentence(day);
-    }
-
-    /**
      * The locale the texts are written in, for changing a text's case.
      *
      * @return the language's locale

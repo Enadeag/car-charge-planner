@@ -162,9 +162,9 @@ class SetUpViewTest {
         assertThat(config.system().panels()).containsExactly(new PanelArray("",
                 new PanelSize.Panels(20, OptionalInt.of(310), Optional.of(Year.of(2021))), 35, 0, 0.14));
         assertThat(config.system().panels()).extracting(PanelArray::kwp).containsExactly(6.2);
-        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 16, 230, 0.9));
+        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 16, 230));
         assertThat(config.typical().system()).contains(ConfigSetting.HOUSE_BASELOAD,
-                ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY)
+                ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_VOLTAGE)
                 .doesNotContain(ConfigSetting.CHARGER_PHASES, ConfigSetting.CHARGER_MAX_CURRENT);
         assertThat(config.typical().ofPanel(0)).containsExactly(ConfigSetting.PANEL_LOSSES);
         assertThat(config.away().weekly()).containsExactly(
@@ -342,18 +342,18 @@ class SetUpViewTest {
             moreRow(view).fire();
         });
 
-        assertThat(Fx.call(() -> List.of(TextKey.FIELD_MIN_CURRENT, TextKey.FIELD_VOLTAGE, TextKey.FIELD_EFFICIENCY)
+        assertThat(Fx.call(() -> List.of(TextKey.FIELD_MIN_CURRENT, TextKey.FIELD_VOLTAGE)
                 .stream().map(field -> ((TextField) setUp.field(view, field)).getText()).toList()))
-                .containsExactly("6", "230", "90");
+                .containsExactly("6", "230");
         Fx.run(() -> setUp.button(view, TextKey.USE_TYPICAL).fire());
         assertThat(Fx.call(() -> shown(view, TextKey.FIELD_CHARGE_POWER)))
                 .containsExactly(setUp.messages.text(TextKey.CHOOSE));
         Fx.run(() -> setUp.choose(view, TextKey.FIELD_CHARGE_POWER, ChargePowerChoice.KW_3_7));
 
         var config = finish(view);
-        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.ONE, 6, 16, 230, 0.9));
+        assertThat(config.system().charger()).isEqualTo(new Charger(Phases.ONE, 6, 16, 230));
         assertThat(config.typical().system()).as("230 V stays typical").contains(ConfigSetting.CHARGER_MIN_CURRENT,
-                ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY)
+                ConfigSetting.CHARGER_VOLTAGE)
                 .doesNotContain(ConfigSetting.CHARGER_PHASES, ConfigSetting.CHARGER_MAX_CURRENT);
     }
 

@@ -93,7 +93,6 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
             case HOUSE_BASELOAD -> atLeast(House.MIN_BASELOAD_KW).scaled(HOURS_PER_DAY);
             case CHARGER_MIN_CURRENT, CHARGER_MAX_CURRENT -> fromTo(Charger.MIN_CURRENT_AMPS, Charger.MAX_CURRENT_AMPS);
             case CHARGER_VOLTAGE -> fromTo(Charger.MIN_VOLTS, Charger.MAX_VOLTS);
-            case CHARGER_EFFICIENCY -> fromTo(Charger.MIN_EFFICIENCY, Charger.MAX_EFFICIENCY).scaled(PERCENT_PER_SHARE);
             case PLANNING_MARGIN -> new Limit(PlanningPreferences.MARGIN_ABOVE, false, PlanningPreferences.MAX_MARGIN,
                     true).scaled(PERCENT_PER_SHARE);
             case IMPORT_TOLERANCE -> atLeast(PlanningPreferences.MIN_IMPORT_TOLERANCE_KWH);

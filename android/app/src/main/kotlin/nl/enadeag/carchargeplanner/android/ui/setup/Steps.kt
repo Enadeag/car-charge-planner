@@ -146,7 +146,7 @@ internal fun tiltName(tilt: TiltChoice): Int = when (tilt) {
 
 /**
  * The wall charger, the same in set-up and Settings: the charge power at home, then its phases, lowest and highest
- * current, voltage and efficiency and "I don't know" folded under "More settings". The fold starts closed when the
+ * current, voltage and "I don't know" folded under "More settings". The fold starts closed when the
  * power is one of the choices or not chosen yet, and open for "Other"; choosing "Other" opens it, and a problem in one
  * of its fields opens it and keeps it open, also after the problem is put right, while a press on its row does nothing
  * meanwhile.
@@ -184,13 +184,11 @@ internal fun ChargerStep(charger: ChargerForm, edits: Edits, problems: ProblemFo
                 FieldKind.WHOLE),
             Triple(ChargerForm.Field.VOLTAGE, R.string.charger_voltage to R.string.charger_voltage_hint,
                 FieldKind.DECIMAL),
-            Triple(ChargerForm.Field.EFFICIENCY, R.string.charger_efficiency to R.string.charger_efficiency_hint,
-                FieldKind.DECIMAL),
         ).forEachIndexed { order, (field, texts, kind) ->
             NumberField(stringResource(texts.first), stringResource(texts.second), edits.shown { charger.text(field) },
                 { text -> edits.make { charger.edit(field, text) } }, kind, shown[field],
                 rememberFieldFocus(problems, order + 1, field in shown),
-                if (field == ChargerForm.Field.EFFICIENCY) ImeAction.Done else ImeAction.Next)
+                if (field == ChargerForm.Field.VOLTAGE) ImeAction.Done else ImeAction.Next)
         }
         UseTypical { edits.make { charger.useTypical() } }
     }

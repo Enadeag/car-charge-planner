@@ -61,7 +61,7 @@ class SetUpFlowTest {
         assertThat(draft.forecast().fallback()).isEmpty()
         assertThat(draft.system().timezone()).isEqualTo(ZoneId.of("Europe/Amsterdam"))
         assertThat(draft.system().location().isChosen).isFalse()
-        assertThat(flow.charger.typical()).hasSize(5)
+        assertThat(flow.charger.typical()).hasSize(4)
         assertThat(flow.panels.typical(flow.panels.rowIds.value.single())).containsExactly(PanelsForm.Field.LOSSES)
     }
 
@@ -136,7 +136,7 @@ class SetUpFlowTest {
         assertThat(again.step.value).isEqualTo(SetUpStep.CHARGER)
         assertThat(again.charger.text(ChargerForm.Field.VOLTAGE)).isEqualTo("235")
         assertThat(again.charger.typical()).doesNotContain(ChargerForm.Field.VOLTAGE)
-            .contains(ChargerForm.Field.EFFICIENCY)
+            .contains(ChargerForm.Field.MIN_CURRENT)
         assertThat(again.config().system().location()).isEqualTo(utrecht.location())
     }
 
@@ -159,7 +159,7 @@ class SetUpFlowTest {
         assertThat(saved.system().location()).isEqualTo(utrecht.location())
         assertThat(saved.system().charger().volts()).isEqualTo(235.0)
         assertThat(saved.typical().system()).doesNotContain(ConfigSetting.CHARGER_VOLTAGE)
-            .contains(ConfigSetting.CHARGER_EFFICIENCY, ConfigSetting.HOUSE_BASELOAD)
+            .contains(ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.HOUSE_BASELOAD)
         assertThat(saves.lastOutcome.value).isEqualTo(SaveOutcome.Saved)
     }
 

@@ -145,8 +145,6 @@
   <string name="charger_max_current_hint">A per phase, often 16 or 32.</string>
   <string name="charger_voltage">Voltage</string>
   <string name="charger_voltage_hint">V, usually 230.</string>
-  <string name="charger_efficiency">Charging efficiency</string>
-  <string name="charger_efficiency_hint">Percent, usually about 90.</string>
 
   <string name="setup_away_title">Away periods</string>
   <string name="setup_away_intro">Optional: the periods the car is away make the plan better, and you can also set them later in Settings. If you drive to work, add them here.</string>

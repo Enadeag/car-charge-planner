@@ -94,7 +94,7 @@ class SettingsKeyboardTest {
     void enterSavesAndTheFocusStaysWhereItWas() throws Exception {
         var view = open(ColorScheme.LIGHT);
         Fx.run(() -> {
-            view.show(Category.CAR_HOUSE);
+            view.show(Category.HOUSE);
             settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "24");
             settings.control(view, TextKey.FIELD_HOUSEHOLD_USE).requestFocus();
         });
@@ -111,7 +111,7 @@ class SettingsKeyboardTest {
     void aRefusedValueTakesTheFocusToItsCategoryMarkedWithASign() throws Exception {
         var view = open(ColorScheme.LIGHT);
         Fx.run(() -> {
-            view.show(Category.CAR_HOUSE);
+            view.show(Category.HOUSE);
             settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "-1");
             settings.control(view, TextKey.FIELD_HOUSEHOLD_USE).requestFocus();
         });
@@ -120,7 +120,7 @@ class SettingsKeyboardTest {
 
         var category = focused(view);
         assertThat(Fx.call(() -> VisibleNames.of(category)))
-                .isEqualTo(settings.messages.text(TextKey.CATEGORY_CAR_HOUSE));
+                .isEqualTo(settings.messages.text(TextKey.CATEGORY_HOUSE));
         assertThat(Fx.call(() -> Scenes.visibleTexts(category))).as("not by colour alone").contains("!");
     }
 

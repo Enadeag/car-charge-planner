@@ -148,20 +148,6 @@ class FormState<F : Enum<F>>(private val handle: SavedStateHandle, private val p
 
     private fun edited(): Set<String> = names("edited")
 
-    /**
-     * Whether everything the form keeps in the handle is of the kind this form puts there. A value of another kind is
-     * read as missing: an empty text, no edit, no mark.
-     *
-     * @return false when a text, a mark or the filled flag is of another kind
-     */
-    internal fun isReadable(): Boolean {
-        fun ofKind(key: String, fits: (Any) -> Boolean) = handle.get<Any?>(key)?.let(fits) != false
-        return fields.all { field -> ofKind(textKey(field)) { it is String } } &&
-            listOf("edited", "typical").all { name ->
-                ofKind(key(name)) { it is List<*> && it.all { n -> n is String } }
-            } && ofKind(key("filled")) { it is Boolean }
-    }
-
     private fun names(name: String): Set<String> =
         (handle.get<Any?>(key(name)) as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
 

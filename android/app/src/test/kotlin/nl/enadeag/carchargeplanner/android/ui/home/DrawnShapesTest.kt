@@ -45,21 +45,12 @@ class DrawnShapesTest {
     private fun ink(ink: ChartInk) = colours.of(ink)
 
     @Test
-    fun anOutlinedRectangleIsHollowAndAFilledOneIsNot() {
-        val shot = draw(Shape.Rect(10f, 10f, 30f, 30f, ChartInk.CAR, outline = 4f),
-            Shape.Rect(50f, 10f, 30f, 30f, ChartInk.SOLAR))
+    fun aRectangleIsFilledToItsCorners() {
+        val shot = draw(Shape.Rect(10f, 10f, 40f, 40f, ChartInk.SOLAR))
 
-        assertThat(shot.at(11, 25)).isEqualTo(ink(ChartInk.CAR))
-        assertThat(shot.at(25, 25)).isEqualTo(colours.ground)
-        assertThat(shot.at(65, 25)).isEqualTo(ink(ChartInk.SOLAR))
-    }
-
-    @Test
-    fun aRectangleHasRoundCornersOfItsRadius() {
-        val shot = draw(Shape.Rect(10f, 10f, 40f, 40f, ChartInk.SOLAR, corner = 20f))
-
-        assertThat(shot.at(11, 11)).isEqualTo(colours.ground)
+        assertThat(shot.at(11, 11)).isEqualTo(ink(ChartInk.SOLAR))
         assertThat(shot.at(30, 30)).isEqualTo(ink(ChartInk.SOLAR))
+        assertThat(shot.at(55, 30)).isEqualTo(colours.ground)
     }
 
     @Test

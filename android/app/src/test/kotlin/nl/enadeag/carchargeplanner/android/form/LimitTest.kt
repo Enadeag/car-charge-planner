@@ -17,7 +17,6 @@ class LimitTest {
     @Test
     fun aLimitIsInTheUnitItsFieldShows() {
         assertThat(Limit.of(ConfigSetting.HOUSE_BASELOAD)).isEqualTo(Limit.atLeast(0.0))
-        assertThat(Limit.of(ConfigSetting.CHARGER_EFFICIENCY)).isEqualTo(Limit.fromTo(1.0, 100.0))
         assertThat(Limit.of(ConfigSetting.CHARGER_VOLTAGE)).isEqualTo(Limit.fromTo(100.0, 400.0))
         assertThat(Limit.of(ConfigSetting.PLANNING_MARGIN)).isEqualTo(Limit(0.0, false, 100.0, true))
         assertThat(Limit.of(ConfigSetting.PANEL_LOSSES)).isEqualTo(Limit(0.0, true, 100.0, false))

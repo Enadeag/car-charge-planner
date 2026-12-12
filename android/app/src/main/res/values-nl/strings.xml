@@ -110,8 +110,6 @@
   <string name="charger_max_current_hint">A per fase, vaak 16 of 32.</string>
   <string name="charger_voltage">Spanning</string>
   <string name="charger_voltage_hint">V, meestal 230.</string>
-  <string name="charger_efficiency">Laadrendement</string>
-  <string name="charger_efficiency_hint">Procent, meestal ongeveer 90.</string>
 
   <string name="setup_away_title">Afwezigheid</string>
   <string name="setup_away_intro">Optioneel: de tijden waarop de auto afwezig is maken de planning beter, en je kunt ze ook later bij Instellingen invullen. Rijd je naar je werk, voeg ze dan hier toe.</string>

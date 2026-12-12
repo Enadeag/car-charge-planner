@@ -23,7 +23,6 @@ import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.notify.NoticeChannel
 import nl.enadeag.carchargeplanner.android.notify.NoticePlan
 import nl.enadeag.carchargeplanner.android.notify.ProblemNotice
-import nl.enadeag.carchargeplanner.android.notify.Tap
 import nl.enadeag.carchargeplanner.engine.notify.Notice
 import nl.enadeag.carchargeplanner.engine.notify.Notifier
 import org.slf4j.LoggerFactory
@@ -52,10 +51,10 @@ internal class Notifications(private val context: Context, private val clock: Cl
         val plan = NoticePlan.of(notice)
         post(plan.kind) {
             val stay = plan.stayFrom(clock.instant()) ?: return@post null
-            val builder = builder(plan.channel, words().of(notice, plan.lockScreen), plan.tap, plan.tag)
+            val builder = builder(plan.channel, words().of(notice), plan.tag)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setTimeoutAfter(stay.toMillis())
-                .setOnlyAlertOnce(plan.alertOnce)
+                .setOnlyAlertOnce(true)
             plan.tag to builder.build()
         }
     }
@@ -63,7 +62,7 @@ internal class Notifications(private val context: Context, private val clock: Cl
     override fun show() {
         post(NoticePlan.PROBLEMS_TAG) {
             val text = words().problems()
-            NoticePlan.PROBLEMS_TAG to builder(NoticeChannel.PROBLEMS, text, Tap.DASHBOARD, NoticePlan.PROBLEMS_TAG)
+            NoticePlan.PROBLEMS_TAG to builder(NoticeChannel.PROBLEMS, text, NoticePlan.PROBLEMS_TAG)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setOnlyAlertOnce(true)
                 .build()
@@ -102,7 +101,7 @@ internal class Notifications(private val context: Context, private val clock: Cl
     private fun words(): NoticeWords = NoticeWords(context.resources, context.resources.configuration.locales[0],
         DateFormat.is24HourFormat(context))
 
-    private fun builder(channel: NoticeChannel, text: NoticeText, tap: Tap, tag: String): NotificationCompat.Builder {
+    private fun builder(channel: NoticeChannel, text: NoticeText, tag: String): NotificationCompat.Builder {
         val shown = start(channel)
             .setContentTitle(text.publicTitle)
             .build()
@@ -113,7 +112,7 @@ internal class Notifications(private val context: Context, private val clock: Cl
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(shown)
             .setAutoCancel(true)
-            .setContentIntent(open(tap, tag))
+            .setContentIntent(open(tag))
     }
 
     /** A notification in the channel with the app's small icon and accent, as both versions of one start. */
@@ -128,10 +127,10 @@ internal class Notifications(private val context: Context, private val clock: Cl
      * away also when its action is tapped, which Android's auto-cancel does not do, and two notifications never share
      * one intent.
      */
-    private fun open(tap: Tap, tag: String): PendingIntent {
+    private fun open(tag: String): PendingIntent {
         val intent = Intent().setComponent(MainActivity.noticeTap(context)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .setData(MainActivity.noticeUri(tag))
-        return PendingIntent.getActivity(context, tap.ordinal, intent,
+        return PendingIntent.getActivity(context, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 }

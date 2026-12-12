@@ -19,8 +19,7 @@ public record TypicalValues(Set<ConfigSetting> system, List<Set<ConfigSetting>> 
     /** The settings of the house and the charger that can hold a typical value. */
     public static final Set<ConfigSetting> SYSTEM_SETTINGS = Set.copyOf(EnumSet.of(ConfigSetting.HOUSE_BASELOAD,
             ConfigSetting.CHARGER_PHASES,
-            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT, ConfigSetting.CHARGER_VOLTAGE,
-            ConfigSetting.CHARGER_EFFICIENCY));
+            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT, ConfigSetting.CHARGER_VOLTAGE));
 
     /** The settings of a panel array that can hold a typical value; its name never does. */
     public static final Set<ConfigSetting> PANEL_SETTINGS = Set.copyOf(EnumSet.of(ConfigSetting.PANEL_SIZE, ConfigSetting.PANEL_TILT,

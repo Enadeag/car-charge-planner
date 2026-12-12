@@ -51,10 +51,9 @@ class SourceColoursTest {
     fun eachInkOfTheChartsIsTheColourOfItsRole(dark: Boolean) {
         val chart = SourceColours.of(dark).chart
 
-        assertThat(ChartInk.entries.associateWith(chart::of)).isEqualTo(mapOf(ChartInk.GROUND to chart.ground,
-            ChartInk.TEXT to chart.text, ChartInk.MUTED to chart.muted, ChartInk.GRID_LINE to chart.gridLine,
-            ChartInk.SOLAR to chart.solar, ChartInk.SOLAR_AREA to chart.solarArea, ChartInk.CAR to chart.car,
-            ChartInk.CAR_AREA to chart.carArea))
+        assertThat(ChartInk.entries.associateWith(chart::of)).isEqualTo(mapOf(ChartInk.TEXT to chart.text, ChartInk.MUTED to chart.muted, ChartInk.GRID_LINE to chart.gridLine,
+            ChartInk.SOLAR to chart.solar, ChartInk.SOLAR_AREA to chart.solarArea, ChartInk.WINDOW to chart.window,
+            ChartInk.WINDOW_AREA to chart.windowArea))
     }
 
     @ParameterizedTest
@@ -70,9 +69,9 @@ class SourceColoursTest {
     fun theChartsTextsReachFourAndAHalfToOneAndTheirLinesAndMarksThreeToOneOnTheirGround(dark: Boolean) {
         val chart = SourceColours.of(dark).chart
         val texts = mapOf("text" to chart.of(ChartInk.TEXT), "muted" to chart.of(ChartInk.MUTED))
-        val marks = mapOf("solar line" to ChartInk.SOLAR, "window mark" to ChartInk.CAR,
+        val marks = mapOf("solar line" to ChartInk.SOLAR, "window mark" to ChartInk.WINDOW,
             "baseload line" to ChartInk.MUTED, "now line" to ChartInk.TEXT)
-        val ground = chart.of(ChartInk.GROUND)
+        val ground = chart.ground
 
         texts.forEach { (name, colour) ->
             assertThat(contrast(colour, ground)).`as`("the contrast of %s in %s", name,

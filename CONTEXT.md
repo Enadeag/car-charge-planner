@@ -165,7 +165,7 @@ The app launching itself, hidden, when the owner signs in to their computer. A c
 _Avoid_: Autostart, run at boot, startup item
 
 **Supported / Beta / Untested**:
-How far a system or an integration is known to work. **Supported**: a person checks every release on it. **Beta**: someone has confirmed it on a real system or device, but releases are only tested automatically or by someone not always available. **Untested**: built and tested against documented or recorded behaviour, but nobody has confirmed it on a real one yet.
+How far a system is known to work. **Supported**: a person checks every release on it. **Beta**: someone has confirmed it on a real system or device, but releases are only tested automatically or by someone not always available. **Untested**: built and tested against documented or recorded behaviour, but nobody has confirmed it on a real one yet.
 _Avoid_: Experimental, unofficial, verified
 
 **Dashboard**:
@@ -195,21 +195,3 @@ _Avoid_: Background refresh, sync, polling, hourly round (in texts)
 **Desktop app**:
 What the owner installs on their computer: the engine and the client together in one program.
 _Avoid_: Tray app, the application (too vague)
-
-## Integrations
-
-**Integration**:
-Not built yet: only the forecast providers exist today. Built-in code that connects the app to one outside service or device, such as a forecast provider, a smart meter or an inverter. Added to the app by pull request and released with it.
-_Avoid_: Plugin, connector, driver, recipe (a recipe is a deferred idea, not an integration)
-
-**Ability**:
-Not built yet (no device is read). One kind of thing a device can give or do, such as solar production, house use and grid flow, or the charger's state. The planner asks for an ability without knowing which integration provides it; one integration can offer several.
-_Avoid_: Capability, feature, sensor
-
-**Local network (not encrypted)**:
-Not built yet. An integration that reaches a device on the owner's own network over plain http, which only a private address allows; Settings is to label it so. What may use plain http today is in [docs/design/engine/rounds-and-notices.md](docs/design/engine/rounds-and-notices.md#fetching-from-the-web).
-_Avoid_: LAN, insecure, http mode
-
-**Home Assistant**:
-Not built yet. A home automation system some owners run. To this app it is one optional integration among others, never a requirement: the app works fully without it.
-_Avoid_: HA, the hub

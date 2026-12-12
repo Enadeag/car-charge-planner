@@ -40,7 +40,6 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
 
     private val openAtStart = isOpen()
     private val discardNow = MutableStateFlow(openAtStart && handle.get<Any?>(discardKey) == true)
-    private val refusalsNow = MutableStateFlow(0)
     private val failedNow = MutableStateFlow<Failed<D>?>(null)
     private val reasonNow = MutableStateFlow<String?>(null)
 
@@ -52,9 +51,6 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
 
     /** True while Back asks whether to throw what was entered away. */
     val discardAsked: StateFlow<Boolean> = discardNow.asStateFlow()
-
-    /** How many times Save refused what was entered, so the screen moves the focus to the problem each time. */
-    val refusals: StateFlow<Int> = refusalsNow.asStateFlow()
 
     /**
      * The last store that failed, which the screen says with Edit until Edit, the notice's Close, or a newer store of
@@ -69,7 +65,7 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
     val reason: StateFlow<String?> = reasonNow.asStateFlow()
 
     /**
-     * Saves what was entered, or counts a refusal: what Save takes closes the entry at once and is stored once the
+     * Saves what was entered: what Save takes closes the entry at once and is stored once the
      * entry's changes before it ran. While the entry is closed it does nothing.
      *
      * @param T what is stored
@@ -84,11 +80,7 @@ class EntryFlow<D : Any>(private val handle: SavedStateHandle, private val disca
         if (!isOpen()) {
             return null
         }
-        val value = entered()
-        if (value == null) {
-            refusalsNow.value++
-            return null
-        }
+        val value = entered() ?: return null
         close()
         changes.run({
             store(value)?.let { failedNow.value = Failed(draft, it) }

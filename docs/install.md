@@ -10,7 +10,7 @@ Download `car-charge-planner-<version>.exe` and `SHA256SUMS`, and [check the dow
 
 **"Windows protected your PC".** The installer is not code-signed, so Microsoft Defender SmartScreen warns about a new download from an unknown publisher. Once the checksum matches, click **More info**, then **Run anyway**.
 
-**Update:** quit the app (tray icon, **Quit**), then run the new installer. It replaces the old version and keeps your settings.
+**Update:** quit the app (tray icon, **Quit**), then run the new installer. It replaces the old version and keeps your settings. A `secrets.json` beside the settings file, from a version before 0.4, is no longer used: you can delete it.
 
 **Uninstall:** in Settings, Apps, Installed apps. This removes the program and its shortcuts. It keeps your settings, data and API keys: the folders are listed under [What is kept, and where](privacy.md#what-is-kept-and-where), and the keys are in Credential Manager. Delete them if you want them gone.
 
@@ -119,9 +119,3 @@ sha256sum --ignore-missing -c SHA256SUMS
 GitHub attests each download of a release, the Android APK too: a signed record that it was built by this repository's release workflow from the release's tag (`v<version>`). With the [GitHub CLI](https://cli.github.com), check a download with `gh attestation verify <file> -R Enadeag/car-charge-planner`; it says which workflow run built it, or fails.
 
 Each release also has an SBOM (CycloneDX) for Linux, `car-charge-planner-<version>-linux.cdx.json`, and one for Windows, `-windows.cdx.json`, which list every library and the Java runtime the downloads hold, with their versions. The Linux one covers the `tar.gz`, the `.deb` and the `.rpm`: they hold the same app.
-
-## Coming from 0.2.0
-
-Version 0.2.0 and earlier were a different program, written in Python. Their settings are not read: run set-up once; the old files are left alone.
-
-On Windows that version was installed in `%LOCALAPPDATA%\Programs\Car charge planner`. The new installer does not remove it: uninstall it in Settings, Apps.

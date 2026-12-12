@@ -98,8 +98,6 @@ data class Limit(val low: Double, val lowIncluded: Boolean, val high: Double, va
             ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT ->
                 fromTo(Charger.MIN_CURRENT_AMPS.toDouble(), Charger.MAX_CURRENT_AMPS.toDouble())
             ConfigSetting.CHARGER_VOLTAGE -> fromTo(Charger.MIN_VOLTS.toDouble(), Charger.MAX_VOLTS.toDouble())
-            ConfigSetting.CHARGER_EFFICIENCY ->
-                fromTo(Charger.MIN_EFFICIENCY, Charger.MAX_EFFICIENCY).scaled(PERCENT_PER_SHARE)
             ConfigSetting.PLANNING_MARGIN -> Limit(PlanningPreferences.MARGIN_ABOVE.toDouble(), false,
                 PlanningPreferences.MAX_MARGIN.toDouble(), true).scaled(PERCENT_PER_SHARE)
             ConfigSetting.IMPORT_TOLERANCE -> atLeast(PlanningPreferences.MIN_IMPORT_TOLERANCE_KWH.toDouble())

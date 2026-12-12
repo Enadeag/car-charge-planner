@@ -367,7 +367,7 @@ class SystemPagesTest {
 
     @Test
     void onePhaseOf16AmpsAt230VoltsShows3Point7KwWithTheRestFolded() throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230));
 
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("3.7 kW");
         assertThat(Fx.call(() -> chargerFoldOpen(view))).isFalse();
@@ -378,7 +378,7 @@ class SystemPagesTest {
 
     @Test
     void theSameChargerAt240VoltsShowsOtherWithTheFoldOpenAndIsSavedAsItWas() throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 240, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 240));
         var before = Files.readString(settings.configPath);
 
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("Other");
@@ -390,10 +390,9 @@ class SystemPagesTest {
 
     @ParameterizedTest
     @EnumSource(HomeChargePower.class)
-    void aPowerSetsThePhasesTheMaximumAnd230VoltsAndKeepsTheMinimumAndTheEfficiencyExactly(HomeChargePower power)
+    void aPowerSetsThePhasesTheMaximumAnd230VoltsAndKeepsTheMinimum(HomeChargePower power)
             throws Exception {
-        // 0.453 comes back as 0.45300000000000007 when made a percentage and back, so this pins the exact value
-        var view = openWithCharger(new Charger(Phases.THREE, 7, 25, 240, 0.453));
+        var view = openWithCharger(new Charger(Phases.THREE, 7, 25, 240));
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("Other");
 
         Fx.call(() -> {
@@ -402,14 +401,14 @@ class SystemPagesTest {
         });
 
         assertThat(stored().system().charger())
-                .isEqualTo(new Charger(power.phases(), 7, power.maxAmps(), 230, 0.453));
+                .isEqualTo(new Charger(power.phases(), 7, power.maxAmps(), 230));
         assertThat(stored().typical().system()).isEmpty();
         assertThat(Fx.call(() -> chargerFoldOpen(view))).as("closed on a match as the page loads again").isFalse();
     }
 
     @Test
     void theDropDownFollowsTheValuesAndNeverShowsANearbyPower() throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230));
 
         Fx.run(() -> settings.choose(view, TextKey.FIELD_PHASES, Phases.THREE));
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("11 kW");
@@ -431,7 +430,7 @@ class SystemPagesTest {
 
     @Test
     void otherOpensTheFoldAndChangesNoValue() throws Exception {
-        var view = openWithCharger(new Charger(Phases.THREE, 6, 16, 230, 0.9));
+        var view = openWithCharger(new Charger(Phases.THREE, 6, 16, 230));
         var before = Files.readString(settings.configPath);
         assertThat(Fx.call(() -> chargerFoldOpen(view))).isFalse();
 
@@ -446,7 +445,7 @@ class SystemPagesTest {
 
     @Test
     void aPowerWhoseMaximumEndsBelowATypedMinimumShowsTheProblemThereAndOpensTheFold() throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 32, 230, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 32, 230));
         Fx.run(() -> {
             chargerFoldRow(view).fire();
             settings.type(view, TextKey.FIELD_MIN_CURRENT, "20");
@@ -466,7 +465,7 @@ class SystemPagesTest {
         assertThat(Fx.call(() -> chargerFoldOpen(view))).as("held open while the problem shows").isTrue();
         Fx.run(() -> settings.type(view, TextKey.FIELD_MIN_CURRENT, "6"));
         assertThat(Fx.call(() -> SettingsFixture.save(view))).isTrue();
-        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 16, 230, 0.9));
+        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 16, 230));
         Fx.run(() -> {
             chargerFoldRow(view).fire();
             chargerFoldRow(view).fire();
@@ -475,8 +474,8 @@ class SystemPagesTest {
     }
 
     @Test
-    void iDontKnowInsideTheFoldSetsTheMinimumTheVoltageAndTheEfficiencyOnlyMarkedAsTypical() throws Exception {
-        var view = openWithCharger(new Charger(Phases.THREE, 8, 32, 400, 0.95));
+    void iDontKnowInsideTheFoldSetsTheMinimumAndTheVoltageOnlyMarkedAsTypical() throws Exception {
+        var view = openWithCharger(new Charger(Phases.THREE, 8, 32, 400));
         var typical = settings.messages.text(TextKey.USE_TYPICAL);
         var button = Fx.call(() -> Scenes.all(chargerFoldRow(view).getParent()).stream()
                 .filter(node -> node instanceof Button found && typical.equals(found.getText()))
@@ -487,15 +486,15 @@ class SystemPagesTest {
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("22 kW");
         Fx.call(() -> SettingsFixture.save(view));
 
-        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 32, 230, 0.9));
+        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.THREE, 6, 32, 230));
         assertThat(stored().typical().system()).containsExactlyInAnyOrder(ConfigSetting.CHARGER_MIN_CURRENT,
-                ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY);
+                ConfigSetting.CHARGER_VOLTAGE);
     }
 
     @Test
     void aStoredVoltageJustOff230IsOtherThoughItsFieldShows230AlsoAfterThePhasesChangeAndComeBack()
             throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230.4, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230.4));
 
         assertThat(Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_VOLTAGE)).getText()))
                 .isEqualTo("230");
@@ -529,7 +528,7 @@ class SystemPagesTest {
 
     @Test
     void inDutchThePowersAreWrittenWithADecimalComma() throws Exception {
-        var view = openWithCharger(Language.DUTCH, new Charger(Phases.ONE, 6, 32, 230, 0.9));
+        var view = openWithCharger(Language.DUTCH, new Charger(Phases.ONE, 6, 32, 230));
 
         assertThat(Fx.call(() -> powerShown(view))).containsExactly("7,4 kW");
         assertThat(texts(view)).contains("Laadvermogen thuis");
@@ -575,23 +574,21 @@ class SystemPagesTest {
     /** The ends of the charger's fields lie within the engine's bounds, so each is saved as typed. */
     @Test
     void theEndsOfTheChargersFieldsAreSaved() throws Exception {
-        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230, 0.9));
+        var view = openWithCharger(new Charger(Phases.ONE, 6, 16, 230));
 
         assertThat(Fx.call(() -> {
             settings.type(view, TextKey.FIELD_MIN_CURRENT, "1");
             settings.type(view, TextKey.FIELD_MAX_CURRENT, "80");
             settings.type(view, TextKey.FIELD_VOLTAGE, "400");
-            settings.type(view, TextKey.FIELD_EFFICIENCY, "1");
             return SettingsFixture.save(view);
         })).isTrue();
-        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.ONE, 1, 80, 400, 0.01));
+        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.ONE, 1, 80, 400));
 
         assertThat(Fx.call(() -> {
             settings.type(view, TextKey.FIELD_VOLTAGE, "100");
-            settings.type(view, TextKey.FIELD_EFFICIENCY, "100");
             return SettingsFixture.save(view);
         })).isTrue();
-        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.ONE, 1, 80, 100, 1));
+        assertThat(stored().system().charger()).isEqualTo(new Charger(Phases.ONE, 1, 80, 100));
     }
 
     private static final Place UTRECHT = new Place("Utrecht", new Coordinates(52.09083, 5.12222),
@@ -759,7 +756,7 @@ class SystemPagesTest {
         var view = openFinding(UTRECHT);
 
         Fx.call(() -> {
-            view.show(Category.CAR_HOUSE);
+            view.show(Category.HOUSE);
             settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "6");
             return SettingsFixture.save(view);
         });
@@ -845,13 +842,13 @@ class SystemPagesTest {
         file.write(example.withSystem(example.system().withHouse(new House(kw)),
                 TypicalValues.NONE));
         var view = settings.open();
-        Fx.run(() -> view.show(Category.CAR_HOUSE));
+        Fx.run(() -> view.show(Category.HOUSE));
         return view;
     }
 
     /** The House page. */
     private static Node housePage(SettingsView view) {
-        return view.pages().stream().filter(page -> page.category() == Category.CAR_HOUSE).findFirst().orElseThrow()
+        return view.pages().stream().filter(page -> page.category() == Category.HOUSE).findFirst().orElseThrow()
                 .view();
     }
 

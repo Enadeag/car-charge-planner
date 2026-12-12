@@ -29,21 +29,20 @@ internal data class SourceColours(val solar: Pair, val grid: Pair, val chart: Ch
      * @property gridLine the chart's grid
      * @property solar the solar curve's line and its legend's sign
      * @property solarArea the solar curve's fill, see-through
-     * @property car the charge windows' mark and legend sign
-     * @property carArea the charge windows' band, see-through
+     * @property window the charge windows' mark and legend sign
+     * @property windowArea the charge windows' band, see-through
      */
     data class Chart(val ground: Color, val text: Color, val muted: Color, val gridLine: Color, val solar: Color,
-        val solarArea: Color, val car: Color, val carArea: Color) {
+        val solarArea: Color, val window: Color, val windowArea: Color) {
 
         fun of(ink: ChartInk): Color = when (ink) {
-            ChartInk.GROUND -> ground
             ChartInk.TEXT -> text
             ChartInk.MUTED -> muted
             ChartInk.GRID_LINE -> gridLine
             ChartInk.SOLAR -> solar
             ChartInk.SOLAR_AREA -> solarArea
-            ChartInk.CAR -> car
-            ChartInk.CAR_AREA -> carArea
+            ChartInk.WINDOW -> window
+            ChartInk.WINDOW_AREA -> windowArea
         }
     }
 
@@ -62,7 +61,7 @@ internal data class SourceColours(val solar: Pair, val grid: Pair, val chart: Ch
             grid = Pair(Color(0xFF2A62B8), Color(0xFFDBE7FA)),
             chart = Chart(ground = Color(0xFFFFFFFF), text = Color(0xFF17202B), muted = Color(0xFF566373),
                 gridLine = Color(0xFFDDE3EA), solar = Color(0xFFB87300), solarArea = Color(0x38B87300),
-                car = Color(0xFF1F8F5C), carArea = Color(0x241F8F5C)),
+                window = Color(0xFF1F8F5C), windowArea = Color(0x241F8F5C)),
         )
 
         /** In dark, the text colours on their dark fills. */
@@ -71,7 +70,7 @@ internal data class SourceColours(val solar: Pair, val grid: Pair, val chart: Ch
             grid = Pair(Color(0xFF6AA2F5), Color(0xFF17283F)),
             chart = Chart(ground = Color(0xFF161C24), text = Color(0xFFE8EDF3), muted = Color(0xFF9AA7B6),
                 gridLine = Color(0xFF2A3441), solar = Color(0xFFF2B33D), solarArea = Color(0x42F2B33D),
-                car = Color(0xFF4CC78C), carArea = Color(0x294CC78C)),
+                window = Color(0xFF4CC78C), windowArea = Color(0x294CC78C)),
         )
 
         fun of(dark: Boolean): SourceColours = if (dark) DARK else LIGHT
@@ -80,9 +79,6 @@ internal data class SourceColours(val solar: Pair, val grid: Pair, val chart: Ch
 
 /** The colours of the solar chart's shapes, by their role; [SourceColours.Chart] has each. */
 internal enum class ChartInk {
-
-    /** The cards' ground. */
-    GROUND,
 
     /** "Now" and its line. */
     TEXT,
@@ -100,10 +96,10 @@ internal enum class ChartInk {
     SOLAR_AREA,
 
     /** The charge windows' marks. */
-    CAR,
+    WINDOW,
 
     /** The charge windows' bands. */
-    CAR_AREA,
+    WINDOW_AREA,
 }
 
 internal val LocalSourceColours = staticCompositionLocalOf { SourceColours.LIGHT }

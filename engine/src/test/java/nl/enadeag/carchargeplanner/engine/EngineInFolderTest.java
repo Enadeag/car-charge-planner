@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -140,17 +141,6 @@ class EngineInFolderTest {
     }
 
     @Test
-    void theTripsOfAnOlderVersionAreAwayPeriodsOnceTheEngineReadsThem() throws IOException {
-        Files.writeString(folder.resolve("trips.json"), """
-                {"version": 1, "trips": [{"departure": "%s", "return": "%s", "distanceKm": 300,
-                  "canChargeAtDestination": false}]}""".formatted(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-
-        assertThat(inFolder().awayPeriods()).containsExactly(
-                new OneOffAwayPeriod(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-        assertThat(folder.resolve("trips.json")).doesNotExist();
-    }
-
-    @Test
     void aRoundKeepsTheForecastAndWhatItToldInTheDataFolder() throws IOException {
         var engine = onTheExample(NOW);
 
@@ -164,7 +154,10 @@ class EngineInFolderTest {
         assertThat(folder.resolve("announced.json")).exists();
     }
 
-    /** The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours and the car's typical values. */
+    /**
+     * The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours, the efficiency and their
+     * typical values.
+     */
     private static final String SETTINGS_OF_0_9_2 = """
             {
               "version": 2,
@@ -181,7 +174,8 @@ class EngineInFolderTest {
                            "chargingHours": {"start": "06:30", "end": "23:00"}},
               "forecast": {"primary": "open-meteo", "fallback": "", "settings": {}},
               "away": {"recurring": [{"weekday": "THURSDAY", "start": "06:00", "end": "19:00"}]},
-              "typical": {"system": ["CAR_CONSUMPTION", "CAR_DAILY_DISTANCE", "HOUSE_BASELOAD"], "panels": [[]]}
+              "typical": {"system": ["CAR_CONSUMPTION", "CAR_DAILY_DISTANCE", "CHARGER_EFFICIENCY", "HOUSE_BASELOAD"],
+                          "panels": [[]]}
             }
             """;
 
@@ -189,11 +183,13 @@ class EngineInFolderTest {
     void theFilesOf092LoadAndPlanAndTheNextSaveDropsWhatIsGone() throws IOException, ConfigProblem {
         Files.writeString(folder.resolve("engine.json"), SETTINGS_OF_0_9_2);
         Files.writeString(folder.resolve("away.json"), """
-                {"version": 1, "periods": [{"start": "%s", "end": "%s", "distanceKm": 300}]}"""
+                {"version": 1, "periods": [{"start": "%s", "end": "%s", "distanceKm": 300}], "tripsConverted": true}"""
                 .formatted(DEPARTURE, DEPARTURE.plus(Duration.ofHours(8))));
-        var battery = "{\"version\": 1, \"levelPct\": 64.5, \"enteredAt\": \"2026-10-05T19:00:00Z\"}";
-        Files.writeString(folder.resolve("battery.json"), battery);
+        Files.writeString(folder.resolve("battery.json"),
+                "{\"version\": 1, \"levelPct\": 64.5, \"enteredAt\": \"2026-10-05T19:00:00Z\"}");
         Files.writeString(folder.resolve("battery-checks.json"), "{\"version\": 1, \"checked\": []}");
+        Files.writeString(folder.resolve("trips.json"), "{\"version\": 1, \"trips\": []}");
+        Files.writeString(folder.resolve("trip-notices.json"), "{\"version\": 1, \"told\": []}");
         var engine = inFolder();
 
         var outlook = engine.round(ForecastUse.ASK_PROVIDERS);
@@ -208,8 +204,15 @@ class EngineInFolderTest {
         engine.saveConfig(config);
 
         assertThat(Files.readString(folder.resolve("engine.json"))).contains("\"version\" : 3")
-                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "CAR_");
+                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "efficiency", "EFFICIENCY", "CAR_");
         assertThat(engine.config()).isEqualTo(config);
-        assertThat(folder.resolve("battery.json")).hasContent(battery);
+        for (var gone : List.of("battery.json", "battery-checks.json", "trips.json", "trip-notices.json")) {
+            assertThat(folder.resolve(gone)).doesNotExist();
+        }
+
+        engine.addAwayPeriod(new OneOffAwayPeriod(DEPARTURE.plus(Duration.ofDays(1)),
+                DEPARTURE.plus(Duration.ofDays(1)).plus(Duration.ofHours(8))));
+
+        assertThat(Files.readString(folder.resolve("away.json"))).doesNotContain("tripsConverted", "distanceKm");
     }
 }

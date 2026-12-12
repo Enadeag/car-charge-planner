@@ -83,7 +83,7 @@ class SettingsEditTest {
         val edit = SettingsEdit(listOf(charger, house), Saves(access, backgroundScope), screen())
         house.edit(HouseForm.Field.BASELOAD, "18")
         val elsewhere = shown.withSystem(shown.system().withHouse(House.TYPICAL)
-            .withCharger(Charger(Phases.ONE, 6, 20, 230.0, 0.9)), shown.typical())
+            .withCharger(Charger(Phases.ONE, 6, 20, 230.0)), shown.typical())
         access.settings = StartState.Ready(elsewhere)
 
         edit.save(shown)

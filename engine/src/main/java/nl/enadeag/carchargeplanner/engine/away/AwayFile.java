@@ -24,15 +24,14 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The away periods the owner entered by hand for specific days, in a JSON file the engine keeps:
  * {@code {"version": 1, "periods": [{"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T16:00:00Z"}]}}, where a
- * file without a version is version 1. The {@code distanceKm} of a period that a version before ADR 0013 wrote is
- * ignored, whatever it holds, and left out by the next change. A file that is missing or cannot be used holds none,
- * and a damaged entry is left out, so a bad file never stops planning; an entry that starts or ends outside the
- * engine's {@linkplain Moments range of moments}, or that is not a valid {@link OneOffAwayPeriod}, counts as damaged. A
- * change keeps a copy of the file as {@code <name>.damaged-<time>} first, then drops the damaged entries, so one
- * bad entry never blocks the others (#534) and a hand-edited entry is never lost. The file also records whether an
- * older version's trips were converted into it ({@code "tripsConverted": true}), in the same write as the converted
- * periods, so they are converted once even when the trips file stays. Nothing is added to or removed from a file
- * that cannot be used at all, as that would lose what it holds. The periods are kept in memory until the file changes
+ * file without a version is version 1. The {@code distanceKm} of a period and the {@code tripsConverted} that a
+ * version before ADR 0013 wrote are ignored, whatever they hold, and left out by the next change. A file that is
+ * missing or cannot be used holds none, and a damaged entry is left out, so a bad file never stops planning; an entry
+ * that starts or ends outside the engine's {@linkplain Moments range of moments}, or that is not a valid
+ * {@link OneOffAwayPeriod}, counts as damaged. A change keeps a copy of the file as {@code <name>.damaged-<time>}
+ * first, then drops the damaged entries, so one bad entry never blocks the others (#534) and a hand-edited entry is
+ * never lost. Nothing is added to or removed from a file that cannot be used at all, as that would lose what it
+ * holds. The periods are kept in memory until the file changes
  * on disk. Every method may be called from any thread: a change reads, changes and writes the file as one step, so
  * two changes at the same time both count.
  */
@@ -43,8 +42,8 @@ public final class AwayFile {
     /** The shape this app writes, and where the migrations from older shapes go: none yet, 1 is the first. */
     private static final FileVersion VERSION = new FileVersion(1, List.of());
 
-    /** The periods in the file, how many entries were left out as damaged, and whether the trips were converted. */
-    private record Entries(List<OneOffAwayPeriod> periods, int damaged, boolean tripsConverted) {
+    /** The periods in the file, and how many entries were left out as damaged. */
+    private record Entries(List<OneOffAwayPeriod> periods, int damaged) {
     }
 
     private final StoredFile<Entries> file;
@@ -66,16 +65,7 @@ public final class AwayFile {
      * @return the periods in order of their start, each once; empty when the file is missing or cannot be used
      */
     public List<OneOffAwayPeriod> periods() {
-        return file.read().orElse(new Entries(List.of(), 0, false)).periods();
-    }
-
-    /**
-     * Whether an older version's trips were stored here already, by {@link #addConvertedTrips(List, Instant)}.
-     *
-     * @return true when the file records that; false when it does not, or is missing or cannot be used
-     */
-    public boolean tripsConverted() {
-        return file.read().orElse(new Entries(List.of(), 0, false)).tripsConverted();
+        return file.read().orElse(new Entries(List.of(), 0)).periods();
     }
 
     /**
@@ -90,40 +80,18 @@ public final class AwayFile {
      *     is then left as it was
      */
     public synchronized List<OneOffAwayPeriod> add(OneOffAwayPeriod period, Instant now) throws IOException {
-        return add(List.of(period), now, false);
-    }
-
-    /**
-     * Stores an older version's trips as away periods, and records in the same write that they were converted. Periods
-     * that ended more than a day before now are dropped at the same time.
-     *
-     * @param converted the trips as away periods, possibly none
-     * @param now the current moment, which decides which periods are old
-     * @return the stored periods after the change, in order of their start
-     * @throws IOException as {@link #add(OneOffAwayPeriod, Instant)}; nothing is added or recorded then
-     */
-    public synchronized List<OneOffAwayPeriod> addConvertedTrips(List<OneOffAwayPeriod> converted, Instant now)
-            throws IOException {
-        return add(converted, now, true);
-    }
-
-    private List<OneOffAwayPeriod> add(List<OneOffAwayPeriod> added, Instant now, boolean tripsConverted)
-            throws IOException {
-        for (var period : added) {
-            if (!withinRange(period.start(), period.end())) {
-                throw new IOException("an away period must start at " + Moments.EARLIEST + " or later and end before "
-                        + Moments.END + ", so it is not added to " + file.path());
-            }
+        if (!withinRange(period.start(), period.end())) {
+            throw new IOException("an away period must start at " + Moments.EARLIEST + " or later and end before "
+                    + Moments.END + ", so it is not added to " + file.path());
         }
         var keepFrom = now.minus(KEEP_AFTER_END);
-        var stored = storedForChange();
-        var periods = new ArrayList<>(stored.periods().stream()
-                .filter(period -> period.end().isAfter(keepFrom))
-                .filter(period -> !added.contains(period))
+        var periods = new ArrayList<>(storedForChange().periods().stream()
+                .filter(kept -> kept.end().isAfter(keepFrom))
+                .filter(kept -> !kept.equals(period))
                 .toList());
-        added.stream().distinct().forEach(periods::add);
+        periods.add(period);
         periods.sort(Comparator.comparing(OneOffAwayPeriod::start));
-        file.write(new Entries(List.copyOf(periods), 0, tripsConverted || stored.tripsConverted()));
+        file.write(new Entries(List.copyOf(periods), 0));
         return List.copyOf(periods);
     }
 
@@ -136,9 +104,8 @@ public final class AwayFile {
      *     it was
      */
     public synchronized List<OneOffAwayPeriod> remove(OneOffAwayPeriod period) throws IOException {
-        var stored = storedForChange();
-        var periods = stored.periods().stream().filter(kept -> !kept.equals(period)).toList();
-        file.write(new Entries(periods, 0, stored.tripsConverted()));
+        var periods = storedForChange().periods().stream().filter(kept -> !kept.equals(period)).toList();
+        file.write(new Entries(periods, 0));
         return periods;
     }
 
@@ -154,7 +121,7 @@ public final class AwayFile {
     private Entries storedForChange() throws IOException {
         var stored = file.read();
         if (stored instanceof Stored.Absent<?>) {
-            return new Entries(List.of(), 0, false);
+            return new Entries(List.of(), 0);
         } else if (stored instanceof Stored.Unusable<Entries> unusable) {
             throw new IOException(
                     file.path() + " could not be read, so it is left as it is: " + unusable.detail());
@@ -188,7 +155,7 @@ public final class AwayFile {
                 }
             }
             periods.sort(Comparator.comparing(OneOffAwayPeriod::start));
-            return new Entries(List.copyOf(periods), damaged, body.path("tripsConverted").asBoolean(false));
+            return new Entries(List.copyOf(periods), damaged);
         }
 
         @Override
@@ -198,9 +165,6 @@ public final class AwayFile {
             entries.periods().forEach(period -> rows.addObject()
                     .put("start", period.start().toString())
                     .put("end", period.end().toString()));
-            if (entries.tripsConverted()) {
-                body.put("tripsConverted", true);
-            }
             return VERSION.stamped(body);
         }
 

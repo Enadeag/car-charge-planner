@@ -25,13 +25,13 @@ class ChargePowerChoiceTest {
 
     @Test
     void onePhaseOf16AmpsIs3Point7KilowattAt230VoltsAndOtherAt240() {
-        assertThat(ChargePowerChoice.of(new Charger(Phases.ONE, 6, 16, 230, 0.9))).isEqualTo(ChargePowerChoice.KW_3_7);
-        assertThat(ChargePowerChoice.of(new Charger(Phases.ONE, 6, 16, 240, 0.9))).isEqualTo(ChargePowerChoice.OTHER);
+        assertThat(ChargePowerChoice.of(new Charger(Phases.ONE, 6, 16, 230))).isEqualTo(ChargePowerChoice.KW_3_7);
+        assertThat(ChargePowerChoice.of(new Charger(Phases.ONE, 6, 16, 240))).isEqualTo(ChargePowerChoice.OTHER);
     }
 
     @Test
-    void theLowestCurrentAndTheEfficiencyPlayNoPart() {
-        assertThat(ChargePowerChoice.of(new Charger(Phases.THREE, 10, 16, 230, 0.75)))
+    void theLowestCurrentPlaysNoPart() {
+        assertThat(ChargePowerChoice.of(new Charger(Phases.THREE, 10, 16, 230)))
                 .isEqualTo(ChargePowerChoice.KW_11);
     }
 

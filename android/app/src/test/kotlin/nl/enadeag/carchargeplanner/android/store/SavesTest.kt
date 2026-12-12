@@ -32,7 +32,7 @@ class SavesTest {
         config.withSystem(config.system().withHouse(House(kw)), config.typical())
 
     private fun withCharger(config: EngineConfig, maxAmps: Int) =
-        config.withSystem(config.system().withCharger(Charger(Phases.ONE, 6, maxAmps, 230.0, 0.9)), config.typical())
+        config.withSystem(config.system().withCharger(Charger(Phases.ONE, 6, maxAmps, 230.0)), config.typical())
 
     private fun TestScope.saves() = Saves(access, backgroundScope)
 

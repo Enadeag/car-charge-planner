@@ -19,9 +19,9 @@ class NoticePlanTest {
     private fun solar() = Announcement(window, zone, Phases.ONE)
 
     @Test
-    fun aSolarWindowIsTaggedByItsStartInTheChargeWindowsUntilItsEndAndAlertsOnce() {
+    fun aSolarWindowIsTaggedByItsStartInTheChargeWindowsUntilItsEnd() {
         assertThat(NoticePlan.of(solar())).isEqualTo(NoticePlan("solar_window:${start.epochSecond}",
-            NoticeChannel.CHARGE_WINDOWS, end, LockScreen.WINDOW_SOON, Tap.DASHBOARD, true))
+            NoticeChannel.CHARGE_WINDOWS, end))
     }
 
     @Test

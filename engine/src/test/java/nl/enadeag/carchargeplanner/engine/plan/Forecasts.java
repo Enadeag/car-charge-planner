@@ -43,7 +43,7 @@ final class Forecasts {
 
     static HomeSystem exampleOnPhases(Phases phases) {
         return new HomeSystem(new Coordinates(51.0, 5.0), Optional.empty(), TZ, List.of(PANELS), new House(0.6),
-                new Charger(phases, 6, 32, 230, 0.90));
+                new Charger(phases, 6, 32, 230));
     }
 
     static Instant at(LocalDate day, int hour) {
