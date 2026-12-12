@@ -1,5 +1,5 @@
 /*
- * The dashboard's design tokens and styles. Colour means source: solar amber, grid blue, car and battery green,
+ * The dashboard's design tokens and styles. Colour means source: solar amber, grid blue, the charge window green,
  * always with a glyph or a label beside it. Text colours (-fg, -muted and the *-text colours) reach WCAG AA 4.5:1
  * on every surface they are used on; source colours and -faint reach 3:1 as marks (glyphs, the card's edge).
  * DashboardContrastTest checks both on the rendered dashboard. AtlantaFX styles the controls (tabs, buttons);
@@ -22,13 +22,10 @@
     -grid-text: #2a62b8;
     -grid-soft: #dbe7fa;
     -car: #1f8f5c;
-    -car-text: #17734a;
-    -car-soft: #d3f0e1;
 
     /* the charts: the solar area and the charge windows' band are see-through fills; their edges are the marks */
     -solar-area: rgba(184, 115, 0, 0.22);
     -car-area: rgba(31, 143, 92, 0.14);
-    -car-after: #8fd1b2;
     -baseload: -muted;
 
     -danger-text: #b42318;
@@ -53,12 +50,9 @@
     -grid-text: #6aa2f5;
     -grid-soft: #17283f;
     -car: #4cc78c;
-    -car-text: #4cc78c;
-    -car-soft: #13301f;
 
     -solar-area: rgba(242, 179, 61, 0.26);
     -car-area: rgba(76, 199, 140, 0.16);
-    -car-after: #2a6b4c;
     -baseload: -muted;
 
     -danger-text: #ff9b8f;
@@ -130,7 +124,6 @@
 }
 
 .card.solar,
-.card.grid,
 .card.warning-card {
     -fx-border-width: 0 0 0 4;
     -fx-border-insets: 0.6em 0 0.6em 0;
@@ -140,11 +133,6 @@
 .card.solar {
     -fx-background-color: -solar-soft;
     -fx-border-color: -solar;
-}
-
-.card.grid {
-    -fx-background-color: -grid-soft;
-    -fx-border-color: -grid;
 }
 
 /* a warning keeps the card's ground, with an edge and a sign in the colour of a problem and its words in -fg */
@@ -179,18 +167,12 @@
 }
 
 .fact,
-.advice-title,
 .message-headline {
     -fx-text-fill: -fg;
 }
 
-.advice-title,
 .message-headline {
     -fx-font-weight: bold;
-}
-
-.advice-detail {
-    -fx-text-fill: -fg;
 }
 
 .note,
@@ -209,7 +191,7 @@
     -fx-vgap: 0.4em;
 }
 
-/* the charts: the solar curve and the battery */
+/* the charts: the solar curve */
 .chart-header {
     -fx-alignment: center-left;
     -fx-spacing: 0.6em;
@@ -303,47 +285,6 @@
     -fx-text-fill: -panel;
 }
 
-.battery-levels {
-    -fx-font-size: 0.9em;
-    -fx-font-weight: bold;
-    -fx-text-fill: -car-text;
-}
-
-.battery-departure {
-    -fx-font-size: 0.9em;
-    -fx-text-fill: -car-text;
-}
-
-.battery-track {
-    -fx-fill: -line;
-}
-
-.battery-after {
-    -fx-fill: -car-after;
-    -fx-stroke: -car;
-    -fx-stroke-width: 1.5;
-    -fx-stroke-type: inside;
-}
-
-.battery-level {
-    -fx-fill: -car;
-}
-
-.battery-mark {
-    -fx-stroke: -fg;
-    -fx-stroke-width: 2;
-}
-
-.battery-editor,
-.battery-editor-line {
-    -fx-alignment: center-left;
-    -fx-spacing: 0.5em;
-}
-
-.battery-level-field {
-    -fx-pref-width: 6em;
-}
-
 /* the away periods entered for specific days, and their entry */
 .away-list {
     -fx-spacing: 0.2em;
@@ -363,7 +304,6 @@
 }
 
 .away-kinds,
-.away-distance-row,
 .away-actions {
     -fx-hgap: 0.75em;
     -fx-vgap: 0.4em;
@@ -398,8 +338,6 @@
 .chip.solar .label { -fx-text-fill: -solar-text; }
 .chip.grid { -fx-background-color: -grid-soft; }
 .chip.grid .label { -fx-text-fill: -grid-text; }
-.chip.car { -fx-background-color: -car-soft; }
-.chip.car .label { -fx-text-fill: -car-text; }
 
 /* glyphs: small pictures in the colour of their source; one without a source is muted */
 .glyph .glyph-fill { -fx-fill: -muted; }
@@ -409,8 +347,6 @@
 .glyph.solar .glyph-stroke { -fx-stroke: -solar; }
 .glyph.grid .glyph-fill { -fx-fill: -grid; }
 .glyph.grid .glyph-stroke { -fx-stroke: -grid; }
-.glyph.car .glyph-fill { -fx-fill: -car; }
-.glyph.car .glyph-stroke { -fx-stroke: -car; }
 .glyph.warning .glyph-fill { -fx-fill: -danger-text; }
 .glyph.warning .glyph-stroke { -fx-stroke: -danger-text; }
 

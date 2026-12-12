@@ -21,7 +21,7 @@ public final class Glyphs {
     }
 
     /**
-     * The glyph of a source: a sun for solar energy, a bolt for the grid, a battery for the car.
+     * The glyph of a source: a sun for solar energy, a bolt for the grid.
      *
      * @param source the source to draw
      * @return a new 16 px glyph, coloured by dashboard.css
@@ -30,7 +30,7 @@ public final class Glyphs {
         return switch (source) {
             case SOLAR -> glyph("solar", sun());
             case GRID -> glyph("grid", bolt());
-            case CAR -> glyph("car", battery());
+            case CAR -> throw new IllegalArgumentException("The desktop shows no car source");
         };
     }
 
@@ -73,7 +73,7 @@ public final class Glyphs {
      * The CSS class of a source.
      *
      * @param source the source
-     * @return its name in lower case: "solar", "grid", "car"
+     * @return its name in lower case: "solar", "grid"
      */
     public static String styleClass(EnergySource source) {
         return source.name().toLowerCase(Locale.ROOT);
@@ -110,17 +110,6 @@ public final class Glyphs {
                     8 + Math.cos(angle) * 7.6, 8 + Math.sin(angle) * 7.6);
         }
         return parts;
-    }
-
-    private static Node[] battery() {
-        var body = outlined(new Rectangle(1, 4, 12, 8));
-        body.setArcWidth(3);
-        body.setArcHeight(3);
-        var level = new Rectangle(3, 6, 6, 4);
-        level.getStyleClass().add("glyph-fill");
-        var tip = new Rectangle(13.5, 6.5, 1.8, 3);
-        tip.getStyleClass().add("glyph-fill");
-        return new Node[] {body, level, tip};
     }
 
     private static Node[] bolt() {

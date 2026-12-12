@@ -5,7 +5,7 @@ import java.time.LocalTime;
 import java.util.Optional;
 
 /**
- * A time of day as hours and minutes in a field of Settings or set-up, such as the charging hours and the weekly away
+ * A time of day as hours and minutes in a field of Settings or set-up, such as the weekly away
  * periods. The field shows it on the system's 12- or 24-hour clock, as {@link Messages#time(LocalTime)} writes it, and
  * reads either clock whatever the system's, as {@link Messages#readTime(String)} does: "19:30", "7:30 pm" and "7:30
  * p.m." are the same time, and "7:30" without a marker is 07:30. The settings file keeps it as {@code HH:mm} on a
