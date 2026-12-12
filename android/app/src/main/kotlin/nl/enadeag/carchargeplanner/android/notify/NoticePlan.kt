@@ -26,9 +26,6 @@ enum class LockScreen {
 
     /** "Charge window soon": the notification says no times or settings there. */
     WINDOW_SOON,
-
-    /** The notification's own title, which holds nothing private. */
-    TITLE,
 }
 
 /** What a tap on a notification opens. */

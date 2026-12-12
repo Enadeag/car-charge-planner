@@ -60,7 +60,7 @@ internal fun summary(page: SettingsPage, config: EngineConfig, session: Settings
         SettingsPage.LOCATION -> system.place().map { it.text() }.orElse(null)
             ?: stringResource(R.string.settings_location_summary, numbers.write(system.location().latitude(), 4),
                 numbers.write(system.location().longitude(), 4))
-        SettingsPage.CAR_AND_HOUSE -> stringResource(R.string.settings_car_house_summary,
+        SettingsPage.HOUSE -> stringResource(R.string.settings_house_summary,
             numbers.write(system.house().baseloadKw() * 24, 1))
         SettingsPage.CHARGER -> {
             val charger = system.charger()
@@ -166,7 +166,7 @@ internal fun LocationPage(session: SettingsSession, edits: Edits, problems: Prob
  * @param problems the page's fields in order, for the focus after Save
  */
 @Composable
-internal fun CarAndHousePage(house: HouseForm, edits: Edits, problems: ProblemFocus) {
+internal fun HousePage(house: HouseForm, edits: Edits, problems: ProblemFocus) {
     val shown by house.problems.collectAsStateWithLifecycle()
     val baseload = HouseForm.Field.BASELOAD
     NumberField(stringResource(R.string.household_use), stringResource(R.string.household_use_hint),

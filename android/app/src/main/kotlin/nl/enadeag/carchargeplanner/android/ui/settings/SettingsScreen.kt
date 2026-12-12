@@ -188,7 +188,7 @@ private fun PageScreen(session: SettingsSession, page: SettingsPage, snackbars: 
         when (page) {
             SettingsPage.SOLAR -> SolarPage(forms.panels, edits, problems)
             SettingsPage.LOCATION -> LocationPage(session, edits, problems)
-            SettingsPage.CAR_AND_HOUSE -> CarAndHousePage(forms.house, edits, problems)
+            SettingsPage.HOUSE -> HousePage(forms.house, edits, problems)
             SettingsPage.CHARGER -> ChargerPage(forms.charger, edits, problems)
             SettingsPage.FORECAST -> ForecastPage(session, edits, problems, wifiOnly)
             SettingsPage.AWAY -> AwayPage(forms.away, edits, problems)
@@ -285,7 +285,7 @@ private tailrec fun Context.activity(): Activity? = when (this) {
 internal fun SettingsPage.title(): Int = when (this) {
     SettingsPage.SOLAR -> R.string.settings_solar
     SettingsPage.LOCATION -> R.string.settings_location
-    SettingsPage.CAR_AND_HOUSE -> R.string.settings_car_house
+    SettingsPage.HOUSE -> R.string.settings_house
     SettingsPage.CHARGER -> R.string.settings_charger
     SettingsPage.FORECAST -> R.string.settings_forecast
     SettingsPage.AWAY -> R.string.settings_away
@@ -301,7 +301,7 @@ internal fun SettingsPage.title(): Int = when (this) {
 internal fun SettingsPage.icon(): ImageVector = when (this) {
     SettingsPage.SOLAR -> SettingsIcons.SolarPower
     SettingsPage.LOCATION -> Icons.Filled.LocationOn
-    SettingsPage.CAR_AND_HOUSE -> SettingsIcons.ElectricCar
+    SettingsPage.HOUSE -> SettingsIcons.ElectricCar
     SettingsPage.CHARGER -> SettingsIcons.EvStation
     SettingsPage.FORECAST -> SettingsIcons.WbCloudy
     SettingsPage.AWAY -> SettingsIcons.EventBusy

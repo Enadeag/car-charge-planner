@@ -14,7 +14,7 @@ class SourceColoursTest {
     fun everySourcesTextReachesFourAndAHalfToOneOnItsContainer(dark: Boolean) {
         val colours = SourceColours.of(dark)
 
-        for ((source, pair) in mapOf("solar" to colours.solar, "grid" to colours.grid, "car" to colours.car)) {
+        for ((source, pair) in mapOf("solar" to colours.solar, "grid" to colours.grid)) {
             assertThat(contrast(pair.text, pair.container)).`as`("the contrast of %s in %s", source,
                 if (dark) "dark" else "light").isGreaterThanOrEqualTo(4.5)
         }
@@ -25,8 +25,8 @@ class SourceColoursTest {
     fun theSourcesAreTwoByTwoApartInTheirContainers(dark: Boolean) {
         val colours = SourceColours.of(dark)
 
-        assertThat(setOf(colours.solar.container, colours.grid.container, colours.car.container)).hasSize(3)
-        assertThat(setOf(colours.solar.text, colours.grid.text, colours.car.text)).hasSize(3)
+        assertThat(colours.solar.container).isNotEqualTo(colours.grid.container)
+        assertThat(colours.solar.text).isNotEqualTo(colours.grid.text)
     }
 
     @ParameterizedTest
@@ -34,7 +34,7 @@ class SourceColoursTest {
     fun eachSourceHasItsOwnColours(dark: Boolean) {
         val colours = SourceColours.of(dark)
 
-        assertThat(EnergySource.entries.map { colours.of(it) }).containsExactly(colours.solar, colours.grid, colours.car)
+        assertThat(EnergySource.entries.map { colours.of(it) }).containsExactly(colours.solar, colours.grid)
     }
 
     @ParameterizedTest
@@ -54,7 +54,7 @@ class SourceColoursTest {
         assertThat(ChartInk.entries.associateWith(chart::of)).isEqualTo(mapOf(ChartInk.GROUND to chart.ground,
             ChartInk.TEXT to chart.text, ChartInk.MUTED to chart.muted, ChartInk.GRID_LINE to chart.gridLine,
             ChartInk.SOLAR to chart.solar, ChartInk.SOLAR_AREA to chart.solarArea, ChartInk.CAR to chart.car,
-            ChartInk.CAR_AREA to chart.carArea, ChartInk.CAR_AFTER to chart.carAfter))
+            ChartInk.CAR_AREA to chart.carArea))
     }
 
     @ParameterizedTest
@@ -62,7 +62,6 @@ class SourceColoursTest {
     fun everyInkOfTheChartsIsAColourOfItsOwn(dark: Boolean) {
         val chart = SourceColours.of(dark).chart
 
-        // the level after charging, filled in the ground's colour, would look as empty as the track
         assertThat(ChartInk.entries.map(chart::of).toSet()).hasSize(ChartInk.entries.size)
     }
 
@@ -70,10 +69,9 @@ class SourceColoursTest {
     @ValueSource(booleans = [false, true])
     fun theChartsTextsReachFourAndAHalfToOneAndTheirLinesAndMarksThreeToOneOnTheirGround(dark: Boolean) {
         val chart = SourceColours.of(dark).chart
-        val texts = mapOf("text" to chart.of(ChartInk.TEXT), "muted" to chart.of(ChartInk.MUTED),
-            "battery levels" to chart.carText)
-        val marks = mapOf("solar line" to ChartInk.SOLAR, "window mark and battery level" to ChartInk.CAR,
-            "baseload line and the track's outline" to ChartInk.MUTED, "now line and battery marks" to ChartInk.TEXT)
+        val texts = mapOf("text" to chart.of(ChartInk.TEXT), "muted" to chart.of(ChartInk.MUTED))
+        val marks = mapOf("solar line" to ChartInk.SOLAR, "window mark" to ChartInk.CAR,
+            "baseload line" to ChartInk.MUTED, "now line" to ChartInk.TEXT)
         val ground = chart.of(ChartInk.GROUND)
 
         texts.forEach { (name, colour) ->
@@ -84,13 +82,5 @@ class SourceColoursTest {
             assertThat(contrast(chart.of(ink), ground)).`as`("the contrast of %s in %s", name,
                 if (dark) "dark" else "light").isGreaterThanOrEqualTo(3.0)
         }
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = [false, true])
-    fun theBatteryLevelStandsOutThreeToOneFromTheEmptyTrack(dark: Boolean) {
-        val chart = SourceColours.of(dark).chart
-
-        assertThat(contrast(chart.of(ChartInk.CAR), chart.of(ChartInk.GRID_LINE))).isGreaterThanOrEqualTo(3.0)
     }
 }

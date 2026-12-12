@@ -16,7 +16,7 @@ enum class SetUpStep {
     CHECK;
 
     /**
-     * The step's place, for "step 3 of 7".
+     * The step's place, for "step 3 of 6".
      *
      * @return from 1 for the first step to the number of steps for the last
      */

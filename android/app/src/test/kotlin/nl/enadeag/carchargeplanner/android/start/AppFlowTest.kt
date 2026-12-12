@@ -195,7 +195,7 @@ class AppFlowTest {
         val access = FakeEngineAccess(StartState.Ready(config))
         val flow = settingsFromThePlannedHome(access)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         session.save()
         runCurrent()
@@ -227,7 +227,7 @@ class AppFlowTest {
         val handle = SavedStateHandle()
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.Unusable("engine.json", "not valid JSON")
 
@@ -254,7 +254,7 @@ class AppFlowTest {
         val settings = (flow.screen.value as AppFlow.Screen.Settings).session
         settings.open(SettingsPage.LOCATION)
         settings.back()
-        settings.open(SettingsPage.CAR_AND_HOUSE)
+        settings.open(SettingsPage.HOUSE)
         settings.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.Unusable("engine.json", "not valid JSON")
         settings.save()
@@ -277,7 +277,7 @@ class AppFlowTest {
         runCurrent()
         val later = flow.screen.value as AppFlow.Screen.Settings
         assertThat(later.page).isNull()
-        later.session.open(SettingsPage.CAR_AND_HOUSE)
+        later.session.open(SettingsPage.HOUSE)
         assertThat(later.session.forms.house.text(HouseForm.Field.BASELOAD)).isEqualTo("12.0")
     }
 
@@ -310,7 +310,7 @@ class AppFlowTest {
         val handle = SavedStateHandle()
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         session.back()
         session.discard()
@@ -351,7 +351,7 @@ class AppFlowTest {
         val handle = SavedStateHandle()
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.NotSetUp
         val kept = handle.afterTheSystemEndedTheApp()
@@ -373,7 +373,7 @@ class AppFlowTest {
         val handle = SavedStateHandle()
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.NewerVersion("version 99")
         val kept = handle.afterTheSystemEndedTheApp()

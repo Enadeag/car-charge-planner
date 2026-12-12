@@ -81,16 +81,16 @@ class SettingsSessionTest {
     @Test
     fun backWithEditsAsksAndKeepEditingStaysWithTheEdits() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         session.back()
         assertThat(session.discardAsked.value).isTrue()
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         session.keepEditing()
 
         assertThat(session.discardAsked.value).isFalse()
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         assertThat(session.forms.house.text(HouseForm.Field.BASELOAD)).isEqualTo("18")
         assertThat(access.written).isEmpty()
     }
@@ -98,7 +98,7 @@ class SettingsSessionTest {
     @Test
     fun discardGoesToTheListAndThePageOpensAgainWithTheStoredValuesAndNoProblems() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "lots")
         session.save()
         assertThat(session.forms.house.problems.value).isNotEmpty()
@@ -106,7 +106,7 @@ class SettingsSessionTest {
 
         session.discard()
         assertThat(session.page.value).isNull()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
 
         assertThat(session.forms.house.text(HouseForm.Field.BASELOAD)).isEqualTo("12.0")
         assertThat(session.forms.house.problems.value).isEmpty()
@@ -118,7 +118,7 @@ class SettingsSessionTest {
     fun saveStoresOnlyThePageAndKeepsItOpenWithoutEdits() = runTest {
         val saves = Saves(access, backgroundScope)
         val session = session(saves = saves)
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         session.save()
@@ -126,7 +126,7 @@ class SettingsSessionTest {
 
         assertThat(storedNow().system().house().baseloadKw()).isEqualTo(0.75)
         assertThat(storedNow().planning()).isEqualTo(stored.planning())
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         assertThat(session.saving.value).isEqualTo(SettingsSession.SaveState.Saved)
         assertThat(session.forms.house.isEdited()).isFalse()
         assertThat(session.config.value).isEqualTo(storedNow())
@@ -139,7 +139,7 @@ class SettingsSessionTest {
     @Test
     fun aRefusedValueShowsItsProblemSavesNothingAndCountsAsShown() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "lots")
 
         session.save()
@@ -155,7 +155,7 @@ class SettingsSessionTest {
     @Test
     fun backWaitsWhileThePageSaves() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         val gate = CompletableDeferred<Unit>()
         access.readGate = gate
@@ -164,7 +164,7 @@ class SettingsSessionTest {
         runCurrent()
         session.back()
 
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         assertThat(session.discardAsked.value).isFalse()
         gate.complete(Unit)
         runCurrent()
@@ -174,7 +174,7 @@ class SettingsSessionTest {
     @Test
     fun aFailedWriteSaysWhyAndKeepsTheEdits() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.writeFails = true
 
@@ -189,7 +189,7 @@ class SettingsSessionTest {
     @Test
     fun sayingASavedMessageWasShownLeavesAFailureStanding() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.writeFails = true
         session.save()
@@ -315,7 +315,7 @@ class SettingsSessionTest {
         val session = SettingsSession(handle, NumberText(Locale.ENGLISH), { amsterdam }, { "en" }, access,
             Saves(access, backgroundScope), phone, backgroundScope,
             StandardTestDispatcher(testScheduler), named, { }) { }
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         session.save()
@@ -536,7 +536,7 @@ class SettingsSessionTest {
     @Test
     fun anotherPageSavesAsBeforeWhileAPlainHttpAddressIsStored() = runTest {
         val session = sessionOverAStoredPlainHttpAddress()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         session.save()
@@ -619,7 +619,7 @@ class SettingsSessionTest {
     @Test
     fun aSaveOverAFileOfANewerVersionHandsItOn() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.NewerVersion("version 99")
 
@@ -676,7 +676,7 @@ class SettingsSessionTest {
     fun anotherSavesOutcomeLeavesThePagesEditsAlone() = runTest {
         val saves = Saves(access, backgroundScope)
         val session = session(saves = saves)
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         val lisbon = Coordinates(38.72, -9.14)
@@ -694,7 +694,7 @@ class SettingsSessionTest {
     @Test
     fun aSavedValueShowsAsStored() = runTest {
         val session = session()
-        session.open(SettingsPage.CAR_AND_HOUSE)
+        session.open(SettingsPage.HOUSE)
         session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
 
         session.save()
@@ -723,7 +723,7 @@ class SettingsSessionTest {
                     forms.location.choose(ZoneId.of("Europe/Lisbon"))
                     session.places.edit("Utrecht")
                 }
-                SettingsPage.CAR_AND_HOUSE -> forms.house.edit(HouseForm.Field.BASELOAD, "18")
+                SettingsPage.HOUSE -> forms.house.edit(HouseForm.Field.BASELOAD, "18")
                 SettingsPage.CHARGER -> forms.charger.edit(ChargerForm.Field.MAX_CURRENT, "20")
                 SettingsPage.FORECAST -> {
                     forms.forecast.choosePrimary(forecastSolar)

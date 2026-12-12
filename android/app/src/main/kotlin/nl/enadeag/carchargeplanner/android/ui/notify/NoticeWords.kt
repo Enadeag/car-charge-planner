@@ -27,7 +27,7 @@ internal class NoticeWords(private val resources: Resources, private val locale:
 
     /**
      * @param lockScreen what a locked screen shows of it, as its [NoticePlan] says
-     * @return its title, its text, and what a locked screen shows: "Charge window soon", or the title
+     * @return its title, its text, and what a locked screen shows: "Charge window soon"
      */
     fun of(notice: Notice, lockScreen: LockScreen): NoticeText {
         val words = DashboardWords(resources, locale, twentyFour, notice.zone())
@@ -36,7 +36,6 @@ internal class NoticeWords(private val resources: Resources, private val locale:
         }
         val shown = when (lockScreen) {
             LockScreen.WINDOW_SOON -> text(R.string.notice_window_soon)
-            LockScreen.TITLE -> title
         }
         return NoticeText(title, body, shown)
     }

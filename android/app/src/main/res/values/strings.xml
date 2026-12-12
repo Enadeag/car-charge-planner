@@ -27,7 +27,7 @@
   <string name="setup_refused">Some values need attention: see the marked fields.</string>
 
   <string name="setup_welcome_title">Welcome</string>
-  <string name="setup_welcome_intro">This app tells you when to charge your electric car, so that as much of its power as possible comes from your own solar panels. It needs a few facts about your home and your car, and takes a few minutes.</string>
+  <string name="setup_welcome_intro">This app tells you when to charge your electric car, so that as much of its power as possible comes from your own solar panels. It needs a few facts about your home, your solar panels and your charger, and takes a few minutes.</string>
   <string name="setup_welcome_privacy_title">What leaves your phone</string>
   <!-- %1$s the forecast provider's name, such as Open-Meteo -->
   <string name="setup_welcome_privacy">%1$s, the forecast provider, gets your home\'s location and time zone and the tilt and direction of your panels, to make the forecast. The place you type in the next step goes to %1$s too, to find it. Like any website, %1$s also sees your phone\'s internet address.</string>
@@ -150,7 +150,7 @@
 
   <string name="setup_away_title">Away periods</string>
   <string name="setup_away_intro">Optional: the periods the car is away make the plan better, and you can also set them later in Settings. If you drive to work, add them here.</string>
-  <!-- the house's own use, under More settings on the Car and house page -->
+  <!-- the house's own use, under More settings on the House page -->
   <string name="household_use">Household use</string>
   <string name="household_use_hint">kWh per day, without charging the car. Your energy supplier shows your use per day.</string>
   <string name="away_heading">Weekly away periods</string>
@@ -356,7 +356,7 @@
   <string name="settings_title">Settings</string>
   <string name="settings_solar">Solar panels</string>
   <string name="settings_location">Location</string>
-  <string name="settings_car_house">Car and house</string>
+  <string name="settings_house">House</string>
   <string name="settings_charger">Charger</string>
   <string name="settings_forecast">Forecast</string>
   <string name="settings_away">Away</string>
@@ -371,7 +371,7 @@
        numbers have a decimal comma puts a semicolon between them -->
   <string name="settings_location_summary">%1$s, %2$s</string>
   <!-- %1$s the household use in kWh per day, written already -->
-  <string name="settings_car_house_summary">Household use %1$s kWh per day</string>
+  <string name="settings_house_summary">Household use %1$s kWh per day</string>
   <!-- %1$s the phases, such as "Three phases"; %2$d the minimum and %3$d the maximum charge current in A -->
   <string name="settings_charger_summary">%1$s, %2$d to %3$d A</string>
   <!-- %1$s the primary provider's name; %2$s the fallback provider's -->
@@ -384,7 +384,6 @@
     <item quantity="other">%1$d periods a week</item>
   </plurals>
   <string name="settings_away_none">None</string>
-  <!-- %1$s the target and %2$s the minimum charge level, written already, such as 80 -->
 
   <!-- Save while it saves, on a Settings page -->
   <string name="saving">Saving…</string>
