@@ -4,20 +4,17 @@ import static nl.enadeag.carchargeplanner.engine.forecast.FakeProvider.error;
 import static nl.enadeag.carchargeplanner.engine.forecast.FakeProvider.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
-import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.TripConversion;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
+import nl.enadeag.carchargeplanner.engine.config.House;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.config.TypicalValues;
@@ -42,13 +39,8 @@ import nl.enadeag.carchargeplanner.engine.forecast.providers.ForecastSolar;
 import nl.enadeag.carchargeplanner.engine.forecast.providers.OpenMeteo;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcement;
-import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck;
-import nl.enadeag.carchargeplanner.engine.notify.Notice;
-import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.Departure;
+import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
@@ -99,7 +91,6 @@ class EngineTest {
 
     private final LockableKeychain keychain = new LockableKeychain();
     private final List<Announcement> told = new ArrayList<>();
-    private final List<Notice> checks = new ArrayList<>();
     private final List<Outlook> rounds = new ArrayList<>();
     private FakeProvider main;
     private FakeProvider backup;
@@ -149,7 +140,7 @@ class EngineTest {
         return new Engine(new ConfigFile(config, FILES, clock), service, known, apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
                 new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
-                new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock, announcer(clock));
+                clock, announcer(clock));
     }
 
     /** A round that may ask the providers, as the desktop makes every minute; its outlook goes to {@link #rounds}. */
@@ -167,13 +158,7 @@ class EngineTest {
     /** Kept in the test's folder, so a new engine is like the app after a restart. */
     private Announcer announcer(Clock clock) {
         return new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, clock),
-                new ToldChecks(folder.resolve("battery-checks.json"), FILES, clock), notice -> {
-                    if (notice instanceof Announcement announcement) {
-                        told.add(announcement);
-                    } else {
-                        checks.add(notice);
-                    }
-                });
+                notice -> told.add((Announcement) notice));
     }
 
     private Engine engine(Clock clock) {
@@ -200,71 +185,34 @@ class EngineTest {
 
         assertThat(planned.zone()).isEqualTo(BRUSSELS);
         assertThat(planned.days()).extracting(day -> day.date()).containsExactly(DAY, DAY.plusDays(1));
-        assertThat(planned.batteryLevelPct()).isEqualTo(Engine.ASSUMED_BATTERY_PCT);
         // 4 kW less the 0.5 kW house, times the 0.85 margin: 2.975 kW. 13 A (2.99 kW) on one phase takes a little
         // from the grid, within the 0.2 kWh the example allows
         var window = planned.nextWindow().orElseThrow();
         assertThat(window.start()).isEqualTo(DAY.atTime(10, 0).atZone(BRUSSELS).toInstant());
         assertThat(window.amps()).isEqualTo(13);
-        assertThat(planned.gridAdvice()).isEmpty();
+        // however full the car is, the window covers all the sun while the car is home
+        assertThat(window.end()).isEqualTo(DAY.atTime(16, 0).atZone(BRUSSELS).toInstant());
     }
 
     @Test
     void theNextPlanUsesASavedConfig() throws ConfigProblem, IOException {
         var engine = engine(clockAt(7));
         var stored = engine.config();
-        var changed = stored.withPlanning(new PlanningPreferences(new Percent(40), new Percent(90), 0.85, 0.2,
-                Duration.ofMinutes(45), Duration.ofMinutes(15)));
+        var changed = stored.withPlanning(new PlanningPreferences(0.85, 0.2, Duration.ofMinutes(45),
+                Duration.ofMinutes(15))).withSystem(stored.system().withHouse(new House(0.9)), stored.typical());
 
         engine.saveConfig(changed);
 
         assertThat(engine.config()).isEqualTo(changed);
-        var planned = planned(engine);
-        assertThat(planned.minimumPct()).isEqualTo(new Percent(40));
-        assertThat(planned.targetPct()).isEqualTo(new Percent(90));
-    }
-
-    @Test
-    void anEnteredBatteryLevelIsWhereTheNextPlanStartsAlsoAfterARestart() throws IOException {
-        engine(clockAt(7)).setBatteryLevel(new Percent(72));
-
-        var planned = planned(engine(clockAt(8)));
-
-        assertThat(planned.batteryLevelPct()).isEqualTo(new Percent(72));
-        assertThat(planned.batteryAssumed()).isFalse();
-        assertThat(planned.days().get(0).startLevelPct()).isEqualTo(new Percent(72));
-    }
-
-    @Test
-    void aDriveThatLeftAfterTheEnteredLevelComesOffItInTheNextPlan() throws IOException {
-        // 100 km take 34.5 % of the 60 kWh battery; 40 km a day take 12 %, 2.5 % from 07:00 to 12:00 (#624)
-        var engine = engine(clockAt(7));
-        engine.setBatteryLevel(new Percent(72));
-        engine.addAwayPeriod(new OneOffAwayPeriod(DAY.atTime(8, 0).atZone(BRUSSELS).toInstant(),
-                DAY.atTime(10, 0).atZone(BRUSSELS).toInstant()).withDistance(100));
-
-        var planned = planned(engine(clockAt(12)));
-
-        assertThat(planned.batteryLevelPct()).isEqualTo(new Percent(72));
-        assertThat(planned.days().get(0).startLevelPct().value()).isCloseTo(35, within(1e-9));
-    }
-
-    @Test
-    void untilALevelIsEnteredThePlanSaysItsLevelIsAssumed() {
-        var planned = planned(engine(clockAt(7)));
-
-        assertThat(planned.batteryAssumed()).isTrue();
-        assertThat(planned.days().get(0).startLevelPct()).isEqualTo(Engine.ASSUMED_BATTERY_PCT);
+        assertThat(planned(engine).baseloadKw()).isEqualTo(0.9);
     }
 
     @Test
     void thePlanCarriesWhatTheChartsDraw() {
         var planned = planned(engine(clockAt(7)));
 
-        // the example's house, minimum and target
+        // the example's house
         assertThat(planned.baseloadKw()).isEqualTo(0.5);
-        assertThat(planned.minimumPct()).isEqualTo(new Percent(30));
-        assertThat(planned.targetPct()).isEqualTo(new Percent(80));
         var today = planned.days().get(0).forecast();
         assertThat(today).hasSize(24);
         assertThat(today.get(0).start()).isEqualTo(DAY.atStartOfDay(BRUSSELS).toInstant());
@@ -319,19 +267,6 @@ class EngineTest {
     }
 
     @Test
-    void theOutlookAdvisesAGridChargeWhenTheBatteryWouldEndADayBelowTheMinimum() {
-        main.script(steps(days(3, 0)));
-        var planned = planned(engine(clockAt(7)));
-
-        // without sun the example's 12 % a day of driving takes the battery from 50 % to 17.5 % on the third day,
-        // below the minimum of 30 %
-        var advice = planned.gridAdvice().orElseThrow();
-        assertThat(advice.day()).isEqualTo(DAY.plusDays(2));
-        assertThat(advice.endLevelPct()).isCloseTo(17.5, within(1e-9));
-        assertThat(advice.window()).isPresent();
-    }
-
-    @Test
     void theNextWindowIsTomorrowsOnceTodaysHasEnded() {
         var window = planned(engine(clockAt(17))).nextWindow().orElseThrow();
         assertThat(window.start()).isEqualTo(DAY.plusDays(1).atTime(10, 0).atZone(BRUSSELS).toInstant());
@@ -373,7 +308,7 @@ class EngineTest {
 
     @Test
     void aConfigFileOfANewerVersionCannotBeUsedForThatReason() throws IOException {
-        Files.writeString(config, Files.readString(config).replace("\"version\": 2", "\"version\": 3"));
+        Files.writeString(config, Files.readString(config).replace("\"version\": 3", "\"version\": 4"));
 
         assertThat(engine(clockAt(7)).outlook()).isInstanceOfSatisfying(Outlook.ConfigUnusable.class,
                 unusable -> assertThat(unusable.kind()).isEqualTo(ConfigProblem.Kind.NEWER_VERSION));
@@ -458,8 +393,7 @@ class EngineTest {
     void aPlansTodayIsTheDayItWasMadeInTheHomesTimeZone(Instant madeAt, LocalDate today) {
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH,
                 ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
-        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), new Percent(50), true, Optional.empty(),
-                List.of(), source, 0.4, new Percent(30), new Percent(80));
+        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), source, 0.4);
         assertThat(planned.today()).isEqualTo(today);
     }
 
@@ -468,8 +402,7 @@ class EngineTest {
         var madeAt = Instant.parse("2026-07-03T05:00:00Z");
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", madeAt, Freshness.FRESH, ProviderRole.PRIMARY,
                 "", Optional.empty(), List.of(), Optional.empty());
-        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), new Percent(50), true, Optional.empty(), List.of(), source, 0.4,
-                new Percent(30), new Percent(80));
+        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(), source, 0.4);
         assertThat(planned.nextWindow()).isEmpty();
     }
 
@@ -482,10 +415,8 @@ class EngineTest {
                 10, 2.3, 4.6, 0);
         var next = new Window(madeAt.plus(Duration.ofHours(1)),
                 madeAt.plus(Duration.ofHours(3)), 10, 2.3, 4.6, 0);
-        var day = DayPlans.of(DAY, new Percent(50), List.of(ended, next),
-                new Percent(60), new Percent(80), new Percent(50), 10, List.of());
-        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(day), new Percent(50), true, Optional.empty(), List.of(), source,
-                0, new Percent(30), new Percent(80));
+        var day = new DayPlan(DAY, List.of(ended, next), List.of());
+        var planned = new Outlook.Planned(madeAt, BRUSSELS, List.of(day), source, 0);
 
         assertThat(planned.nextWindow()).contains(next);
     }
@@ -544,7 +475,6 @@ class EngineTest {
 
         assertThat(preview).isInstanceOfSatisfying(Outlook.Planned.class, planned -> {
             assertThat(planned.forecastSource().attribution()).isEqualTo("Forecast by Needy");
-            assertThat(planned.minimumPct()).isEqualTo(PlanningPreferences.RECOMMENDED.minimumPct());
             assertThat(planned.nextWindow()).isPresent();
         });
         assertThat(needy.calls).extracting(call -> call.settings().get("api_key")).containsExactly("TYPED-KEY");
@@ -636,8 +566,7 @@ class EngineTest {
                 apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, clock),
                 new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, clock), clock),
-                new BatteryFile(folder.resolve("battery.json"), FILES, clock), clock,
-                announcer(clock));
+                clock, announcer(clock));
         withoutKeychain.applyKeyChanges(KeyChanges.entering(new Secrets(Map.of(new ProviderId("main"), Map.of("api_key", "x")))));
         assertThat(withoutKeychain.keyStorage()).isEqualTo(KeyStorage.FILE);
     }
@@ -693,7 +622,6 @@ class EngineTest {
     void theOwnerIsToldOnceAheadOfTheWindowWhatToSet() {
         startedAt(clockAt(9, 50));
         var announcement = told.get(0);
-        assertThat(announcement.kind()).isEqualTo(AnnouncementKind.SOLAR_WINDOW);
         assertThat(announcement.window().start()).isEqualTo(DAY.atTime(10, 0).atZone(BRUSSELS).toInstant());
         assertThat(announcement.window().amps()).isEqualTo(13);
 
@@ -709,21 +637,6 @@ class EngineTest {
         assertThat(((Outlook.Planned) outlook).nextWindow()).hasValueSatisfying(window ->
                 assertThat(window.start()).isEqualTo(DAY.atTime(10, 0).atZone(BRUSSELS).toInstant()));
         assertThat(told).isEmpty(); // within the lead time, yet only a round announces
-    }
-
-    @Test
-    void theOwnerIsToldAheadOfTheGridAdvicesWindowToo() throws IOException {
-        // without sun, 35 % falls below the minimum of 30 % that day: the grid charge starts at 07:00, the start of
-        // the charging hours
-        main.script(steps(days(3, 0)));
-        var seven = DAY.plusDays(1).atTime(7, 0).atZone(BRUSSELS).toInstant();
-        var engine = engine(Clock.fixed(seven.minus(Duration.ofMinutes(10)), ZoneOffset.UTC), main, backup);
-        engine.setBatteryLevel(new Percent(35));
-
-        round(engine);
-
-        assertThat(told).extracting(Announcement::kind, announcement -> announcement.window().start())
-                .containsExactly(tuple(AnnouncementKind.GRID_CHARGE, seven));
     }
 
     @Test
@@ -756,34 +669,6 @@ class EngineTest {
         assertThat(told).hasSize(1);
     }
 
-    /** Tomorrow from 09:00 to 17:00, longer than a full battery reaches. */
-    private static final OneOffAwayPeriod LONG_DRIVE_TOMORROW = new OneOffAwayPeriod(
-            DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
-            DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant()).withDistance(300);
-
-    @Test
-    void aRoundAsksOnceOnTheEveningBeforeADepartureWithADistanceToCheckTheBatteryLevel() throws IOException {
-        engine(clockAt(8)).addAwayPeriod(LONG_DRIVE_TOMORROW);
-
-        startedAt(clockAt(18, 59));
-        assertThat(checks).isEmpty();
-
-        startedAt(clockAt(19));
-        startedAt(clockAt(21));
-
-        assertThat(checks).containsExactly(new BatteryCheck(LONG_DRIVE_TOMORROW, new Percent(50), BRUSSELS));
-    }
-
-    @Test
-    void aLevelEnteredThatDayIsNotQuestioned() throws IOException {
-        var engine = engine(clockAt(8));
-        engine.addAwayPeriod(LONG_DRIVE_TOMORROW);
-        engine.setBatteryLevel(new Percent(50));
-
-        startedAt(clockAt(19));
-
-        assertThat(checks).isEmpty();
-    }
 
     @Test
     void anAnnouncedWindowIsPlannedAsItWasAnnouncedWhileItRuns() throws IOException {
@@ -914,19 +799,6 @@ class EngineTest {
 
         assertThat(engine.removeAwayPeriod(morning)).containsExactly(evening);
         assertThat(engine.awayPeriods()).containsExactly(evening);
-    }
-
-    @Test
-    void thePlanHasWhatADepartureWithADistanceNeeds() throws IOException {
-        var engine = engine(clockAt(7));
-        var drive = new OneOffAwayPeriod(DAY.plusDays(1).atTime(9, 0).atZone(BRUSSELS).toInstant(),
-                DAY.plusDays(1).atTime(17, 0).atZone(BRUSSELS).toInstant()).withDistance(100);
-        engine.addAwayPeriod(drive);
-
-        var departures = planned(engine).departures();
-        assertThat(departures).extracting(Departure::away).containsExactly(drive);
-        // 30 % + 100 km at 0.207 kWh of the 60 kWh battery + the day's 40 km at 0.18 kWh
-        assertThat(departures.get(0).requiredPct()).isCloseTo(30 + 34.5 + 12, within(1e-9));
     }
 
     @Test
@@ -1088,18 +960,6 @@ class EngineTest {
 
         assertThat(told).hasSize(1);
         assertThat(due).isEmpty(); // tomorrow's 09:45 is long after 15:50, when this forecast is 6 hours old
-    }
-
-    @Test
-    void theGridAdvicesWindowIsDueToo() throws IOException {
-        // without sun, 35 % falls below the minimum of 30 %: the grid charge starts at 07:00 tomorrow
-        main.script(steps(days(3, 0)));
-        var six = DAY.plusDays(1).atTime(6, 0).atZone(BRUSSELS).toInstant();
-        var engine = engine(Clock.fixed(six, ZoneOffset.UTC), main, backup);
-        engine.setBatteryLevel(new Percent(35));
-
-        assertThat(engine.nextNoticeDue(engine.round(ForecastUse.ASK_PROVIDERS)))
-                .contains(DAY.plusDays(1).atTime(6, 45).atZone(BRUSSELS).toInstant());
     }
 
     @Test

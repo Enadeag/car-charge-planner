@@ -1,23 +1,17 @@
 package nl.enadeag.carchargeplanner.engine.notify;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import nl.enadeag.carchargeplanner.LogCapture;
-import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.Departure;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy;
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
@@ -71,18 +65,16 @@ class AnnouncerTest {
     }
 
     private static DayPlan day(LocalDate date, Window... windows) {
-        return DayPlans.of(date, new Percent(40), List.of(windows), new Percent(55), new Percent(80), new Percent(40),
-                12, List.of());
+        return new DayPlan(date, List.of(windows), List.of());
     }
 
-    /** The example system, which charges on one phase and keeps a minimum of 30 %, with this lead time. */
+    /** The example system, which charges on one phase, with this lead time. */
     private static EngineConfig config(int leadMinutes) {
         try {
             var example = new ConfigFile(Path.of("docs", "example-engine.json"), FILES, CLOCK).read();
             var planning = example.planning();
-            return example.withPlanning(new PlanningPreferences(planning.minimumPct(), planning.targetPct(),
-                    planning.margin(), planning.importToleranceKwh(), planning.minWindow(),
-                    Duration.ofMinutes(leadMinutes)));
+            return example.withPlanning(new PlanningPreferences(planning.margin(), planning.importToleranceKwh(),
+                    planning.minWindow(), Duration.ofMinutes(leadMinutes)));
         } catch (ConfigProblem e) {
             throw new AssertionError(e);
         }
@@ -95,7 +87,6 @@ class AnnouncerTest {
 
     private Announcer announcer() {
         return new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
     }
 
@@ -111,7 +102,6 @@ class AnnouncerTest {
     private List<Window> check(List<DayPlan> days, Instant now) {
         var fresh = new Announcer(
                 new AnnouncedWindows(folder.resolve("fresh-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
-                new ToldChecks(folder.resolve("checks-" + now.getEpochSecond() + ".json"), FILES, CLOCK),
                 notice -> told.add((Announcement) notice));
         return check(fresh, days, now, 15);
     }
@@ -180,53 +170,22 @@ class AnnouncerTest {
     }
 
     @Test
-    void theGridAdvicesWindowIsAnnouncedAsAGridChargeBesideTheSolarWindowsInTheOrderTheyStart() {
-        var solar = window(6, 9);
-        var grid = new Window(at(DAY, 5, 30), at(DAY, 6, 0), 13, 3.0, 0, 1.5);
-        var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
-        var now = at(DAY, 5, 20);
-
-        announcer().announceDue(dayWith(solar), advice, forecast(now, Freshness.FRESH), now, config(60));
-
-        assertThat(told).extracting(Announcement::kind, Announcement::window, Announcement::chargeLimitPct,
-                        Announcement::fillsBattery)
-                .containsExactly(
-                        tuple(AnnouncementKind.GRID_CHARGE, grid, Optional.of(new Percent(32)), false),
-                        tuple(AnnouncementKind.SOLAR_WINDOW, solar, Optional.empty(), false));
-    }
-
-    @Test
-    void aGridChargeThatLeavesTheDayShortIsAnnouncedAsFillingTheBattery() {
-        // the day runs 58 points short and needs 88; the 50 points a full battery takes leave it at -8 %
-        var grid = new Window(at(DAY, 5, 30), at(DAY, 14, 50), 26, 5.98, 0, 55.6);
-        var advice = new GridAdvice(DAY, -58, 88, 55.6, -8, Optional.of(grid), Optional.of(new Percent(100)));
-        var now = at(DAY, 5, 20);
-
-        announcer().announceDue(dayWith(), advice, forecast(now, Freshness.FRESH), now, config(60));
-
-        assertThat(told).extracting(Announcement::kind, Announcement::fillsBattery)
-                .containsExactly(tuple(AnnouncementKind.GRID_CHARGE, true));
-    }
-
-    @Test
-    void aGridChargeThroughTheNightIsAnnouncedOnceBeforeItStartsAndIsStillKnownAfterMidnight() {
-        // Friday 22:00 to Saturday 05:35, for Saturday's dip: told on Friday evening, kept for Saturday's plan
+    void aWindowThroughTheNightIsAnnouncedOnceBeforeItStartsAndIsStillKnownAfterMidnight() {
+        // Friday 22:00 to Saturday 05:35: told on Friday evening, kept for Saturday's plan
         var saturday = DAY.plusDays(1);
-        var grid = new Window(at(DAY, 22, 0), at(saturday, 5, 35), 32, 7.36, 0, 55.3);
-        var advice = new GridAdvice(saturday, -74, 104, 55.3, -3, Optional.of(grid), Optional.of(new Percent(100)));
+        var night = new Window(at(DAY, 22, 0), at(saturday, 5, 35), 32, 7.36, 55.3, 0);
         var evening = at(DAY, 21, 30);
-        var night = at(saturday, 0, 15);
+        var afterMidnight = at(saturday, 0, 15);
 
-        announcer().announceDue(List.of(day(DAY), day(saturday)), advice, forecast(evening, Freshness.FRESH),
-                evening, config(60));
-        assertThat(told).extracting(Announcement::kind, Announcement::window)
-                .containsExactly(tuple(AnnouncementKind.GRID_CHARGE, grid));
+        announcer().announceDue(List.of(day(DAY, night), day(saturday)), forecast(evening, Freshness.FRESH), evening,
+                config(60));
+        assertThat(told).extracting(Announcement::window).containsExactly(night);
         told.clear();
-        var afterMidnight = announcer();
-        afterMidnight.announceDue(List.of(day(saturday)), advice, forecast(night, Freshness.FRESH), night, config(60));
+        var later = announcer();
+        later.announceDue(List.of(day(saturday)), forecast(afterMidnight, Freshness.FRESH), afterMidnight, config(60));
 
         assertThat(told).isEmpty();
-        assertThat(afterMidnight.announced()).containsExactly(grid);
+        assertThat(later.announced()).containsExactly(night);
     }
 
     @Test
@@ -236,7 +195,6 @@ class AnnouncerTest {
         var announcement = told.get(0);
         assertThat(announcement.zone()).isEqualTo(BRUSSELS);
         assertThat(announcement.phases().count()).isEqualTo(1);
-        assertThat(announcement.minimumPct().value()).isEqualTo(30);
     }
 
     @Test
@@ -260,11 +218,11 @@ class AnnouncerTest {
     }
 
     @Test
-    void eachAnnouncementIsLoggedWithItsKindAndItsStartOnlyAtDebug() {
+    void eachAnnouncementIsLoggedWithItsStartOnlyAtDebug() {
         try (var log = LogCapture.of(Announcer.class)) {
             check(dayWith(window(10, 15)), at(DAY, 9, 50));
 
-            assertThat(log.lines()).containsExactly("INFO announced a SOLAR_WINDOW",
+            assertThat(log.lines()).containsExactly("INFO announced a charge window",
                     "FINE that window starts at 2026-07-03T10:00+02:00");
         }
     }
@@ -447,19 +405,6 @@ class AnnouncerTest {
     }
 
     @Test
-    void theGridAdvicesWindowIsDueLikeTheSolarWindows() {
-        var grid = new Window(at(DAY, 5, 30), at(DAY, 6, 0), 13, 3.0, 0, 1.5);
-        var advice = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.of(grid), Optional.of(new Percent(32)));
-        var now = at(DAY, 4, 0);
-
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), advice, forecast(now, Freshness.FRESH), now,
-                config(15))).contains(at(DAY, 5, 15));
-        var withoutWindow = new GridAdvice(DAY, 8, 22, 1.5, 30, Optional.empty(), Optional.empty());
-        assertThat(announcer().nextDue(dayWith(window(6, 9)), withoutWindow,
-                forecast(now, Freshness.FRESH), now, config(15))).contains(at(DAY, 5, 45));
-    }
-
-    @Test
     void nothingIsDueOnAForecastThatCouldNotBeRefreshed() {
         var now = at(DAY, 7, 0);
 
@@ -503,55 +448,5 @@ class AnnouncerTest {
         assertThat(due).contains(Instant.parse("2026-10-25T00:45:00Z"));
         assertThat(due.orElseThrow().atZone(BRUSSELS).toLocalTime()).isEqualTo(LocalTime.of(2, 45));
         assertThat(due.orElseThrow().atZone(BRUSSELS).getOffset()).isEqualTo(ZoneOffset.ofHours(2));
-    }
-
-    /** A departure with a distance on the day after {@link #DAY}, from the given hour until 20:00. */
-    private static Departure departure(int hour) {
-        var away = new OneOffAwayPeriod(at(DAY.plusDays(1), hour, 0), at(DAY.plusDays(1), 20, 0)).withDistance(300);
-        return new Departure(away, 90, 120, new Percent(50));
-    }
-
-    /** The departures the announcer asks a battery check for at each moment, in turn. */
-    private List<List<Instant>> asked(List<Departure> departures, Optional<Instant> entered, Instant... moments) {
-        var asked = new ArrayList<List<Instant>>();
-        var notices = new ArrayList<Notice>();
-        var announcer = new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), notices::add);
-        for (var now : moments) {
-            notices.clear();
-            announcer.askBatteryCheckDue(departures, new PlanLevel(new Percent(50), entered),
-                    forecast(now.minus(Duration.ofMinutes(5)), Freshness.CACHED), now, config(15));
-            asked.add(notices.stream().map(notice -> ((BatteryCheck) notice).departure().start()).toList());
-        }
-        return asked;
-    }
-
-    @ParameterizedTest
-    @CsvSource({"0, 18, 59, false", "0, 19, 0, true", "0, 23, 59, true", "1, 0, 0, false", "1, 7, 0, false"})
-    void theBatteryCheckIsAskedFromTheEveningBeforeADepartureUntilMidnight(int dayAfter, int hour, int minute,
-            boolean expected) {
-        var asked = asked(List.of(departure(9)), Optional.empty(), at(DAY.plusDays(dayAfter), hour, minute));
-
-        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"-1, 23, 59, true", "0, 0, 0, false", "0, 18, 0, false"})
-    void onlyALevelEnteredOnTheDayOfTheCheckSkipsIt(int day, int hour, int minute, boolean expected) {
-        var entered = at(DAY.plusDays(day), hour, minute);
-
-        var asked = asked(List.of(departure(9)), Optional.of(entered), at(DAY, 19, 0));
-
-        assertThat(asked.get(0)).hasSize(expected ? 1 : 0);
-    }
-
-    @Test
-    void twoDeparturesOnOneDayAreEachAskedAboutOnce() {
-        var early = departure(7);
-        var late = departure(15);
-
-        var asked = asked(List.of(early, late), Optional.empty(), at(DAY, 19, 0), at(DAY, 21, 0));
-
-        assertThat(asked).containsExactly(List.of(early.away().start(), late.away().start()), List.of());
     }
 }

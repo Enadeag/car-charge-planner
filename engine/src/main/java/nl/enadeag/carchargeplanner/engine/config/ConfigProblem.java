@@ -30,7 +30,7 @@ public class ConfigProblem extends Exception {
      * @param kind what is wrong with the file; not null
      * @param file the config file's path, as the engine was given it; not null
      * @param detail in English: the system's error for an unreadable file, for an invalid one the setting and what is
-     *     wrong with it, such as "system.car.usableBatteryKwh: must be more than 0", and for one of a newer version
+     *     wrong with it, such as "system.house.baseloadKw: must not be negative", and for one of a newer version
      *     its version and the newest this version reads; empty for a missing file
      */
     public ConfigProblem(Kind kind, Path file, String detail) {

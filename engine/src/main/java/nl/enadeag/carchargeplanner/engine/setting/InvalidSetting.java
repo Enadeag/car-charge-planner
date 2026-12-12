@@ -11,16 +11,12 @@ public class InvalidSetting extends IllegalArgumentException {
     public enum Rule {
         /** The value lies outside the range the setting allows. */
         OUT_OF_RANGE,
-        /** The minimum charge level is not below the target charge level. */
-        NOT_BELOW_TARGET,
         /** The highest current is below the lowest current. */
         BELOW_MINIMUM_CURRENT,
         /** The fallback provider is the primary provider. */
         SAME_AS_PRIMARY,
         /** An away period does not end after it starts on the same day. */
         NOT_AFTER_START,
-        /** The charging hours end at the time they start. */
-        SAME_AS_START,
         /** The number of panels is not a whole number from 1 to 200. */
         PANEL_COUNT_OUT_OF_RANGE,
         /** The power per panel is not a whole number of Wp from 50 to 1000. */

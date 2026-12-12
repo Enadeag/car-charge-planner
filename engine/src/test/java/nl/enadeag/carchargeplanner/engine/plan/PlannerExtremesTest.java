@@ -1,14 +1,11 @@
 package nl.enadeag.carchargeplanner.engine.plan;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.House;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
@@ -28,24 +25,20 @@ class PlannerExtremesTest {
     private static final ZoneId ZONE = ZoneId.of("Europe/Amsterdam");
 
     @Test
-    void aRoundWithTheLargestBatteryAndTheLongestDrivingEndsWithFiniteFigures() {
+    void aRoundWithTheLargestChargerEndsWithFiniteFigures() {
         var day = LocalDate.of(2026, 7, 1);
         var charger = new Charger(Phases.THREE, 1, 80, 400, 1);
-        var system = system(new House(5), new Car(1000, 200, 1000), charger);
-        var preferences = new PlanningPreferences(new Percent(0), new Percent(100), 1, 0, Duration.ofMinutes(1),
-                Duration.ofMinutes(15));
+        var system = system(new House(5), charger);
+        var preferences = new PlanningPreferences(1, 0, Duration.ofMinutes(1), Duration.ofMinutes(15));
         var forecast = new ArrayList<ForecastStep>();
         for (int i = 0; i < 3; i++) {
             forecast.addAll(hourly(day.plusDays(i), hour -> hour >= 6 && hour < 20 ? 100 : 0));
         }
 
-        var days = new Planner(system, preferences, AwayTimes.NONE).plan(forecast, new Percent(0),
-                at(day, 7, ZONE), List.of());
+        var days = new Planner(system, preferences, AwayTimes.NONE).plan(forecast, at(day, 7, ZONE), List.of());
 
         assertThat(days).isNotEmpty();
         for (var planned : days) {
-            assertThat(planned.drivingPct()).as("%s: driving", planned.date()).isFinite();
-            assertThat(planned.drivingShortPct()).as("%s: driving short", planned.date()).isFinite();
             planned.windows().forEach(window -> assertDeliverable(window, charger));
         }
     }
@@ -54,29 +47,23 @@ class PlannerExtremesTest {
     void aWindowAtTheLargestChargerTakesItsWholePower() {
         var zone = ZONE;
         var day = LocalDate.of(2026, 7, 1);
-        var system = system(new House(0), new Car(1000, 1, 0),
-                new Charger(Phases.THREE, 1, 80, 400, 1));
-        var preferences = new PlanningPreferences(new Percent(0), new Percent(100), 1, 0, Duration.ofMinutes(1),
-                Duration.ofMinutes(15));
+        var system = system(new House(0), new Charger(Phases.THREE, 1, 80, 400, 1));
+        var preferences = new PlanningPreferences(1, 0, Duration.ofMinutes(1), Duration.ofMinutes(15));
         var forecast = hourly(day, hour -> hour >= 10 && hour < 14 ? 1e6 : 0);
 
         var days = new Planner(system, preferences, AwayTimes.NONE)
-                .plan(forecast, new Percent(0), at(day, 8, zone), List.of());
+                .plan(forecast, at(day, 8, zone), List.of());
 
-        assertThat(days).singleElement().satisfies(planned -> {
-            assertThat(planned.windows()).containsExactly(new Window(at(day, 10, zone), at(day, 14, zone), 80, 96, 384,
-                    0));
-            assertThat(planned.levelAfterChargingPct().value()).isCloseTo(38.4, within(1e-9));
-        });
+        assertThat(days).singleElement().satisfies(planned -> assertThat(planned.windows())
+                .containsExactly(new Window(at(day, 10, zone), at(day, 14, zone), 80, 96, 384, 0)));
     }
 
     private interface HourlyPower {
         double at(int hourOfDay);
     }
 
-    private static HomeSystem system(House house, Car car, Charger charger) {
-        return new HomeSystem(new Coordinates(0, 0), Optional.empty(), ZONE, List.of(Forecasts.PANELS), house, car,
-                charger);
+    private static HomeSystem system(House house, Charger charger) {
+        return new HomeSystem(new Coordinates(0, 0), Optional.empty(), ZONE, List.of(Forecasts.PANELS), house, charger);
     }
 
     private static List<ForecastStep> hourly(LocalDate day, HourlyPower power) {

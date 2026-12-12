@@ -63,8 +63,8 @@ class ConfigFileTest {
                 new PanelSize.Panels(20, OptionalInt.of(250), Optional.of(Year.of(2013))), 35, 0, 0.14));
         assertThat(config.system().panels().get(0).kwp()).isEqualTo(5.0);
         assertThat(config.system().charger()).isEqualTo(new Charger(Phases.ONE, 6, 16, 230, 0.9));
-        assertThat(config.planning()).isEqualTo(new PlanningPreferences(new Percent(30), new Percent(80), 0.85, 0.2,
-                Duration.ofMinutes(45), Duration.ofMinutes(15)));
+        assertThat(config.planning()).isEqualTo(new PlanningPreferences(0.85, 0.2, Duration.ofMinutes(45),
+                Duration.ofMinutes(15)));
     }
 
     @ParameterizedTest
@@ -93,10 +93,11 @@ class ConfigFileTest {
         "\"phases\": 1,         | \"phases\": 1.5,       | phases",
         "\"phases\": 1,         | \"phases\": true,      | phases",
         "\"phases\": 1,         | \"phases\": \"ONE\",     | phases",
-        "\"minimumPct\": 30,    | \"minimumPct\": \"\",    | minimumPct",
         "\"name\": \"South roof\" | \"name\": 5          | system.panels[0].name",
         "\"house\": { \"baseloadKw\": 0.5 } | \"house\": 0.5 | system.house: must be a JSON object",
         "\"margin\": 0.85,      | \"margin\": 1.5,       | margin",
+        "\"margin\": 0.85,      | \"minimumPct\": 30, \"margin\": 0.85, | unknown setting 'minimumPct'",
+        "\"charger\": {         | \"car\": {\"kmPerDay\": 40}, \"charger\": { | unknown setting 'car'",
         "\"timezone\": \"Europe/Brussels\" | \"timezone\": \"Mars/Base\" | Mars/Base",
         "\"latitude\": 51.0,    | \"latitude\": 120,     | latitude must be between -90 and 90",
         "\"latitude\": 51.0,    | \"latitude\": null,    | latitude",
@@ -104,26 +105,10 @@ class ConfigFileTest {
         "\"longitude\": 5.0,    | \"longitude\": -181,   | longitude must be between -180 and 180",
         "\"longitude\": 5.0,    | \"longitude\": \"east\", | longitude",
         "\"longitude\": 5.0,    | \"longitude\": 5.0, \"location\": {\"latitude\": 1, \"longitude\": 2}, | location",
-        "\"targetPct\": 80,     | ''                     | targetPct",
-        "\"minimumPct\": 30,    | \"minimumPct\": 90,    | minimumPct",
-        "\"minimumPct\": 30,    | \"minimumPct\": -1,    | minimumPct",
-        "\"minimumPct\": 30,    | \"minimumPct\": null,  | minimumPct",
-        "\"minimumPct\": 30,    | \"minimumPct\": \"thirty\", | minimumPct",
-        "\"targetPct\": 80,     | \"targetPct\": 100.5,  | targetPct",
         "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": -5 | notifyLeadMinutes",
-        "\"usableBatteryKwh\": 60 | \"usableBatteryKwh\": 1e400 | usableBatteryKwh",
-        "\"consumptionKwhPer100km\": 18 | \"consumptionKwhPer100km\": 1e400 | consumptionKwhPer100km",
-        "\"kmPerDay\": 40      | \"kmPerDay\": 1e400    | kmPerDay",
         "\"volts\": 230        | \"volts\": 1e400       | volts",
         "\"baseloadKw\": 0.5   | \"baseloadKw\": 1e400  | baseloadKw",
         "\"importToleranceKwh\": 0.2 | \"importToleranceKwh\": 1e400 | importToleranceKwh",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"07:00\", \"end\": \"07:00\"} | planning.chargingHours: chargingHours must end at another time",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"7am\", \"end\": \"22:00\"} | planning.chargingHours.start",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"07:00\", \"end\": \"24:00\"} | planning.chargingHours.end",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"07:00\"} | planning.chargingHours: 'end' is missing",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": 7, \"end\": \"22:00\"} | planning.chargingHours.start",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": {\"from\": \"07:00\", \"end\": \"22:00\"} | unknown setting 'from'",
-        "\"notifyLeadMinutes\": 15 | \"notifyLeadMinutes\": 15, \"chargingHours\": \"07:00-22:00\" | planning.chargingHours: must be a JSON object",
         "\"volts\": 230,        | \"volts\": null,       | volts",
         "\"primary\": \"open-meteo\" | \"primary\": \"\"  | primary",
         "\"primary\": \"open-meteo\" | \"primary\": \"Open Meteo\" | primary",
@@ -156,12 +141,6 @@ class ConfigFileTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "usableBatteryKwh       | 60  | 1001   | system.car: usableBatteryKwh must be from 1 to 1000, not 1001.0",
-        "usableBatteryKwh       | 60  | 0.5    | system.car: usableBatteryKwh must be from 1 to 1000, not 0.5",
-        "consumptionKwhPer100km | 18  | 0.5    | system.car: consumptionKwhPer100km must be from 1 to 200, not 0.5",
-        "consumptionKwhPer100km | 18  | 201    | system.car: consumptionKwhPer100km must be from 1 to 200, not 201.0",
-        "kmPerDay               | 40  | 1000.5 | system.car: kmPerDay must be from 0 to 1000, not 1000.5",
-        "kmPerDay               | 40  | -1     | system.car: kmPerDay must be from 0 to 1000, not -1.0",
         "minAmps                | 6   | 0      | system.charger: minAmps must be from 1 to 80, not 0",
         "minAmps                | 6   | 81     | system.charger: minAmps must be from 1 to 80, not 81",
         "maxAmps                | 16  | 81     | system.charger: maxAmps must be from 1 to 80, not 81",
@@ -184,12 +163,12 @@ class ConfigFileTest {
 
     @Test
     void aNumberInQuotesIsReadAsTheNumber() throws IOException, ConfigProblem {
-        var file = write(Files.readString(EXAMPLE).replace("\"minimumPct\": 30", "\"minimumPct\": \"30\"")
+        var file = write(Files.readString(EXAMPLE).replace("\"margin\": 0.85", "\"margin\": \"0.85\"")
                 .replace("\"phases\": 1", "\"phases\": \"3\""));
 
         var config = new ConfigFile(file, FILES, CLOCK).read();
 
-        assertThat(config.planning().minimumPct()).isEqualTo(new Percent(30));
+        assertThat(config.planning().margin()).isEqualTo(0.85);
         assertThat(config.system().charger().phases()).isEqualTo(Phases.THREE);
     }
 
@@ -210,10 +189,10 @@ class ConfigFileTest {
                 .hasMessageContaining("system.panels[0]").hasMessageContaining("kwp");
     }
 
-    /** Version 1 knew only the peak power; such a file is read as it is, and written back as version 2. */
+    /** Version 1 knew only the peak power; such a file is read as it is, and written back as version 3. */
     @Test
     void aVersionOneFileWithThePeakPowerIsStillRead() throws IOException, ConfigProblem {
-        var file = write(Files.readString(EXAMPLE).replace("\"version\": 2", "\"version\": 1")
+        var file = write(Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 1")
                 .replace(COUNTED, "\"kwp\": 4.2,"));
 
         var config = new ConfigFile(file, FILES, CLOCK).read();
@@ -222,7 +201,7 @@ class ConfigFileTest {
         var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
         copy.write(config);
         var written = StoredJson.parse(Files.readString(folder.resolve("copy.json")));
-        assertThat(written.path("version").intValue()).isEqualTo(2);
+        assertThat(written.path("version").intValue()).isEqualTo(3);
         assertThat(written.path("system").path("panels").path(0).path("kwp").doubleValue()).isEqualTo(4.2);
         assertThat(written.path("system").path("panels").path(0).has("count")).isFalse();
         assertThat(copy.read()).isEqualTo(config);
@@ -281,7 +260,7 @@ class ConfigFileTest {
     void aFileWithoutAPlaceNameHasNoneAndIsWrittenWithoutOne(int version) throws IOException, ConfigProblem {
         var example = Files.readString(EXAMPLE);
         assertThat(example).contains(PLACE);
-        var file = write(example.replace("\"version\": 2", "\"version\": " + version).replace(PLACE, "")
+        var file = write(example.replace("\"version\": 3", "\"version\": " + version).replace(PLACE, "")
                 .replace(COUNTED, "\"kwp\": 5.0,"));
 
         var config = new ConfigFile(file, FILES, CLOCK).read();
@@ -291,7 +270,7 @@ class ConfigFileTest {
         var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
         copy.write(config);
         var written = StoredJson.parse(Files.readString(folder.resolve("copy.json")));
-        assertThat(written.path("version").intValue()).isEqualTo(2);
+        assertThat(written.path("version").intValue()).isEqualTo(3);
         assertThat(written.path("system").has("placeName")).isFalse();
         assertThat(copy.read()).isEqualTo(config);
     }
@@ -350,55 +329,32 @@ class ConfigFileTest {
 
     @Test
     void anUnknownNameIsRefusedWithTheNamesThatAreAllowed() throws IOException {
-        var file = write(Files.readString(EXAMPLE).replace("\"kmPerDay\"", "\"kmPerWeek\""));
+        var file = write(Files.readString(EXAMPLE).replace("\"baseloadKw\"", "\"baseloadKwh\""));
 
         assertThatThrownBy(() -> new ConfigFile(file, FILES, CLOCK).read()).isInstanceOf(ConfigProblem.class)
-                .hasMessage("engine.json: system.car: unknown setting 'kmPerWeek'; allowed are 'usableBatteryKwh', "
-                        + "'consumptionKwhPer100km', 'kmPerDay', 'tripSurchargePct'");
+                .hasMessage("engine.json: system.house: unknown setting 'baseloadKwh'; allowed are 'baseloadKw'");
     }
 
-    private static final String CAR = "\"kmPerDay\": 40";
-
-    private static final String PLANNING = "\"notifyLeadMinutes\": 15";
-
+    /** 0.9 wrote the car, the charge levels and the charging hours (ADR 0013): such a file loads without them. */
     @Test
-    void otherChargingHoursAreReadAndWrittenBack() throws IOException, ConfigProblem {
-        var file = write(Files.readString(EXAMPLE).replace(PLANNING,
-                PLANNING + ", \"chargingHours\": {\"start\": \"20:30\", \"end\": \"01:00\"}"));
-        var config = new ConfigFile(file, FILES, CLOCK).read();
-        var hours = new ChargingHours(LocalTime.of(20, 30), LocalTime.of(1, 0));
-        assertThat(config.planning())
-                .isEqualTo(PlanningFixtures.withChargingHours(PlanningPreferences.RECOMMENDED, hours));
+    void aVersionTwoFileIsReadWithoutTheCarTheLevelsAndTheChargingHoursAndWrittenWithout()
+            throws IOException, ConfigProblem {
+        var file = write(Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 2")
+                .replace("\"charger\": {", "\"car\": {\"usableBatteryKwh\": 0, \"kmPerDay\": \"far\"}, \"charger\": {")
+                .replace("\"margin\": 0.85,", "\"minimumPct\": 90, \"targetPct\": 80, \"margin\": 0.85,"
+                        + " \"chargingHours\": {\"start\": \"07:00\", \"end\": \"07:00\"},")
+                .replace("\"system\": []", "\"system\": [\"CAR_BATTERY\", \"CHARGER_PHASES\"]"));
 
+        var config = new ConfigFile(file, FILES, CLOCK).read();
+
+        assertThat(config.withSystem(config.system(), TypicalValues.NONE))
+                .isEqualTo(new ConfigFile(EXAMPLE, FILES, CLOCK).read());
+        assertThat(config.typical().system()).containsExactly(ConfigSetting.CHARGER_PHASES);
         var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
         copy.write(config);
         assertThat(Files.readString(folder.resolve("copy.json")))
-                .contains("\"chargingHours\" : {", "\"start\" : \"20:30\"", "\"end\" : \"01:00\"");
-        assertThat(copy.read().planning().chargingHours()).isEqualTo(hours);
-    }
-
-    /** A config file from before charging hours existed must keep working, and the app versions from then read ours. */
-    @Test
-    void theStandardChargingHoursAreLeftOutOfTheFile() throws IOException, ConfigProblem {
-        var config = new ConfigFile(EXAMPLE, FILES, CLOCK).read();
-        assertThat(config.planning().chargingHours()).isEqualTo(ChargingHours.STANDARD);
-
-        var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
-        copy.write(config);
-        assertThat(Files.readString(folder.resolve("copy.json"))).doesNotContain("chargingHours");
-        assertThat(copy.read().planning().chargingHours()).isEqualTo(ChargingHours.STANDARD);
-    }
-
-    /** Older versions wrote the trip surcharge, which is fixed now (ADR 0012): such a file still loads. */
-    @Test
-    void anOldTripSurchargeIsSkippedAndLeftOutAtTheNextSave() throws IOException, ConfigProblem {
-        var file = write(Files.readString(EXAMPLE).replace(CAR, CAR + ", \"tripSurchargePct\": 22.5"));
-        var config = new ConfigFile(file, FILES, CLOCK).read();
-        assertThat(config.system().car()).isEqualTo(new Car(60, 18, 40));
-
-        var copy = new ConfigFile(folder.resolve("copy.json"), FILES, CLOCK);
-        copy.write(config);
-        assertThat(Files.readString(folder.resolve("copy.json"))).doesNotContain("tripSurcharge");
+                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "CAR_BATTERY");
+        assertThat(copy.read()).isEqualTo(config);
     }
 
     /** Builds of main between v0.5.0 and the removal of calendar trips wrote this section. */
@@ -427,7 +383,7 @@ class ConfigFileTest {
         }
         var written = StoredJson.parse(Files.readString(folder.resolve("copy.json")));
         assertThat(written.has("calendar")).isFalse();
-        assertThat(written.path("version").intValue()).isEqualTo(2);
+        assertThat(written.path("version").intValue()).isEqualTo(3);
     }
 
     @Test
@@ -546,8 +502,7 @@ class ConfigFileTest {
         var example = new ConfigFile(EXAMPLE, FILES, CLOCK).read();
         var file = new ConfigFile(write(Files.readString(EXAMPLE)), FILES, CLOCK);
         var fewer = new EngineConfig(example.system(),
-                new PlanningPreferences(new Percent(20), new Percent(90), 0.7, 0.1,
-                        Duration.ofMinutes(30), Duration.ofMinutes(0)),
+                new PlanningPreferences(0.7, 0.1, Duration.ofMinutes(30), Duration.ofMinutes(0)),
                 new ForecastSelection(new ProviderId("forecast-solar"), Optional.empty(), Map.of()), WeeklyAwaySchedule.NONE,
                 TypicalValues.NONE);
 
@@ -570,7 +525,7 @@ class ConfigFileTest {
     @Test
     void typicalValuesAreWrittenAndReadBack() throws IOException, ConfigProblem {
         var example = new ConfigFile(EXAMPLE, FILES, CLOCK).read();
-        var typical = new TypicalValues(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.CHARGER_PHASES),
+        var typical = new TypicalValues(Set.of(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CHARGER_PHASES),
                 List.of(Set.of(ConfigSetting.PANEL_SIZE, ConfigSetting.PANEL_TILT)));
         var file = new ConfigFile(folder.resolve("engine.json"), FILES, CLOCK);
 
@@ -586,8 +541,9 @@ class ConfigFileTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "{\"system\": [\"MINIMUM_CHARGE\"], \"panels\": []}     | typical.system",
-        "{\"system\": [], \"panels\": [[\"CAR_BATTERY\"]]}       | typical.panels",
+        "{\"system\": [\"PLANNING_MARGIN\"], \"panels\": []}    | typical.system",
+        "{\"system\": [\"CAR_BATTERY\"], \"panels\": []}       | CAR_BATTERY",
+        "{\"system\": [], \"panels\": [[\"HOUSE_BASELOAD\"]]}    | typical.panels",
         "{\"system\": [], \"panels\": [[], []]}                   | more panel arrays",
         "{\"system\": [\"BATTERY\"], \"panels\": []}            | BATTERY",
     })
@@ -600,19 +556,19 @@ class ConfigFileTest {
     }
 
     @Test
-    void aWrittenFileHasVersionTwoFirst() throws IOException, ConfigProblem {
+    void aWrittenFileHasVersionThreeFirst() throws IOException, ConfigProblem {
         var path = folder.resolve("engine.json");
         new ConfigFile(path, FILES, CLOCK).write(new ConfigFile(EXAMPLE, FILES, CLOCK).read());
 
         var written = StoredJson.parse(Files.readString(path));
         assertThat(List.copyOf(written.propertyNames())).startsWith("version", "system");
-        assertThat(written.path("version").intValue()).isEqualTo(2);
+        assertThat(written.path("version").intValue()).isEqualTo(3);
         assertThat(new ConfigFile(path, FILES, CLOCK).read()).isEqualTo(new ConfigFile(EXAMPLE, FILES, CLOCK).read());
     }
 
     @Test
     void aFileOfANewerVersionIsRefusedAsWrittenByANewerApp() throws IOException {
-        var file = write(Files.readString(EXAMPLE).replace("\"version\": 2", "\"version\": 3"));
+        var file = write(Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 4"));
 
         assertThatThrownBy(() -> new ConfigFile(file, FILES, CLOCK).read()).isInstanceOfSatisfying(ConfigProblem.class,
                 problem -> {
@@ -638,7 +594,7 @@ class ConfigFileTest {
 
     @Test
     void aFileOfANewerVersionIsNotSetAsideAndStaysUnusableForThatReason() throws IOException {
-        var file = write(Files.readString(EXAMPLE).replace("\"version\": 2", "\"version\": 3"));
+        var file = write(Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 4"));
         var config = new ConfigFile(file, FILES, CLOCK);
 
         assertThatThrownBy(config::setAside).isInstanceOf(IOException.class)
@@ -649,7 +605,7 @@ class ConfigFileTest {
 
     @Test
     void aFileOfANewerVersionIsNotWrittenOver() throws IOException, ConfigProblem {
-        var newer = Files.readString(EXAMPLE).replace("\"version\": 2", "\"version\": 3");
+        var newer = Files.readString(EXAMPLE).replace("\"version\": 3", "\"version\": 4");
         var file = write(newer);
 
         assertThatThrownBy(() -> new ConfigFile(file, FILES, CLOCK).write(new ConfigFile(EXAMPLE, FILES, CLOCK).read()))
@@ -660,7 +616,7 @@ class ConfigFileTest {
 
     @Test
     void anUnknownNameIsStillRefusedBesideTheVersion() throws IOException {
-        var file = write(Files.readString(EXAMPLE).replaceFirst("\\{", "{\"version\": 2, \"extra\": 1,"));
+        var file = write(Files.readString(EXAMPLE).replaceFirst("\\{", "{\"version\": 3, \"extra\": 1,"));
 
         assertThatThrownBy(() -> new ConfigFile(file, FILES, CLOCK).read()).isInstanceOf(ConfigProblem.class)
                 .hasMessageContaining("unknown setting 'extra'");
@@ -716,7 +672,7 @@ class ConfigFileTest {
     @Test
     void typicalValuesAreInTheFileForTheNextReader() throws IOException, ConfigProblem {
         var example = new ConfigFile(EXAMPLE, FILES, CLOCK).read();
-        var typical = new TypicalValues(Set.of(ConfigSetting.CHARGER_PHASES, ConfigSetting.CAR_BATTERY),
+        var typical = new TypicalValues(Set.of(ConfigSetting.CHARGER_PHASES, ConfigSetting.HOUSE_BASELOAD),
                 List.of(Set.of(ConfigSetting.PANEL_TILT, ConfigSetting.PANEL_SIZE)));
         var path = folder.resolve("engine.json");
 
@@ -724,7 +680,7 @@ class ConfigFileTest {
 
         var written = StoredJson.parse(Files.readString(path)).path("typical");
         assertThat(written.path("system").values()).extracting(node -> node.stringValue())
-                .containsExactly("CAR_BATTERY", "CHARGER_PHASES");
+                .containsExactly("HOUSE_BASELOAD", "CHARGER_PHASES");
         assertThat(written.path("panels").get(0).values()).extracting(node -> node.stringValue())
                 .containsExactly("PANEL_SIZE", "PANEL_TILT");
         assertThat(new ConfigFile(path, FILES, CLOCK).read().typical()).isEqualTo(typical);

@@ -11,9 +11,9 @@ import java.util.Optional;
 record NoticeSpan(Instant from, Instant until) {
 
     /**
-     * How long after its start something whose start is fixed, such as a grid charge's window, is still told when
-     * the notification lead time is 0: a round or the phone's alarm may come late. A running solar window begins at
-     * each round's moment, so it is told when a round first sees it.
+     * How long after its start a window is still told when the notification lead time is 0: a round or the phone's
+     * alarm may come late. A running window that was not announced begins at each round's moment, so it is told when a
+     * round first sees it.
      */
     static final Duration AT_START_GRACE = Duration.ofMinutes(10);
 

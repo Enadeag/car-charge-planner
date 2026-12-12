@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Removed
+- The plan no longer looks at the car's battery: the battery level, the car's capacity and consumption, the minimum and target charge level and the daily distance are gone. A charge window is the time with enough solar surplus while the car is home, however full the car is ([ADR 0013](docs/adr/0013-solar-window-only.md), #633).
+- The grid advice and the evening battery check are gone, and away periods no longer have a distance. Settings and away periods from 0.9 still load; what is gone is dropped at the next save, and `battery.json` and `battery-checks.json` are left on disk unused.
+
 ## [0.9.2] - 2026-12-08
 
 ### Fixed

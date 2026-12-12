@@ -29,23 +29,21 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The JSON shape of {@code engine.json}, read and written side by side, as {@code docs/example-engine.json} shows it.
- * Every value must be given, except the {@code away} and {@code typical} sections and the planning's
- * {@code chargingHours}, such as {@code {"start": "06:30", "end": "23:00"}}, which are the
- * {@link ChargingHours#STANDARD} when they are not; these are written only when they differ from the standard, so the
- * app versions from before them still read the file. The car's {@code tripSurchargePct}, which older versions wrote, is
- * skipped when read and left out by the next save: the drive surcharge is fixed now (ADR 0012). A
- * name the shape does not have is refused. Percentages, charger phases and provider ids are plain numbers and texts;
+ * Every value must be given, except the {@code away} and {@code typical} sections. A name the shape does not have is
+ * refused. Percentages, charger phases and provider ids are plain numbers and texts;
  * an empty fallback means none; a weekday is its English name in any case and a time is {@code "HH:mm"}; a typical
  * value is its {@link ConfigSetting}'s name. A panel array gives its size either as {@code kwp} or as {@code count}
  * with {@code wpPerPanel}, {@code yearPlaced} or both, never as both kinds. The system's {@code placeName}, the name
  * of the place chosen from the place search, may be left out, and is written only when there is one; a blank one
- * means none, and one longer than {@link PlaceName#LONGEST} characters is refused. The file's {@code version} is 2,
- * which added the panels' count and the place name; version 1, which knows neither, is read as it is, and so is a
- * file without one.
+ * means none, and one longer than {@link PlaceName#LONGEST} characters is refused. The file's {@code version} is 3,
+ * which dropped the car, the minimum and target charge level and the charging hours (ADR 0013); a file of version 2 or
+ * older is read without them, whatever they hold, and the next save leaves them out. Version 2 added the panels'
+ * count and the place name; version 1, which knows neither, is read as it is, and so is a file without one.
  *
  * <p>A top-level {@code calendar} section is known but skipped, with a warning in the log, and the next save leaves it
  * out: the builds of {@code main} between v0.5.0 and the removal of calendar trips wrote it, and a file from one of
@@ -61,9 +59,15 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
     /**
      * The shape this app writes. Version 2 added an array's count of panels and the place name; a version 1 file is
      * already a valid version 2 one, but an app that reads only version 1 refuses them, so it is told the file is
-     * newer.
+     * newer. Version 3 dropped what only the battery level and the grid advice used (ADR 0013), so an app of 0.9 is
+     * told the file is newer rather than that it lacks the car.
      */
-    private static final FileVersion VERSION = new FileVersion(2, List.of(UnaryOperator.identity()));
+    private static final FileVersion VERSION = new FileVersion(3,
+            List.of(UnaryOperator.identity(), ConfigFormat::withoutBatteryLevel));
+
+    /** The typical values of the car, which version 2 could list. */
+    private static final List<String> OLD_CAR_SETTINGS = List.of("CAR_BATTERY", "CAR_CONSUMPTION",
+            "CAR_DAILY_DISTANCE");
 
     /** Strict, so that "24:00" is refused rather than read as the midnight that starts the day. */
     private static final DateTimeFormatter TIME =
@@ -97,6 +101,24 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         return file.make(() -> new EngineConfig(system, planning, forecast, away, typical));
     }
 
+    /** A version 2 file without the car, the charge levels and the charging hours, which version 3 dropped. */
+    private static ObjectNode withoutBatteryLevel(ObjectNode file) {
+        if (file.get("system") instanceof ObjectNode system) {
+            system.remove("car");
+        }
+        if (file.get("planning") instanceof ObjectNode planning) {
+            planning.remove(List.of("minimumPct", "targetPct", "chargingHours"));
+        }
+        if (file.get("typical") instanceof ObjectNode typical && typical.get("system") instanceof ArrayNode system) {
+            for (int i = system.size() - 1; i >= 0; i--) {
+                if (system.get(i).isString() && OLD_CAR_SETTINGS.contains(system.get(i).stringValue())) {
+                    system.remove(i);
+                }
+            }
+        }
+        return file;
+    }
+
     /**
      * Writes a whole config in the shape {@link #read(JsonNode)} reads.
      *
@@ -108,19 +130,11 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         var file = StoredJson.object();
         writeSystem(file.putObject("system"), config.system());
         var planning = config.planning();
-        var planningNode = file.putObject("planning")
-                .put("minimumPct", planning.minimumPct().value())
-                .put("targetPct", planning.targetPct().value())
+        file.putObject("planning")
                 .put("margin", planning.margin())
                 .put("importToleranceKwh", planning.importToleranceKwh())
                 .put("minWindowMinutes", planning.minWindow().toMinutes())
                 .put("notifyLeadMinutes", planning.notifyLead().toMinutes());
-        // left out at the standard, so the app versions from before charging hours can still read the file
-        if (!planning.chargingHours().equals(ChargingHours.STANDARD)) {
-            planningNode.putObject("chargingHours")
-                    .put("start", TIME.format(planning.chargingHours().start()))
-                    .put("end", TIME.format(planning.chargingHours().end()));
-        }
         writeForecast(file.putObject("forecast"), config.forecast());
         var weekly = file.putObject("away").putArray("recurring");
         config.away().weekly().forEach(period -> weekly.addObject()
@@ -139,7 +153,7 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
     }
 
     private static HomeSystem system(ConfigFields system) throws FormatProblem {
-        system.only("latitude", "longitude", "placeName", "timezone", "panels", "house", "car", "charger");
+        system.only("latitude", "longitude", "placeName", "timezone", "panels", "house", "charger");
         double latitude = system.number("latitude");
         double longitude = system.number("longitude");
         var location = system.make(() -> new Coordinates(latitude, longitude));
@@ -150,9 +164,8 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
             panels.add(panelArray(array));
         }
         var house = house(system.object("house"));
-        var car = car(system.object("car"));
         var charger = charger(system.object("charger"));
-        return system.make(() -> new HomeSystem(location, place, timezone, panels, house, car, charger));
+        return system.make(() -> new HomeSystem(location, place, timezone, panels, house, charger));
     }
 
     private static Optional<PlaceName> placeName(ConfigFields system) throws FormatProblem {
@@ -164,14 +177,6 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
         house.only("baseloadKw");
         double baseload = house.number("baseloadKw");
         return house.make(() -> new House(baseload));
-    }
-
-    private static Car car(ConfigFields car) throws FormatProblem {
-        car.only("usableBatteryKwh", "consumptionKwhPer100km", "kmPerDay", "tripSurchargePct");
-        double battery = car.number("usableBatteryKwh");
-        double consumption = car.number("consumptionKwhPer100km");
-        double distance = car.number("kmPerDay");
-        return car.make(() -> new Car(battery, consumption, distance));
     }
 
     private static ZoneId zone(ConfigFields system) throws FormatProblem {
@@ -233,30 +238,12 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
     }
 
     private static PlanningPreferences planning(ConfigFields planning) throws FormatProblem {
-        planning.only("minimumPct", "targetPct", "margin", "importToleranceKwh", "minWindowMinutes",
-                "notifyLeadMinutes", "chargingHours");
-        var minimum = percent(planning, "minimumPct", ConfigSetting.MINIMUM_CHARGE);
-        var target = percent(planning, "targetPct", ConfigSetting.TARGET_CHARGE);
+        planning.only("margin", "importToleranceKwh", "minWindowMinutes", "notifyLeadMinutes");
         double margin = planning.number("margin");
         double importTolerance = planning.number("importToleranceKwh");
         var minWindow = Duration.ofMinutes(planning.wholeNumber("minWindowMinutes"));
         var notifyLead = Duration.ofMinutes(planning.wholeNumber("notifyLeadMinutes"));
-        var hours = planning.has("chargingHours") ? chargingHours(planning.object("chargingHours"))
-                : ChargingHours.STANDARD;
-        return planning.make(() -> new PlanningPreferences(minimum, target, margin, importTolerance, minWindow,
-                notifyLead, hours));
-    }
-
-    private static ChargingHours chargingHours(ConfigFields hours) throws FormatProblem {
-        hours.only("start", "end");
-        var start = time(hours, "start");
-        var end = time(hours, "end");
-        return hours.make(() -> new ChargingHours(start, end));
-    }
-
-    private static Percent percent(ConfigFields fields, String name, ConfigSetting setting) throws FormatProblem {
-        double value = fields.number(name);
-        return fields.make(name, () -> Percent.of(setting, value));
+        return planning.make(() -> new PlanningPreferences(margin, importTolerance, minWindow, notifyLead));
     }
 
     private static ForecastSelection forecast(ConfigFields forecast) throws FormatProblem {
@@ -335,7 +322,7 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
             try {
                 settings.add(ConfigSetting.valueOf(name));
             } catch (IllegalArgumentException ignored) {
-                throw new FormatProblem(place + ": '" + name + "' is not a setting such as CAR_BATTERY");
+                throw new FormatProblem(place + ": '" + name + "' is not a setting such as HOUSE_BASELOAD");
             }
         }
         return settings;
@@ -361,11 +348,6 @@ final class ConfigFormat implements FileFormat<EngineConfig> {
                     .put("systemLosses", array.systemLosses());
         });
         node.putObject("house").put("baseloadKw", system.house().baseloadKw());
-        var car = system.car();
-        node.putObject("car")
-                .put("usableBatteryKwh", car.usableBatteryKwh())
-                .put("consumptionKwhPer100km", car.consumptionKwhPer100km())
-                .put("kmPerDay", car.kmPerDay());
         var charger = system.charger();
         node.putObject("charger")
                 .put("phases", charger.phases().count())

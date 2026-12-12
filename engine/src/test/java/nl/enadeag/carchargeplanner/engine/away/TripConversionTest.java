@@ -10,7 +10,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,15 +47,15 @@ class TripConversionTest {
     }
 
     @Test
-    void eachTripAheadWithThisCarBecomesAnAwayPeriodWithItsDistanceAndTheTripsFilesGo() throws IOException {
+    void eachTripAheadWithThisCarBecomesAnAwayPeriodWithoutItsDistanceAndTheTripsFilesGo() throws IOException {
         Files.writeString(folder.resolve("trips.json"), TRIPS);
         Files.writeString(folder.resolve("trip-notices.json"), "{}");
 
         assertThat(conversion().run()).isTrue();
 
         assertThat(away().periods()).containsExactly(
-                period("2026-07-04T07:00:00Z", "2026-07-04T18:00:00Z").withDistance(251),
-                period("2026-07-05T07:00:00Z", "2026-07-06T18:00:00Z").withDistance(151));
+                period("2026-07-04T07:00:00Z", "2026-07-04T18:00:00Z"),
+                period("2026-07-05T07:00:00Z", "2026-07-06T18:00:00Z"));
         assertThat(folder.resolve("trips.json")).doesNotExist();
         assertThat(folder.resolve("trip-notices.json")).doesNotExist();
     }
@@ -66,7 +65,7 @@ class TripConversionTest {
         Files.writeString(folder.resolve("trips.json"), TRIPS);
         conversion().run();
         var periods = away().periods();
-        var removed = period("2026-07-04T07:00:00Z", "2026-07-04T18:00:00Z").withDistance(251);
+        var removed = period("2026-07-04T07:00:00Z", "2026-07-04T18:00:00Z");
         away().remove(removed);
 
         assertThat(conversion().run()).isTrue();
@@ -102,16 +101,15 @@ class TripConversionTest {
         conversion().run();
 
         away().remove(away().periods().get(0));
-        away().add(period("2026-07-10T07:00:00Z", "2026-07-10T18:00:00Z"), NOW, Optional.empty());
+        away().add(period("2026-07-10T07:00:00Z", "2026-07-10T18:00:00Z"), NOW);
 
         assertThat(away().tripsConverted()).isTrue();
     }
 
     @Test
     void aDamagedTripIsLeftOutAfterACopyOfTheTripsFileIsKept() throws IOException {
-        var trips = TRIPS.replace("\"distanceKm\": 80,", "\"distanceKm\": 40001,");
-        Files.writeString(folder.resolve("trips.json"), trips.replace("2026-07-01T07", "2026-07-08T07")
-                .replace("2026-07-02T18", "2026-07-08T18"));
+        Files.writeString(folder.resolve("trips.json"), TRIPS.replace("2026-07-01T07:00:00Z", "2026-07-08T07:00:00Z")
+                .replace("2026-07-02T18:00:00Z", "soon"));
 
         assertThat(conversion().run()).isTrue();
 

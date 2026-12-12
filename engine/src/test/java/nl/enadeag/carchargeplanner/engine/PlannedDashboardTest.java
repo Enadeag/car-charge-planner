@@ -4,22 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels;
 import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway;
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay;
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardView;
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName;
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer;
-import nl.enadeag.carchargeplanner.engine.dashboard.NoWindowReason;
 import nl.enadeag.carchargeplanner.engine.dashboard.PlanParts;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.forecast.SunnyDays;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
+import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -34,13 +30,11 @@ class PlannedDashboardTest {
 
     private static Outlook.Planned planned(double baseloadKw) {
         var days = List.of(TODAY, TODAY.plusDays(1), TODAY.plusDays(2)).stream()
-                .map(date -> DayPlans.of(date, new Percent(40), List.of(), new Percent(40), new Percent(80),
-                        new Percent(40), 0, SunnyDays.day(date, 3.4)))
+                .map(date -> new DayPlan(date, List.of(), SunnyDays.day(date, 3.4)))
                 .toList();
         var source = new ForecastSource(new ProviderId("main"), "Main", "Forecast by Main", MADE_AT, Freshness.FRESH,
                 ProviderRole.PRIMARY, "", Optional.empty(), List.of(), Optional.empty());
-        return new Outlook.Planned(MADE_AT, SunnyDays.TZ, days, new Percent(40), true, Optional.empty(), List.of(),
-                source, baseloadKw, new Percent(20), new Percent(80));
+        return new Outlook.Planned(MADE_AT, SunnyDays.TZ, days, source, baseloadKw);
     }
 
     @Test
@@ -55,11 +49,8 @@ class PlannedDashboardTest {
     }
 
     @Test
-    void thePlanHandsOverItsLevelsAssumptionAdviceForecastAndTheStoredAwayPeriods() {
-        var grid = new GridAdvice(TODAY, 10, 10, 3, 20, Optional.empty(), Optional.empty());
-        var plain = planned(0.4);
-        var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, plain.days(), new Percent(40), true,
-                Optional.of(grid), List.of(), plain.forecastSource(), 0.4, new Percent(20), new Percent(80));
+    void thePlanHandsOverItsForecastAndTheStoredAwayPeriods() {
+        var planned = planned(0.4);
 
         var away = new OneOffAwayPeriod(TODAY.plusDays(2).atTime(9, 0).atZone(SunnyDays.TZ).toInstant(),
                 TODAY.plusDays(2).atTime(12, 0).atZone(SunnyDays.TZ).toInstant());
@@ -67,13 +58,9 @@ class PlannedDashboardTest {
         var dashboard = planned.dashboard(List.of(away));
 
         assertThat(dashboard).isEqualTo(DashboardView.of(new PlanParts(MADE_AT, SunnyDays.TZ, planned.days(), 0.4,
-                new Percent(40), true, Optional.of(grid), new Percent(20), new Percent(80), List.of(away),
-                planned.forecastSource())));
+                List.of(away), planned.forecastSource())));
         assertThat(dashboard.away()).extracting(ComingAway::period).containsExactly(away);
         assertThat(dashboard.footer()).isEqualTo(Footer.of(planned.forecastSource(), MADE_AT));
-        assertThat(dashboard.days().get(0).noWindow()).contains(NoWindowReason.GRID);
-        assertThat(dashboard.days().get(0).assumedLevel()).contains(new Percent(40));
-        assertThat(dashboard.levels()).isEqualTo(new ChargeLevels(new Percent(20), new Percent(80)));
         assertThat(dashboard.madeAt()).isEqualTo(MADE_AT);
         assertThat(dashboard.zone()).isEqualTo(SunnyDays.TZ);
     }
@@ -84,10 +71,8 @@ class PlannedDashboardTest {
                 ProviderRole.FALLBACK, "Other", Optional.of(MADE_AT.plusSeconds(60)), List.of(new ProviderId("other")),
                 Optional.empty());
         var withDays = planned(0.4);
-        var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, withDays.days(), new Percent(40), true,
-                Optional.empty(), List.of(), busy, 0.4, new Percent(20), new Percent(80));
-        var withoutDays = new Outlook.Planned(MADE_AT, SunnyDays.TZ, List.of(), new Percent(40), true,
-                Optional.empty(), List.of(), busy, 0.4, new Percent(20), new Percent(80));
+        var planned = new Outlook.Planned(MADE_AT, SunnyDays.TZ, withDays.days(), busy, 0.4);
+        var withoutDays = new Outlook.Planned(MADE_AT, SunnyDays.TZ, List.of(), busy, 0.4);
 
         assertThat(withoutDays.footer()).isEqualTo(Footer.of(busy, MADE_AT));
         assertThat(withoutDays.footer()).isEqualTo(planned.dashboard(List.of()).footer());

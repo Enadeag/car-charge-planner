@@ -30,9 +30,8 @@ class ComingAwayTest {
 
     private static DashboardView dashboard(Instant madeAt, ZoneId zone, List<OneOffAwayPeriod> away) {
         var parts = Parts.of(madeAt, zone, List.of(), 0.3);
-        return DashboardView.of(new PlanParts(parts.madeAt(), zone, parts.days(), parts.baseloadKw(),
-                parts.batteryLevelPct(), parts.batteryAssumed(), parts.gridAdvice(),
-                parts.minimumPct(), parts.targetPct(), away, parts.forecastSource()));
+        return DashboardView.of(new PlanParts(parts.madeAt(), zone, parts.days(), parts.baseloadKw(), away,
+                parts.forecastSource()));
     }
 
     private static List<ComingAway> listed(OneOffAwayPeriod... away) {
@@ -67,13 +66,6 @@ class ComingAwayTest {
                 new ComingAway.PartOfDay(new DayName.Today(TODAY), running),
                 new ComingAway.AllDay(new DayName.Tomorrow(TODAY.plusDays(1)), allDay),
                 new ComingAway.Days(new DayName.Other(TODAY.plusDays(2)), new DayName.Other(TODAY.plusDays(4)), days));
-    }
-
-    @Test
-    void aWholeDayWithADistanceIsStillAllDay() {
-        var allDay = OneOffAwayPeriod.allDay(TODAY.plusDays(1), AMSTERDAM).withDistance(300);
-
-        assertThat(listed(allDay)).containsExactly(new ComingAway.AllDay(new DayName.Tomorrow(TODAY.plusDays(1)), allDay));
     }
 
     @ParameterizedTest
@@ -218,8 +210,7 @@ class ComingAwayTest {
     void thePlanPartsKeepTheirOwnListOfPeriods() {
         var periods = new ArrayList<>(List.of(part(TODAY, 11, 12)));
         var parts = Parts.of(MADE_AT, AMSTERDAM, List.of(), 0.3);
-        var withPeriods = new PlanParts(MADE_AT, AMSTERDAM, List.of(), 0.3, parts.batteryLevelPct(), false,
-                parts.gridAdvice(), parts.minimumPct(), parts.targetPct(), periods, parts.forecastSource());
+        var withPeriods = new PlanParts(MADE_AT, AMSTERDAM, List.of(), 0.3, periods, parts.forecastSource());
 
         periods.clear();
 
@@ -231,8 +222,7 @@ class ComingAwayTest {
         var listed = new ArrayList<>(List.<ComingAway>of(new ComingAway.PartOfDay(new DayName.Today(TODAY),
                 part(TODAY, 11, 12))));
         var shown = DashboardView.of(Parts.of(MADE_AT, AMSTERDAM, List.of(), 0.3));
-        var view = new DashboardView(MADE_AT, AMSTERDAM, List.of(), shown.levels(), shown.startLevel(),
-                shown.gridAdvice(), shown.footer(), listed);
+        var view = new DashboardView(MADE_AT, AMSTERDAM, List.of(), shown.footer(), listed);
 
         listed.clear();
 

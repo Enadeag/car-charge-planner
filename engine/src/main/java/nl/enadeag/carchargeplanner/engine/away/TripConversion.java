@@ -16,16 +16,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Turns the trips of an older version's {@code trips.json} into away periods with a distance, once (ADR 0012): a trip
- * that has not returned yet becomes an away period from its departure to its return, with its distance there and back,
- * half of it when the owner could charge at the destination; a trip made without this car is dropped, as the car stays
+ * Turns the trips of an older version's {@code trips.json} into away periods, once: a trip that has not returned yet
+ * becomes an away period from its departure to its return, and its distance is dropped (ADR 0013); a trip made
+ * without this car is dropped, as the car stays
  * at home and charges, and so is a trip that is over, and a damaged one, such as one beyond the bounds of an away period, is left out after a copy of
  * the trips file is kept. Only once the away file holds them, and records that it does, are {@code trips.json} and
  * the trips' notices file {@code trip-notices.json} removed, so a failure keeps the trips for the next start, and a
@@ -161,21 +160,18 @@ public final class TripConversion {
         private static Optional<OneOffAwayPeriod> period(JsonNode row) {
             var departure = row.path("departure");
             var back = row.path("return");
-            var distance = row.path("distanceKm");
-            var canCharge = row.path("canChargeAtDestination");
             var notWithThisCar = row.path("notWithThisCar");
-            if (!departure.isString() || !back.isString() || !distance.isNumber() || !canCharge.isBoolean()
+            if (!departure.isString() || !back.isString()
                     || !(notWithThisCar.isMissingNode() || notWithThisCar.isBoolean())) {
                 return Optional.empty();
             }
             try {
                 var start = Instant.parse(departure.stringValue());
                 var end = Instant.parse(back.stringValue());
-                double km = canCharge.booleanValue() ? distance.doubleValue() / 2 : distance.doubleValue();
-                if (!Moments.within(start) || !Moments.within(end) || !(km > 0)) {
+                if (!Moments.within(start) || !Moments.within(end)) {
                     return Optional.empty();
                 }
-                return Optional.of(new OneOffAwayPeriod(start, end, OptionalInt.of((int) Math.ceil(km))));
+                return Optional.of(new OneOffAwayPeriod(start, end));
             } catch (DateTimeException | IllegalArgumentException ignored) {
                 return Optional.empty();
             }

@@ -8,9 +8,7 @@ import nl.enadeag.carchargeplanner.LogCapture;
 import nl.enadeag.carchargeplanner.engine.away.AwayFile;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.away.TripConversion;
-import nl.enadeag.carchargeplanner.engine.battery.BatteryFile;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.FakeProvider;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastCache;
@@ -19,7 +17,6 @@ import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.forecast.Providers;
 import nl.enadeag.carchargeplanner.engine.notify.AnnouncedWindows;
 import nl.enadeag.carchargeplanner.engine.notify.Announcer;
-import nl.enadeag.carchargeplanner.engine.notify.ToldChecks;
 import nl.enadeag.carchargeplanner.engine.secrets.ApiKeys;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges;
 import nl.enadeag.carchargeplanner.engine.secrets.KeyFallback;
@@ -79,7 +76,6 @@ class EngineChangeListenerTest {
             named("saveConfig(EngineConfig)",
                     engine -> engine.saveConfig(new ConfigFile(EXAMPLE, FILES, CLOCK).read())),
             named("setConfigAside()", Engine::setConfigAside),
-            named("setBatteryLevel(Percent)", engine -> engine.setBatteryLevel(new Percent(72))),
             named("addAwayPeriod(OneOffAwayPeriod)", engine -> engine.addAwayPeriod(AWAY)),
             named("removeAwayPeriod(OneOffAwayPeriod)", engine -> engine.removeAwayPeriod(AWAY)),
             named("applyKeyChanges(KeyChanges)", engine -> engine.applyKeyChanges(KeyChanges.NONE))));
@@ -145,9 +141,8 @@ class EngineChangeListenerTest {
                 providers, apiKeys,
                 new AwayFile(folder.resolve("away.json"), FILES, CLOCK),
                 new TripConversion(folder, FILES, new AwayFile(folder.resolve("away.json"), FILES, CLOCK), CLOCK),
-                new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK), CLOCK,
-                new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
-                        new ToldChecks(folder.resolve("battery-checks.json"), FILES, CLOCK), ignored -> { }));
+                CLOCK, new Announcer(new AnnouncedWindows(folder.resolve("announced.json"), FILES, CLOCK),
+                        ignored -> { }));
         engine.addChangeListener(() -> told.add(Thread.currentThread()));
     }
 
@@ -224,7 +219,7 @@ class EngineChangeListenerTest {
         engine.addChangeListener(() -> after.add("told"));
 
         try (var log = LogCapture.of(Engine.class)) {
-            engine.setBatteryLevel(new Percent(72));
+            engine.addAwayPeriod(AWAY);
 
             assertThat(log.records()).singleElement().satisfies(record -> {
                 assertThat(record.getLevel()).isEqualTo(java.util.logging.Level.SEVERE);
@@ -235,7 +230,7 @@ class EngineChangeListenerTest {
         }
         assertThat(told).hasSize(1);
         assertThat(after).containsExactly("told");
-        assertThat(new BatteryFile(folder.resolve("battery.json"), FILES, CLOCK).reading()).isPresent();
+        assertThat(engine.awayPeriods()).containsExactly(AWAY);
     }
 
     @Test
@@ -249,7 +244,7 @@ class EngineChangeListenerTest {
      */
     private void breakTheStoredFiles() throws Exception {
         Files.delete(config);
-        for (var name : Set.of("engine.json", "battery.json", "away.json", "secrets.json")) {
+        for (var name : Set.of("engine.json", "away.json", "secrets.json")) {
             Files.createDirectories(folder.resolve(name).resolve("in-the-way"));
         }
         keychain.locked = true;

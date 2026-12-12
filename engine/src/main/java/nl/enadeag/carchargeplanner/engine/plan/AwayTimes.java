@@ -13,7 +13,7 @@ import java.util.List;
  * away when any of them says so.
  *
  * @param weekly the away periods that come back every week, possibly none
- * @param oneOff the away periods entered by hand for specific days, with or without a distance, possibly none; they
+ * @param oneOff the away periods entered by hand for specific days, possibly none; they
  *     may overlap the weekly ones and each other
  */
 public record AwayTimes(List<WeeklyAwayPeriod> weekly, List<OneOffAwayPeriod> oneOff) {

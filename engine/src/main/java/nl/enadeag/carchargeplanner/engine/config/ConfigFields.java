@@ -180,7 +180,7 @@ final class ConfigFields {
 
     /**
      * Makes a value from one of the values read, giving a check that refuses it the place of that value, as in
-     * {@code planning.minimumPct: a percentage must be from 0 to 100, not -1.0}.
+     * {@code system.house.baseloadKw: baseloadKw must not be negative}.
      *
      * @param make makes the value; its {@link IllegalArgumentException} says what is wrong
      */

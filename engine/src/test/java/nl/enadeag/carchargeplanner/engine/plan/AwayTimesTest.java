@@ -41,17 +41,12 @@ class AwayTimesTest {
         return new WeeklyAwayPeriod(weekday, LocalTime.of(fromHour, fromMinute), LocalTime.of(toHour, 0));
     }
 
-    /** An away period with a distance, which keeps the car away as any other does. */
-    private static OneOffAwayPeriod drive(Instant departure, Instant back) {
-        return new OneOffAwayPeriod(departure, back).withDistance(300);
-    }
-
     @Test
     void awayPeriodsAddUpAndTimesThatOverlapMerge() {
         var away = new AwayTimes(List.of(weekly(DayOfWeek.THURSDAY, 6, 0, 19)),
                 List.of(new OneOffAwayPeriod(at(FRIDAY, 9), at(FRIDAY, 12)),
                         new OneOffAwayPeriod(at(FRIDAY, 15), at(FRIDAY, 16)),
-                        drive(at(THURSDAY, 17), at(FRIDAY, 10))));
+                        new OneOffAwayPeriod(at(THURSDAY, 17), at(FRIDAY, 10))));
 
         assertThat(away.during(forecast(THURSDAY, FRIDAY), TZ)).containsExactly(
                 new BlockedTime(at(THURSDAY, 6), at(FRIDAY, 12)),
@@ -61,7 +56,7 @@ class AwayTimesTest {
     @Test
     void aPeriodWithinAWeeklyAwayPeriodAddsNothing() {
         var away = new AwayTimes(List.of(weekly(DayOfWeek.THURSDAY, 6, 0, 19)),
-                List.of(drive(at(THURSDAY, 8), at(THURSDAY, 10))));
+                List.of(new OneOffAwayPeriod(at(THURSDAY, 8), at(THURSDAY, 10))));
 
         assertThat(away.during(forecast(THURSDAY, THURSDAY), TZ))
                 .containsExactly(new BlockedTime(at(THURSDAY, 6), at(THURSDAY, 19)));
@@ -69,8 +64,8 @@ class AwayTimesTest {
 
     @Test
     void periodsThatOverlapEachOtherMerge() {
-        var away = new AwayTimes(List.of(), List.of(drive(at(FRIDAY, 12), at(FRIDAY, 20)),
-                drive(at(THURSDAY, 8), at(FRIDAY, 14))));
+        var away = new AwayTimes(List.of(), List.of(new OneOffAwayPeriod(at(FRIDAY, 12), at(FRIDAY, 20)),
+                new OneOffAwayPeriod(at(THURSDAY, 8), at(FRIDAY, 14))));
 
         assertThat(away.during(forecast(THURSDAY, FRIDAY), TZ))
                 .containsExactly(new BlockedTime(at(THURSDAY, 8), at(FRIDAY, 20)));
@@ -81,7 +76,7 @@ class AwayTimesTest {
     void aPeriodBackAtMidnightJoinsAWeeklyPeriodFromMidnightAndOneBackEarlierDoesNot(int minutesGap) {
         var back = at(FRIDAY, 0).minus(Duration.ofMinutes(minutesGap));
         var away = new AwayTimes(List.of(weekly(DayOfWeek.FRIDAY, 0, 0, 8)),
-                List.of(drive(at(THURSDAY, 20), back)));
+                List.of(new OneOffAwayPeriod(at(THURSDAY, 20), back)));
 
         assertThat(away.during(forecast(THURSDAY, FRIDAY), TZ)).isEqualTo(minutesGap == 0
                 ? List.of(new BlockedTime(at(THURSDAY, 20), at(FRIDAY, 8)))
@@ -94,7 +89,7 @@ class AwayTimesTest {
         var saturday = WINTER_TIME.minusDays(1);
         var departure = at(saturday, 22);
         var away = new AwayTimes(List.of(weekly(DayOfWeek.SUNDAY, 2, 30, 9)),
-                List.of(drive(departure, at(WINTER_TIME, 3))));
+                List.of(new OneOffAwayPeriod(departure, at(WINTER_TIME, 3))));
 
         var times = away.during(forecast(saturday, WINTER_TIME), TZ);
 
@@ -105,7 +100,7 @@ class AwayTimesTest {
     @Test
     void withoutAForecastOnlyTheOneOffPeriodsCount() {
         var away = new AwayTimes(List.of(weekly(DayOfWeek.FRIDAY, 6, 0, 19)),
-                List.of(new OneOffAwayPeriod(at(FRIDAY, 20), at(FRIDAY, 21)), drive(at(FRIDAY, 8), at(FRIDAY, 18))));
+                List.of(new OneOffAwayPeriod(at(FRIDAY, 20), at(FRIDAY, 21)), new OneOffAwayPeriod(at(FRIDAY, 8), at(FRIDAY, 18))));
 
         assertThat(away.during(List.of(), TZ)).containsExactly(new BlockedTime(at(FRIDAY, 8), at(FRIDAY, 18)),
                 new BlockedTime(at(FRIDAY, 20), at(FRIDAY, 21)));

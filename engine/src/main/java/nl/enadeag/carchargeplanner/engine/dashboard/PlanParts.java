@@ -1,15 +1,12 @@
 package nl.enadeag.carchargeplanner.engine.dashboard;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The parts of a plan that the dashboard is made from, with the stored one-off away periods.
@@ -20,12 +17,6 @@ import java.util.Optional;
  * @param zone the home's time zone, never null, in which the days and times are meant
  * @param days the plan of each day, today first, never null; may be empty
  * @param baseloadKw the baseload in kW, 0 or more
- * @param batteryLevelPct the battery level the owner entered, or the assumed one, never null; the plan starts from
- *     it, less the drives with a distance that left since it was entered (#624)
- * @param batteryAssumed true while the battery level is a placeholder, not a reading
- * @param gridAdvice the plan's grid advice; empty when it gives none
- * @param minimumPct the minimum charge level, never null
- * @param targetPct the target charge level, never null
  * @param away the stored one-off away periods, also those that ended, never null; may be empty
  * @param forecastSource where the plan's forecast came from, never null
  */
@@ -34,11 +25,6 @@ public record PlanParts(
         ZoneId zone,
         List<DayPlan> days,
         double baseloadKw,
-        Percent batteryLevelPct,
-        boolean batteryAssumed,
-        Optional<GridAdvice> gridAdvice,
-        Percent minimumPct,
-        Percent targetPct,
         List<OneOffAwayPeriod> away,
         ForecastSource forecastSource) {
 

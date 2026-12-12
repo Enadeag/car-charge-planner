@@ -13,7 +13,6 @@ import java.util.Optional;
  * @param timezone the time zone of the home
  * @param panels the panel arrays, at least one
  * @param house the home's own use of power
- * @param car the car
  * @param charger the charger
  */
 public record HomeSystem(
@@ -22,7 +21,6 @@ public record HomeSystem(
         ZoneId timezone,
         List<PanelArray> panels,
         House house,
-        Car car,
         Charger charger) {
 
     /**
@@ -45,7 +43,7 @@ public record HomeSystem(
      * @throws IllegalArgumentException when there is no panel array
      */
     public HomeSystem withPanels(List<PanelArray> newPanels) {
-        return new HomeSystem(location, place, timezone, newPanels, house, car, charger);
+        return new HomeSystem(location, place, timezone, newPanels, house, charger);
     }
 
     /**
@@ -57,7 +55,7 @@ public record HomeSystem(
      * @return a system with everything else the same
      */
     public HomeSystem withPlace(Coordinates newLocation, ZoneId newTimezone, PlaceName name) {
-        return new HomeSystem(newLocation, Optional.of(name), newTimezone, panels, house, car, charger);
+        return new HomeSystem(newLocation, Optional.of(name), newTimezone, panels, house, charger);
     }
 
     /**
@@ -69,18 +67,17 @@ public record HomeSystem(
      * @return a system without a place name, with everything else the same
      */
     public HomeSystem withUnnamedLocation(Coordinates newLocation, ZoneId newTimezone) {
-        return new HomeSystem(newLocation, Optional.empty(), newTimezone, panels, house, car, charger);
+        return new HomeSystem(newLocation, Optional.empty(), newTimezone, panels, house, charger);
     }
 
     /**
-     * The system with another house and car.
+     * The system with another house.
      *
      * @param newHouse the home's own use of power
-     * @param newCar the car to plan for in place of the current one
      * @return a system with everything else the same
      */
-    public HomeSystem withHouseAndCar(House newHouse, Car newCar) {
-        return new HomeSystem(location, place, timezone, panels, newHouse, newCar, charger);
+    public HomeSystem withHouse(House newHouse) {
+        return new HomeSystem(location, place, timezone, panels, newHouse, charger);
     }
 
     /**
@@ -90,6 +87,6 @@ public record HomeSystem(
      * @return a system with everything else the same
      */
     public HomeSystem withCharger(Charger newCharger) {
-        return new HomeSystem(location, place, timezone, panels, house, car, newCharger);
+        return new HomeSystem(location, place, timezone, panels, house, newCharger);
     }
 }
