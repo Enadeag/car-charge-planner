@@ -92,7 +92,7 @@ private fun Legend(colours: SourceColours.Chart) {
         LegendEntry(stringResource(R.string.chart_legend_house), colours) {
             dashed(colours.muted, Offset(0f, size.height / 2), Offset(size.width, size.height / 2))
         }
-        LegendEntry(stringResource(R.string.chart_legend_window), colours) { swatch(colours.car) }
+        LegendEntry(stringResource(R.string.chart_legend_window), colours) { swatch(colours.window) }
     }
 }
 
@@ -183,10 +183,8 @@ private fun step(shape: Shape, colour: Color, dash: PathEffect): DrawScope.() ->
         draw
     }
     is Shape.Rect -> {
-        val style = styleOf(shape.outline)
         val draw: DrawScope.() -> Unit = {
-            drawRoundRect(colour, Offset(shape.left, shape.top), Size(shape.width, shape.height),
-                CornerRadius(shape.corner), style)
+            drawRect(colour, Offset(shape.left, shape.top), Size(shape.width, shape.height))
         }
         draw
     }

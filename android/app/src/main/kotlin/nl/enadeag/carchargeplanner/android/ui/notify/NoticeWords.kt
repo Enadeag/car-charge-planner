@@ -3,8 +3,6 @@ package nl.enadeag.carchargeplanner.android.ui.notify
 import android.content.res.Resources
 import java.util.Locale
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.android.notify.LockScreen
-import nl.enadeag.carchargeplanner.android.notify.NoticePlan
 import nl.enadeag.carchargeplanner.android.ui.home.DashboardWords
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
@@ -26,18 +24,14 @@ internal class NoticeWords(private val resources: Resources, private val locale:
     private val twentyFour: Boolean) {
 
     /**
-     * @param lockScreen what a locked screen shows of it, as its [NoticePlan] says
-     * @return its title, its text, and what a locked screen shows: "Charge window soon"
+     * @return its title, its text, and what a locked screen shows: "Charge window soon", without times or settings
      */
-    fun of(notice: Notice, lockScreen: LockScreen): NoticeText {
+    fun of(notice: Notice): NoticeText {
         val words = DashboardWords(resources, locale, twentyFour, notice.zone())
         val (title, body) = when (notice) {
             is Announcement -> announcement(notice, words)
         }
-        val shown = when (lockScreen) {
-            LockScreen.WINDOW_SOON -> text(R.string.notice_window_soon)
-        }
-        return NoticeText(title, body, shown)
+        return NoticeText(title, body, text(R.string.notice_window_soon))
     }
 
     /**

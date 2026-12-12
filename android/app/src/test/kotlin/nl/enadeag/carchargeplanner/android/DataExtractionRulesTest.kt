@@ -48,10 +48,14 @@ class DataExtractionRulesTest {
     /** The phone's preferences stores that stay on this phone. */
     private val storesLeftOut = setOf(PhoneStoreFiles.STATE)
 
-    /** What the engine keeps in its folder that stays on this phone, with why. */
+    /** What the engine names in its folder that stays on this phone, with why. */
     private val engineFilesLeftOut = mapOf(
         "forecasts" to "the next phone fetches its own forecast, and the folder holds the cache's damaged and " +
-            "temporary copies")
+            "temporary copies",
+        "battery.json" to "0.9's battery level, which the engine removes at start",
+        "battery-checks.json" to "0.9's battery checks, which the engine removes at start",
+        "trips.json" to "an older version's trips, which the engine removes at start",
+        "trip-notices.json" to "what an older version told about its trips, which the engine removes at start")
 
     private fun xml(path: String): Element =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path)).documentElement

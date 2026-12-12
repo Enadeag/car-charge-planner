@@ -523,7 +523,7 @@ class SettingsScreenTest {
 
     @Test
     fun theChargerRowGivesThePhasesAndTheCurrentsForOther() {
-        show(session(config = withCharger(Charger(Phases.ONE, 6, 16, 240.0, 0.9))))
+        show(session(config = withCharger(Charger(Phases.ONE, 6, 16, 240.0))))
 
         compose.onNodeWithText(text(R.string.settings_charger_summary, text(R.string.phases_one), 6, 16))
             .assertExists()
@@ -533,7 +533,7 @@ class SettingsScreenTest {
     @Test
     @Config(qualifiers = "nl")
     fun inDutchTheChargerRowWritesThePowerWithADecimalComma() {
-        show(session(config = withCharger(Charger(Phases.ONE, 6, 32, 230.0, 0.9))))
+        show(session(config = withCharger(Charger(Phases.ONE, 6, 32, 230.0))))
 
         compose.onNodeWithText("7,4 kW").assertExists()
         open(SettingsPage.CHARGER)
@@ -546,7 +546,7 @@ class SettingsScreenTest {
     @Test
     @Config(qualifiers = "nl")
     fun inDutchTheChargerRowGivesThePhasesAndTheCurrentsForOther() {
-        show(session(config = withCharger(Charger(Phases.ONE, 6, 16, 240.0, 0.9))))
+        show(session(config = withCharger(Charger(Phases.ONE, 6, 16, 240.0))))
 
         compose.onNodeWithText("Eén fase, 6 tot 16 A").assertExists()
     }
@@ -570,12 +570,12 @@ class SettingsScreenTest {
         powerMenu().assert(hasText("7.4 kW", substring = true))
         click(R.string.action_save)
         compose.waitForIdle()
-        assertThat(savedCharger()).isEqualTo(Charger(Phases.ONE, 6, 32, 230.0, 0.9))
+        assertThat(savedCharger()).isEqualTo(Charger(Phases.ONE, 6, 32, 230.0))
     }
 
     @Test
     fun aStoredChargerOfNoneOfThePowersShowsOtherWithTheFoldOpen() {
-        show(session(config = withCharger(Charger(Phases.THREE, 6, 25, 230.0, 0.9))))
+        show(session(config = withCharger(Charger(Phases.THREE, 6, 25, 230.0))))
         open(SettingsPage.CHARGER)
 
         powerMenu().assert(hasText(text(R.string.charge_power_other), substring = true))
@@ -584,7 +584,7 @@ class SettingsScreenTest {
 
     @Test
     fun aPowerWhoseMaximumEndsBelowATypedMinimumOpensTheFoldWithTheProblemAtTheMaximum() {
-        show(session(config = withCharger(Charger(Phases.ONE, 6, 32, 230.0, 0.9))))
+        show(session(config = withCharger(Charger(Phases.ONE, 6, 32, 230.0))))
         open(SettingsPage.CHARGER)
         click(R.string.more_settings)
         field(text(R.string.charger_min_current)).performTextReplacement("20")
@@ -604,8 +604,8 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun iDontKnowInsideTheChargerFoldSetsTheMinimumTheVoltageAndTheEfficiencyOnly() {
-        show(session(config = withCharger(Charger(Phases.THREE, 8, 32, 400.0, 0.95))))
+    fun iDontKnowInsideTheChargerFoldSetsTheMinimumAndTheVoltageOnly() {
+        show(session(config = withCharger(Charger(Phases.THREE, 8, 32, 400.0))))
         open(SettingsPage.CHARGER)
 
         click(R.string.use_typical)
@@ -614,9 +614,9 @@ class SettingsScreenTest {
         click(R.string.action_save)
         compose.waitForIdle()
 
-        assertThat(savedCharger()).isEqualTo(Charger(Phases.THREE, 6, 32, 230.0, 0.9))
+        assertThat(savedCharger()).isEqualTo(Charger(Phases.THREE, 6, 32, 230.0))
         assertThat((access.settings as StartState.Ready).config.typical().system()).containsExactlyInAnyOrder(
-            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY)
+            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_VOLTAGE)
     }
 
     /** Dutch numbers have a decimal comma, so a semicolon keeps the latitude and the longitude apart. */
@@ -716,13 +716,13 @@ class SettingsScreenTest {
         val session = show(fontScaleTwo = true)
         open(SettingsPage.CHARGER)
         click(R.string.more_settings)
-        session.forms.charger.edit(ChargerForm.Field.EFFICIENCY, "92")
+        session.forms.charger.edit(ChargerForm.Field.VOLTAGE, "231")
         access.writeFails = true
         compose.onNodeWithText(text(R.string.action_save)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.settings_save_failed)).assertIsDisplayed()
         access.writeFails = false
-        field(text(R.string.charger_efficiency)).performScrollTo()
+        field(text(R.string.charger_voltage)).performScrollTo()
         assertThat(pageScroll()).isGreaterThan(0f)
 
         val reading = CompletableDeferred<Unit>()

@@ -10,7 +10,7 @@ import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting
 
 /**
  * The wall charger: the charge power at home, chosen from a few or "Other", and its phases, the lowest and highest
- * current in whole amps, the voltage in V and the efficiency in %. Each value may hold a typical one. The power shows
+ * current in whole amps and the voltage in V. Each value may hold a typical one. The power shows
  * the choice the values stand for, else "Other"; choosing a power sets the phases, the highest current and 230 V.
  *
  * @param handle where the fields' texts and the chosen phases are kept
@@ -38,8 +38,6 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
         MAX_CURRENT(ConfigSetting.CHARGER_MAX_CURRENT),
         /** The voltage per phase, in V. */
         VOLTAGE(ConfigSetting.CHARGER_VOLTAGE),
-        /** The share of the energy that reaches the battery, in %. */
-        EFFICIENCY(ConfigSetting.CHARGER_EFFICIENCY),
     }
 
     private companion object {
@@ -53,7 +51,7 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
 
         val POWER_VALUES = setOf(Field.PHASES, Field.MAX_CURRENT, Field.VOLTAGE)
 
-        val FILLED_BY_TYPICAL = setOf(Field.MIN_CURRENT, Field.VOLTAGE, Field.EFFICIENCY)
+        val FILLED_BY_TYPICAL = setOf(Field.MIN_CURRENT, Field.VOLTAGE)
     }
 
     /**
@@ -81,7 +79,7 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
 
     /**
      * Chooses a charge power, as the owner did: it sets the phases and the highest current, whose typical marks go,
-     * and 230 V; the lowest current and the efficiency stay.
+     * and 230 V; the lowest current stays.
      *
      * @param power the power
      */
@@ -117,14 +115,13 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
     }
 
     /**
-     * Fills the lowest current, the voltage and the efficiency with the typical charger's values and marks them, as
-     * the owner asked; the phases and the highest current stay as they are.
+     * Fills the lowest current and the voltage with the typical charger's values and marks them, as the owner asked;
+     * the phases and the highest current stay as they are.
      */
     fun useTypical() {
         val volts = volts()
         state.replace(Field.MIN_CURRENT, Charger.TYPICAL.minAmps().toString())
         setVolts(Charger.TYPICAL.volts(), state::replace)
-        state.replace(Field.EFFICIENCY, numbers.write(Charger.TYPICAL.efficiency() * 100, 0))
         state.markTypical(state.typical() + FILLED_BY_TYPICAL)
         if (volts() != volts) {
             followValues()
@@ -141,9 +138,8 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
         val maxAmps = reader.whole(Field.MAX_CURRENT, stored.maxAmps(), ConfigSetting.CHARGER_MAX_CURRENT)
         val volts = reader.number(Field.VOLTAGE, stored.volts(), 0,
             untouchedIsStored = handle.get<Boolean>(VOLTS_SET) != true)
-        val efficiency = reader.number(Field.EFFICIENCY, stored.efficiency(), 0, scale = 100.0)
         val charger = reader.records({ setting -> Field.entries.first { it.setting == setting } }) {
-            Charger(phases, minAmps, maxAmps, volts, efficiency)
+            Charger(phases, minAmps, maxAmps, volts)
         } ?: return null
         val marked = state.typical().mapNotNull { it.setting }.toSet()
         return config.withSystem(config.system().withCharger(charger), config.typical().withSystem(OWN, marked))
@@ -182,6 +178,5 @@ class ChargerForm(private val handle: SavedStateHandle, numbers: NumberText,
         put(Field.MIN_CURRENT, charger.minAmps().toString())
         put(Field.MAX_CURRENT, charger.maxAmps().toString())
         put(Field.VOLTAGE, numbers.write(charger.volts(), 0))
-        put(Field.EFFICIENCY, numbers.write(charger.efficiency() * 100, 0))
     }
 }

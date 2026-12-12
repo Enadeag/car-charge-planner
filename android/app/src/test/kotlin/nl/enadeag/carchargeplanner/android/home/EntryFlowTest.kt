@@ -35,11 +35,10 @@ class EntryFlowTest {
         }
 
     @Test
-    fun anOpenedEntryHasNoQuestionOrRefusal() = runTest {
+    fun anOpenedEntryHasNoQuestion() = runTest {
         val flow = flow()
 
         assertThat(flow.discardAsked.value).isFalse()
-        assertThat(flow.refusals.value).isZero()
     }
 
     @Test
@@ -159,14 +158,13 @@ class EntryFlowTest {
 
 
     @Test
-    fun eachRefusedSaveCountsARefusalAndStartsNothing() = runTest {
+    fun aRefusedSaveStartsNothing() = runTest {
         val flow = flow()
 
         flow.saveLevel { null }
         flow.saveLevel { null }
         runCurrent()
 
-        assertThat(flow.refusals.value).isEqualTo(2)
         assertThat(changes.busy.value).isFalse()
         assertThat(stored).isEmpty()
     }
@@ -182,7 +180,6 @@ class EntryFlowTest {
         runCurrent()
 
         assertThat(checked).isZero()
-        assertThat(flow.refusals.value).isZero()
         assertThat(stored).isEmpty()
     }
 

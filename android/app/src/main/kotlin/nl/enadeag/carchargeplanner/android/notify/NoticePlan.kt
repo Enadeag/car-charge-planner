@@ -21,35 +21,16 @@ enum class NoticeChannel(val id: String, val quiet: Boolean) {
     PROBLEMS("problems", true),
 }
 
-/** What a notification shows on a locked screen, where its own texts stay hidden (`VISIBILITY_PRIVATE`). */
-enum class LockScreen {
-
-    /** "Charge window soon": the notification says no times or settings there. */
-    WINDOW_SOON,
-}
-
-/** What a tap on a notification opens. */
-enum class Tap {
-
-    /** The app, as it is; the dashboard when it was closed. */
-    DASHBOARD,
-}
-
 /**
  * How one notice of the engine becomes one notification, apart from its words: under which tag it is posted, so the
- * same notice is never shown twice, in which channel, until
- * when it stays, what the lock screen shows and what a tap opens.
+ * same notice is never shown twice, in which channel and until when it stays.
  *
  * @property tag the notification's tag with Android: the notice's kind and the epoch second of the window's start, such
  *     as "solar_window:1780300800"
  * @property channel the channel it is posted in
  * @property timeoutAt when Android takes it away: the window's end
- * @property lockScreen what a locked screen shows of it
- * @property tap what a tap, and its action when it has one, opens
- * @property alertOnce true when posting it again under its tag stays silent
  */
-data class NoticePlan(val tag: String, val channel: NoticeChannel, val timeoutAt: Instant, val lockScreen: LockScreen,
-    val tap: Tap, val alertOnce: Boolean) {
+data class NoticePlan(val tag: String, val channel: NoticeChannel, val timeoutAt: Instant) {
 
     /**
      * How long the notification is to stay from a moment, such as when it is posted.
@@ -76,7 +57,7 @@ data class NoticePlan(val tag: String, val channel: NoticeChannel, val timeoutAt
          */
         fun of(notice: Notice): NoticePlan = when (notice) {
             is Announcement -> NoticePlan(tag("solar_window", notice.window().start()), NoticeChannel.CHARGE_WINDOWS,
-                notice.window().end(), LockScreen.WINDOW_SOON, Tap.DASHBOARD, true)
+                notice.window().end())
         }
 
         private fun tag(kind: String, moment: Instant) = "$kind:${moment.epochSecond}"

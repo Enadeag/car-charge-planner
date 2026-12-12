@@ -334,15 +334,15 @@ class SetUpScreenTest {
         compose.waitForIdle()
         click(R.string.more_settings)
         compose.waitForIdle()
-        field(R.string.charger_efficiency).performTextReplacement("ninety")
+        field(R.string.charger_voltage).performTextReplacement("two thirty")
         click(R.string.action_next)
         compose.waitForIdle()
-        field(R.string.charger_efficiency).assertIsFocused()
+        field(R.string.charger_voltage).assertIsFocused()
             .assert(hasText(text(R.string.problem_not_a_number)))
 
-        field(R.string.charger_efficiency).performTextReplacement("90")
+        field(R.string.charger_voltage).performTextReplacement("230")
 
-        field(R.string.charger_efficiency).assert(!hasText(text(R.string.problem_not_a_number)))
+        field(R.string.charger_voltage).assert(!hasText(text(R.string.problem_not_a_number)))
     }
 
     @Test
@@ -377,11 +377,11 @@ class SetUpScreenTest {
         compose.waitForIdle()
         val before = shownWords()
 
-        field(R.string.charger_efficiency).performTextReplacement("92")
+        field(R.string.charger_min_current).performTextReplacement("8")
         compose.waitForIdle()
 
-        assertThat(session.flow.config().typical().system()).contains(ConfigSetting.CHARGER_MIN_CURRENT,
-            ConfigSetting.CHARGER_VOLTAGE).doesNotContain(ConfigSetting.CHARGER_EFFICIENCY)
+        assertThat(session.flow.config().typical().system()).contains(ConfigSetting.CHARGER_VOLTAGE)
+            .doesNotContain(ConfigSetting.CHARGER_MIN_CURRENT)
         assertThat(shownWords()).isEqualTo(before)
     }
 
@@ -425,7 +425,7 @@ class SetUpScreenTest {
         click(R.string.action_next)
         compose.waitForIdle()
         assertThat(session.flow.step.value).isEqualTo(SetUpStep.AWAY)
-        assertThat(session.flow.config().system().charger()).isEqualTo(Charger(Phases.THREE, 6, 16, 230.0, 0.9))
+        assertThat(session.flow.config().system().charger()).isEqualTo(Charger(Phases.THREE, 6, 16, 230.0))
     }
 
     @Test
@@ -444,14 +444,12 @@ class SetUpScreenTest {
 
         field(R.string.charger_min_current).assert(hasText("6"))
         field(R.string.charger_voltage).assert(hasText("230"))
-        field(R.string.charger_efficiency).assert(hasText("90"))
         powerMenu().assert(hasText(text(R.string.charge_power_other), substring = true))
         click(R.string.action_next)
         compose.waitForIdle()
         assertThat(session.flow.step.value).isEqualTo(SetUpStep.AWAY)
         assertThat(session.flow.config().typical().system()).containsAll(listOf(ConfigSetting.CHARGER_PHASES,
-            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT, ConfigSetting.CHARGER_VOLTAGE,
-            ConfigSetting.CHARGER_EFFICIENCY))
+            ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT, ConfigSetting.CHARGER_VOLTAGE))
     }
 
     @Test
@@ -684,14 +682,14 @@ class SetUpScreenTest {
     fun aValueRefusedAtFinishShowsWhyAndMovesTheFocusToItsField() {
         val session = show()
         toTheCheck(session)
-        session.flow.charger.edit(ChargerForm.Field.EFFICIENCY, "0")
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "50")
 
         click(R.string.action_finish)
         compose.waitForIdle()
 
         heading(4, R.string.setup_charger_title).assertExists()
         compose.onNodeWithText(text(R.string.setup_refused)).assertExists()
-        field(R.string.charger_efficiency).assertIsFocused()
+        field(R.string.charger_voltage).assertIsFocused()
     }
 
     @Test

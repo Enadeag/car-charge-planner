@@ -8,10 +8,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
-import nl.enadeag.carchargeplanner.android.notify.NoticePlan
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
-import nl.enadeag.carchargeplanner.engine.notify.Notice
 import nl.enadeag.carchargeplanner.engine.plan.Window
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
@@ -40,7 +38,6 @@ class NoticeWordsTest {
     }
 
     /** A notice's words with what its plan shows on a locked screen, as the notifications ask them. */
-    private fun NoticeWords.of(notice: Notice): NoticeText = of(notice, NoticePlan.of(notice).lockScreen)
 
     private fun solar(phases: Phases = Phases.ONE) = Announcement(window, amsterdam, phases)
 
