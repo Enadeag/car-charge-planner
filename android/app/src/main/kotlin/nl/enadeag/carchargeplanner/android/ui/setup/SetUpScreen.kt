@@ -51,7 +51,7 @@ internal class Edits {
 }
 
 /**
- * Set-up's screen: the step's heading with "step 3 of 7", the step itself, and Back and Next, or Finish on the last
+ * Set-up's screen: the step's heading with "step 3 of 6", the step itself, and Back and Next, or Finish on the last
  * step. Back on the welcome leaves at once; on a later step it goes one step back. A Next or Finish that shows
  * problems moves the focus to the first field that has one.
  */

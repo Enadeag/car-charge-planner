@@ -30,7 +30,6 @@ public final class Glyphs {
         return switch (source) {
             case SOLAR -> glyph("solar", sun());
             case GRID -> glyph("grid", bolt());
-            case CAR -> throw new IllegalArgumentException("The desktop shows no car source");
         };
     }
 

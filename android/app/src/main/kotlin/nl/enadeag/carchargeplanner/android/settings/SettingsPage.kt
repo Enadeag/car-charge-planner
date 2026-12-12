@@ -7,7 +7,7 @@ enum class SettingsPage {
     /** The coordinates, the place search and the time zone. */
     LOCATION,
     /** The house's own use. */
-    CAR_AND_HOUSE,
+    HOUSE,
     /** The wall charger. */
     CHARGER,
     /** The forecast providers and their API keys. */

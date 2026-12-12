@@ -63,7 +63,7 @@ class SettingsForms(handle: SavedStateHandle, numbers: NumberText, phoneZone: ()
     fun of(page: SettingsPage): List<ConfigForm> = when (page) {
         SettingsPage.SOLAR -> listOf(panels)
         SettingsPage.LOCATION -> listOf(location)
-        SettingsPage.CAR_AND_HOUSE -> listOf(house)
+        SettingsPage.HOUSE -> listOf(house)
         SettingsPage.CHARGER -> listOf(charger)
         SettingsPage.FORECAST -> listOf(forecast)
         SettingsPage.AWAY -> listOf(away)

@@ -328,7 +328,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theCarAndHouseRowGivesTheHouseholdUsePerDay() {
+    fun theHouseRowGivesTheHouseholdUsePerDay() {
         show()
 
         val perDay = NumberText(Locale.ENGLISH).write(stored.system().house().baseloadKw() * 24, 1)
@@ -337,7 +337,7 @@ class SettingsScreenTest {
 
     @Test
     @Config(qualifiers = "nl")
-    fun inDutchTheCarAndHouseRowGivesTheHouseholdUsePerDay() {
+    fun inDutchTheHouseRowGivesTheHouseholdUsePerDay() {
         show()
 
         val perDay = NumberText(Locale.forLanguageTag("nl")).write(stored.system().house().baseloadKw() * 24, 1)
@@ -364,7 +364,7 @@ class SettingsScreenTest {
         val own = stored.withSystem(stored.system().withHouse(House(0.123)), TypicalValues.NONE)
         access.settings = StartState.Ready(own)
         show(session(config = own))
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
 
         field(text(R.string.household_use)).assert(hasText("3.0"))
             .assert(hasText(text(R.string.household_use_hint), substring = true))
@@ -660,14 +660,14 @@ class SettingsScreenTest {
     @Test
     fun saveInTheTopAppBarSavesThePageWhichStaysOpenAndSaysSoInASnackbar() {
         val session = show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
 
         compose.onNodeWithText(text(R.string.action_save)).assert(!hasAnyAncestor(hasScrollAction())).performClick()
         compose.waitForIdle()
 
         assertThat((access.settings as StartState.Ready).config.system().house().baseloadKw()).isEqualTo(0.75)
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         // Material's snackbar, outside the page that scrolls
         compose.onNodeWithText(text(R.string.settings_saved)).assert(!hasAnyAncestor(hasScrollAction()))
         assertThat(session.saving.value).isEqualTo(SettingsSession.SaveState.Idle)
@@ -682,7 +682,7 @@ class SettingsScreenTest {
     @Test
     fun aSecondSavesSnackbarReplacesTheFirstInsteadOfWaitingBehindIt() {
         val session = show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         compose.mainClock.autoAdvance = false
 
         repeat(2) { time ->
@@ -756,7 +756,7 @@ class SettingsScreenTest {
     @Test
     fun aRefusedValueMovesTheFocusToItsField() {
         show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("-1")
 
         click(R.string.action_save)
@@ -770,7 +770,7 @@ class SettingsScreenTest {
     @Test
     fun backWithEditsAsksAndKeepEditingKeepsThem() {
         val session = show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
 
         compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -783,13 +783,13 @@ class SettingsScreenTest {
         compose.waitForIdle()
         compose.onNode(isDialog()).assertDoesNotExist()
         field(text(R.string.household_use)).assert(hasText("18"))
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
     }
 
     @Test
     fun upWithEditsAsksAsBackDoesAndDiscardGoesToTheList() {
         val session = show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
 
         up()
@@ -806,7 +806,7 @@ class SettingsScreenTest {
     @Test
     fun discardIsDrawnInTheErrorColourAndKeepEditingIsNot() {
         show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
         up()
         compose.waitForIdle()
@@ -1365,12 +1365,12 @@ class SettingsScreenTest {
                 SettingsScreen(session, page, OffWifiOnly)
             }
         }
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
 
         restoration.emulateSavedInstanceStateRestore()
 
-        title(SettingsPage.CAR_AND_HOUSE).assertExists()
+        title(SettingsPage.HOUSE).assertExists()
         field(text(R.string.household_use)).assert(hasText("18"))
     }
 
@@ -1904,7 +1904,7 @@ class SettingsScreenTest {
         assertThat(names).isEqualTo(mapOf(
             SettingsPage.SOLAR to "Filled.SolarPower",
             SettingsPage.LOCATION to "Filled.LocationOn",
-            SettingsPage.CAR_AND_HOUSE to "Filled.ElectricCar",
+            SettingsPage.HOUSE to "Filled.Home",
             SettingsPage.CHARGER to "Filled.EvStation",
             SettingsPage.FORECAST to "Filled.WbCloudy",
             SettingsPage.AWAY to "Filled.EventBusy",
@@ -1915,7 +1915,7 @@ class SettingsScreenTest {
 
     @Test
     fun theCopiedIconsDrawMaterialsShapesUnchanged() {
-        val copied = listOf(SettingsIcons.SolarPower, SettingsIcons.ElectricCar, SettingsIcons.EvStation,
+        val copied = listOf(SettingsIcons.SolarPower, SettingsIcons.Home, SettingsIcons.EvStation,
             SettingsIcons.WbCloudy, SettingsIcons.EventBusy, SettingsIcons.Schedule, SettingsIcons.MyLocation)
 
         // measured on Icons.Filled's own icons of material-icons-extended-android 1.7.8 with shape(): the number of
@@ -1923,7 +1923,7 @@ class SettingsScreenTest {
         // default there: black, fully opaque, not stroked, non-zero
         assertThat(copied.associate { it.name to shape(it) }).isEqualTo(mapOf(
             "Filled.SolarPower" to expected(10, 50, -877365170),
-            "Filled.ElectricCar" to expected(2, 43, 995439527),
+            "Filled.Home" to expected(1, 12, -1834155989),
             "Filled.EvStation" to expected(1, 42, -585541679),
             "Filled.WbCloudy" to expected(1, 9, 1954581329),
             "Filled.EventBusy" to expected(1, 38, -955125091),
@@ -2328,10 +2328,10 @@ class SettingsScreenTest {
         assertStillEditing(session)
     }
 
-    /** The Car and house page with an edit, and Back's question. */
+    /** The House page with an edit, and Back's question. */
     private fun askToDiscard(): SettingsSession {
         val session = show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
@@ -2342,14 +2342,14 @@ class SettingsScreenTest {
     private fun assertStillEditing(session: SettingsSession) {
         compose.onNode(isDialog()).assertDoesNotExist()
         assertThat(session.discardAsked.value).isFalse()
-        assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
+        assertThat(session.page.value).isEqualTo(SettingsPage.HOUSE)
         field(text(R.string.household_use)).assert(hasText("18"))
     }
 
     @Test
     fun aFailedSaveIsReadAtOnceUnderTheTopAppBarAndItsEnglishDetailsOpenThePage() {
         show()
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
         access.writeFails = true
 
@@ -2369,7 +2369,7 @@ class SettingsScreenTest {
             "because the file system reported that no space is left on the device and the write stopped."
         assertThat(detail.length).isGreaterThan(180)
         show(fontScaleTwo = true)
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
         field(text(R.string.household_use)).performTextReplacement("18")
         access.writeFails = true
         access.writeProblem = detail
@@ -2467,7 +2467,7 @@ class SettingsScreenTest {
     fun anotherPageAllowsScreenshotsAndAutofill() {
         show()
 
-        open(SettingsPage.CAR_AND_HOUSE)
+        open(SettingsPage.HOUSE)
 
         assertThat(secure()).isFalse()
         assertThat(autofillExcluded()).isFalse()

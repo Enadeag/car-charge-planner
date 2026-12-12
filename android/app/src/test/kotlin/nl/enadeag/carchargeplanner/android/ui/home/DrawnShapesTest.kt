@@ -56,10 +56,10 @@ class DrawnShapesTest {
 
     @Test
     fun aRectangleHasRoundCornersOfItsRadius() {
-        val shot = draw(Shape.Rect(10f, 10f, 40f, 40f, ChartInk.CAR_AFTER, corner = 20f))
+        val shot = draw(Shape.Rect(10f, 10f, 40f, 40f, ChartInk.SOLAR, corner = 20f))
 
         assertThat(shot.at(11, 11)).isEqualTo(colours.ground)
-        assertThat(shot.at(30, 30)).isEqualTo(ink(ChartInk.CAR_AFTER))
+        assertThat(shot.at(30, 30)).isEqualTo(ink(ChartInk.SOLAR))
     }
 
     @Test

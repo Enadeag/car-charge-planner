@@ -108,54 +108,21 @@ internal object SettingsIcons {
         }
     }
 
-    /** Material's `Filled.ElectricCar`: a car with a lightning bolt, for the car and the house. */
-    val ElectricCar: ImageVector by lazy {
-        materialIcon(name = "Filled.ElectricCar") {
+    /** Material's `Filled.Home`: a house, for the house's own use. */
+    val Home: ImageVector by lazy {
+        materialIcon(name = "Filled.Home") {
             materialPath {
-                moveTo(18.92f, 2.01f)
-                curveTo(18.72f, 1.42f, 18.16f, 1.0f, 17.5f, 1.0f)
-                horizontalLineToRelative(-11.0f)
-                curveTo(5.84f, 1.0f, 5.29f, 1.42f, 5.08f, 2.01f)
-                lineTo(3.0f, 8.0f)
+                moveTo(10.0f, 20.0f)
+                verticalLineToRelative(-6.0f)
+                horizontalLineToRelative(4.0f)
+                verticalLineToRelative(6.0f)
+                horizontalLineToRelative(5.0f)
+                verticalLineToRelative(-8.0f)
+                horizontalLineToRelative(3.0f)
+                lineTo(12.0f, 3.0f)
+                lineTo(2.0f, 12.0f)
+                horizontalLineToRelative(3.0f)
                 verticalLineToRelative(8.0f)
-                curveToRelative(0.0f, 0.55f, 0.45f, 1.0f, 1.0f, 1.0f)
-                horizontalLineToRelative(1.0f)
-                curveToRelative(0.55f, 0.0f, 1.0f, -0.45f, 1.0f, -1.0f)
-                verticalLineToRelative(-1.0f)
-                horizontalLineToRelative(12.0f)
-                verticalLineToRelative(1.0f)
-                curveToRelative(0.0f, 0.55f, 0.45f, 1.0f, 1.0f, 1.0f)
-                horizontalLineToRelative(1.0f)
-                curveToRelative(0.55f, 0.0f, 1.0f, -0.45f, 1.0f, -1.0f)
-                verticalLineTo(8.0f)
-                lineTo(18.92f, 2.01f)
-                close()
-                moveTo(6.5f, 12.0f)
-                curveTo(5.67f, 12.0f, 5.0f, 11.33f, 5.0f, 10.5f)
-                reflectiveCurveTo(5.67f, 9.0f, 6.5f, 9.0f)
-                reflectiveCurveTo(8.0f, 9.67f, 8.0f, 10.5f)
-                reflectiveCurveTo(7.33f, 12.0f, 6.5f, 12.0f)
-                close()
-                moveTo(17.5f, 12.0f)
-                curveToRelative(-0.83f, 0.0f, -1.5f, -0.67f, -1.5f, -1.5f)
-                reflectiveCurveTo(16.67f, 9.0f, 17.5f, 9.0f)
-                reflectiveCurveTo(19.0f, 9.67f, 19.0f, 10.5f)
-                reflectiveCurveTo(18.33f, 12.0f, 17.5f, 12.0f)
-                close()
-                moveTo(5.0f, 7.0f)
-                lineToRelative(1.5f, -4.5f)
-                horizontalLineToRelative(11.0f)
-                lineTo(19.0f, 7.0f)
-                horizontalLineTo(5.0f)
-                close()
-            }
-            materialPath {
-                moveTo(7.0f, 20.0f)
-                lineToRelative(4.0f, 0.0f)
-                lineToRelative(0.0f, -2.0f)
-                lineToRelative(6.0f, 3.0f)
-                lineToRelative(-4.0f, 0.0f)
-                lineToRelative(0.0f, 2.0f)
                 close()
             }
         }

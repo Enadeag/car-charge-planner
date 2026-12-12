@@ -18,7 +18,7 @@
   <string name="setup_refused">Sommige waarden vragen aandacht: kijk bij de gemarkeerde velden.</string>
 
   <string name="setup_welcome_title">Welkom</string>
-  <string name="setup_welcome_intro">Deze app vertelt je wanneer je je elektrische auto het beste kunt laden, zodat zo veel mogelijk stroom van je eigen zonnepanelen komt. Daarvoor zijn een paar gegevens over je huis en je auto nodig; het duurt een paar minuten.</string>
+  <string name="setup_welcome_intro">Deze app vertelt je wanneer je je elektrische auto het beste kunt laden, zodat zo veel mogelijk stroom van je eigen zonnepanelen komt. Daarvoor zijn een paar gegevens over je huis, je zonnepanelen en je laadpaal nodig; het duurt een paar minuten.</string>
   <string name="setup_welcome_privacy_title">Wat je telefoon verlaat</string>
   <string name="setup_welcome_privacy">%1$s, de voorspellingsdienst, krijgt de locatie en de tijdzone van je huis en de helling en richting van je panelen, om de voorspelling te maken. De plaats die je bij de volgende stap typt, gaat ook naar %1$s, om hem te vinden. Zoals elke website ziet %1$s ook het internetadres van je telefoon.</string>
   <string name="setup_welcome_background">Ook als de app dicht is, vraagt de app ongeveer elk uur aan %1$s om een voorspelling, zodat je een melding krijgt voordat een laadvenster begint.</string>
@@ -254,7 +254,7 @@
   <string name="settings_title">Instellingen</string>
   <string name="settings_solar">Zonnepanelen</string>
   <string name="settings_location">Locatie</string>
-  <string name="settings_car_house">Auto en huis</string>
+  <string name="settings_house">Huis</string>
   <string name="settings_charger">Laadpaal</string>
   <string name="settings_forecast">Voorspelling</string>
   <string name="settings_away">Afwezigheid</string>
@@ -264,7 +264,7 @@
     <item quantity="other">%1$d panelengroepen, %2$s kWp</item>
   </plurals>
   <string name="settings_location_summary">%1$s; %2$s</string>
-  <string name="settings_car_house_summary">Verbruik van het huis %1$s kWh per dag</string>
+  <string name="settings_house_summary">Verbruik van het huis %1$s kWh per dag</string>
   <string name="settings_charger_summary">%1$s, %2$d tot %3$d A</string>
   <string name="settings_forecast_summary">%1$s, reservedienst %2$s</string>
   <string name="settings_forecast_summary_alone">%1$s, geen reservedienst</string>

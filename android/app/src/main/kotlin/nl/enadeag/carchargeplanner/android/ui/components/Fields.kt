@@ -99,7 +99,7 @@ internal fun rememberFieldFocus(problems: ProblemFocus?, order: Int, hasProblem:
  * @param kind what it takes; [FieldKind.SIGNED] adds a key for the minus
  * @param imeAction the keyboard's action key: Next moves on to the next field; Done, on a page's last, closes the
  *     keyboard
- * @param suffix the unit after what is typed, such as "km"; null for none
+ * @param suffix the unit after what is typed, such as "kW"; null for none
  */
 @Composable
 internal fun NumberField(label: String, hint: String, text: String, onEdit: (String) -> Unit, kind: FieldKind,
