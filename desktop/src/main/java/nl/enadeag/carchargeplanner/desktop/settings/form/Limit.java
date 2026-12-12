@@ -76,8 +76,8 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
     }
 
     /**
-     * What the engine allows for a setting, in the unit its field shows: a share in %, the household use in kWh per
-     * day, a distance in km and the consumption in kWh per 100 km.
+     * What the engine allows for a setting, in the unit its field shows: a share in % and the household use in kWh
+     * per day.
      *
      * @param setting a setting the owner types a number for
      * @return the limit

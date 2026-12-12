@@ -9,9 +9,6 @@ import java.math.RoundingMode;
 
 final class Charging {
 
-    /** A level this little above a whole percentage is the plan's rounding, not a percent more to charge. */
-    private static final double LEVEL_NOISE_PCT = 1e-6;
-
     private Charging() {
     }
 

@@ -43,7 +43,7 @@ The reasons behind the engine's files and the settings both apps edit. What each
 
 ### Files of an older version
 
-- A field that no longer exists, such as the car's capacity, the levels or the km of an away period, is ignored on reading and dropped at the next save, so a file of 0.9.x loads (ADR 0013).
+- A field that no longer exists, such as the car's capacity or the levels, is ignored when read from a settings file older than version 3 and dropped at the next save, so a file of 0.9.x loads; a version-3 file with such a field, such as `car`, is refused. The km of an away period are ignored on reading and dropped at the next save of the away periods (ADR 0013).
 
 ### What a setting may be
 

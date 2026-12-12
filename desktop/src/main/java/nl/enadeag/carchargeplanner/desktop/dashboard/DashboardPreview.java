@@ -9,7 +9,7 @@ import javafx.scene.layout.Region;
 
 /**
  * The dashboard as it will look, for set-up to show before Finish: the same view, with the owner's own plan, but
- * without the buttons that lead elsewhere (open as a window, away periods, Settings, entering the battery level)
+ * without the buttons that lead elsewhere (open as a window, away periods, Settings)
 and without the warning about a refused API key, whose words point to Settings while the owner is still in set-up.
  *
  * <p>Make it and call it on the JavaFX thread.

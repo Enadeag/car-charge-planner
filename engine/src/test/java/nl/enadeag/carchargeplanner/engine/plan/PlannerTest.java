@@ -363,8 +363,11 @@ class PlannerTest {
     @Test
     void anAnnouncedWindowThatIsOverOrHasNotStartedIsIgnored() {
         var announced = announced();
-        assertThat(fridayWithAnnounced(7, List.of(announced)).windows())
-                .isEqualTo(fridayWithAnnounced(7, List.of()).windows());
+        // a window told about that starts later than any the plan makes, so kept it would show as one of its own
+        var notStarted = new Window(at(SUMMER_FRI, 17), at(SUMMER_FRI, 18), 6, 1.38, 1.38, 0.0);
+        var planned = fridayWithAnnounced(7, List.of()).windows();
+        assertThat(fridayWithAnnounced(7, List.of(announced, notStarted)).windows()).isEqualTo(planned)
+                .doesNotContain(notStarted);
         assertThat(fridayWithAnnounced(16, List.of(announced)).windows()).doesNotContain(announced);
     }
 

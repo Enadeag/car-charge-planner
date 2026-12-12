@@ -48,4 +48,20 @@ class WindowFinderTest {
         assertThat(finder.windows(List.of(runs.get(1), runs.get(0)))).extracting(Window::start)
                 .containsExactly(at(DAY, 10), at(DAY, 15));
     }
+
+    @Test
+    void aWindowThatTakesExactlyTheImportToleranceFromTheGridIsAllowed() {
+        var charger = Forecasts.example().charger();
+        var usable = finder.runs(hourly(DAY, Map.of(11, 3.0)), at(DAY, 0), List.of()).get(0).segments().get(0)
+                .usableKw();
+        int amps = Charging.ampsFor(usable, charger) + 1;
+        double tolerance = Charging.powerKw(amps, charger) - usable;
+        var preferences = new PlanningPreferences(0.85, tolerance, Duration.ofHours(1), Duration.ofMinutes(15));
+        var exact = new WindowFinder(Forecasts.example(), preferences);
+
+        var windows = exact.windows(exact.runs(hourly(DAY, Map.of(11, 3.0)), at(DAY, 0), List.of()));
+
+        assertThat(amps).isLessThanOrEqualTo(charger.maxAmps());
+        assertThat(windows).extracting(Window::amps).containsExactly(amps);
+    }
 }

@@ -2,7 +2,7 @@ package nl.enadeag.carchargeplanner.engine.store;
 
 /**
  * A stored file holds something this version cannot use: not the JSON it expects, or a value it refuses. The message
- * is in English and names the place in the file, such as {@code system.car: usableBatteryKwh must be more than 0}.
+ * is in English and names the place in the file, such as {@code system.charger: maxAmps must be at least minAmps}.
  */
 public class FormatProblem extends Exception {
 

@@ -166,7 +166,7 @@ final class ConfigFields {
 
     /**
      * Makes a value from what was read, giving a check that refuses it the place of this object, as in
-     * {@code system.car: usableBatteryKwh must be more than 0}.
+     * {@code system.charger: maxAmps must be at least minAmps}.
      *
      * @param make makes the value; its {@link IllegalArgumentException} says what is wrong
      */

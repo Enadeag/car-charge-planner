@@ -20,7 +20,7 @@ import javafx.stage.StageStyle;
 
 /**
  * The dashboard as a popup next to the tray icon. A click elsewhere or Escape closes it; Escape in an open entry, such
- * as the battery level's, closes only the entry.
+ * as the away periods', closes only the entry.
  */
 final class DashboardPopup {
 
@@ -53,7 +53,7 @@ final class DashboardPopup {
         content.getStyleClass().add("popup");
         var scene = new Scene(content, Color.TRANSPARENT);
         theme.style(scene);
-        // a handler, not a filter: Escape in the battery or away entry closes only the entry, which consumes it
+        // a handler, not a filter: Escape in the away entry closes only the entry, which consumes it
         scene.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ESCAPE) {
                 close();
