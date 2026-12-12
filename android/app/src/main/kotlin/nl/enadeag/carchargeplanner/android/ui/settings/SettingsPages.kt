@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Duration
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.android.form.CarForm
 import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.HouseForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
@@ -32,12 +31,9 @@ import nl.enadeag.carchargeplanner.android.ui.components.NumberField
 import nl.enadeag.carchargeplanner.android.ui.components.ProblemFocus
 import nl.enadeag.carchargeplanner.android.ui.components.RowFocus
 import nl.enadeag.carchargeplanner.android.ui.components.RowHeading
-import nl.enadeag.carchargeplanner.android.ui.components.SectionHeading
-import nl.enadeag.carchargeplanner.android.ui.components.TimeChoice
 import nl.enadeag.carchargeplanner.android.ui.components.rememberFieldFocus
 import nl.enadeag.carchargeplanner.android.ui.components.rememberProblemFold
 import nl.enadeag.carchargeplanner.android.ui.setup.AwayPeriods
-import nl.enadeag.carchargeplanner.android.ui.setup.CarStep
 import nl.enadeag.carchargeplanner.android.ui.setup.ChargerStep
 import nl.enadeag.carchargeplanner.android.ui.setup.chargePowerName
 import nl.enadeag.carchargeplanner.android.ui.setup.Edits
@@ -65,7 +61,7 @@ internal fun summary(page: SettingsPage, config: EngineConfig, session: Settings
             ?: stringResource(R.string.settings_location_summary, numbers.write(system.location().latitude(), 4),
                 numbers.write(system.location().longitude(), 4))
         SettingsPage.CAR_AND_HOUSE -> stringResource(R.string.settings_car_house_summary,
-            numbers.write(system.car().usableBatteryKwh(), 1))
+            numbers.write(system.house().baseloadKw() * 24, 1))
         SettingsPage.CHARGER -> {
             val charger = system.charger()
             val power = ChargePowerChoice.of(charger)
@@ -84,9 +80,7 @@ internal fun summary(page: SettingsPage, config: EngineConfig, session: Settings
             if (count == 0) stringResource(R.string.settings_away_none)
             else pluralStringResource(R.plurals.settings_away_summary, count, count)
         }
-        SettingsPage.PLANNING -> stringResource(R.string.settings_planning_summary,
-            numbers.write(config.planning().targetPct().value(), 0),
-            numbers.write(config.planning().minimumPct().value(), 0))
+        SettingsPage.PLANNING -> leadName(config.planning().notifyLead())
     }
 }
 
@@ -167,23 +161,18 @@ internal fun LocationPage(session: SettingsSession, edits: Edits, problems: Prob
 }
 
 /**
- * The car as in set-up, with the house's use and its own "I don't know" under the car's "More settings"; a problem in
- * the house's use opens the fold.
+ * The house's use with its "I don't know".
  *
  * @param problems the page's fields in order, for the focus after Save
  */
 @Composable
-internal fun CarAndHousePage(car: CarForm, house: HouseForm, edits: Edits, problems: ProblemFocus) {
+internal fun CarAndHousePage(house: HouseForm, edits: Edits, problems: ProblemFocus) {
     val shown by house.problems.collectAsStateWithLifecycle()
     val baseload = HouseForm.Field.BASELOAD
-    val problem = baseload in shown
-    SectionHeading(stringResource(R.string.settings_car_heading))
-    CarStep(car, edits, problems, problem) {
-        NumberField(stringResource(R.string.household_use), stringResource(R.string.household_use_hint),
-            edits.shown { house.text(baseload) }, { text -> edits.make { house.edit(baseload, text) } },
-            FieldKind.DECIMAL, shown[baseload], rememberFieldFocus(problems, 10, problem), ImeAction.Done)
-        UseTypical { edits.make { house.useTypical() } }
-    }
+    NumberField(stringResource(R.string.household_use), stringResource(R.string.household_use_hint),
+        edits.shown { house.text(baseload) }, { text -> edits.make { house.edit(baseload, text) } },
+        FieldKind.DECIMAL, shown[baseload], rememberFieldFocus(problems, 0, baseload in shown), ImeAction.Done)
+    UseTypical { edits.make { house.useTypical() } }
 }
 
 /**
@@ -208,12 +197,11 @@ internal fun AwayPage(away: WeeklyAwayForm, edits: Edits, problems: ProblemFocus
 }
 
 /**
- * The planning preferences: the charge levels in %, the charging hours, each chosen on the time picker, and the
- * notification's lead, chosen from a few, then folded under "More settings" the margin in %, the import tolerance in
- * kWh and the shortest charge window in minutes. A stored lead that is none of the few is offered too while it is the
- * one chosen. The fold starts closed; a problem in one of its fields opens it and keeps it open, also after the problem
- * is put right, while a press on its row does nothing meanwhile. Only the page's last field has the keyboard's Done:
- * the target while the fold is closed, else the shortest window.
+ * The planning preferences: the notification's lead, chosen from a few, then folded under "More settings" the margin
+ * in %, the import tolerance in kWh and the shortest charge window in minutes. A stored lead that is none of the few is
+ * offered too while it is the one chosen. The fold starts closed; a problem in one of its fields opens it and keeps it
+ * open, also after the problem is put right, while a press on its row does nothing meanwhile. The shortest window has
+ * the keyboard's Done.
  *
  * @param problems the page's fields in order, for the focus after Save
  */
@@ -224,25 +212,11 @@ internal fun PlanningPage(planning: PlanningForm, edits: Edits, problems: Proble
         PlanningForm.Field.MINIMUM_WINDOW)
     val problem = folded.any { it in shown }
     val fold = rememberProblemFold(problem)
-    val open = fold.open
     @Composable
     fun typed(field: PlanningForm.Field, label: Int, hint: Int, kind: FieldKind, order: Int, imeAction: ImeAction) {
         NumberField(stringResource(label), stringResource(hint), edits.shown { planning.text(field) },
             { text -> edits.make { planning.edit(field, text) } }, kind, shown[field],
             focus = rememberFieldFocus(problems, order, field in shown), imeAction = imeAction)
-    }
-    typed(PlanningForm.Field.MINIMUM_CHARGE, R.string.planning_minimum, R.string.planning_minimum_hint,
-        FieldKind.DECIMAL, 0, ImeAction.Next)
-    typed(PlanningForm.Field.TARGET_CHARGE, R.string.planning_target, R.string.planning_target_hint,
-        FieldKind.DECIMAL, 1, if (open) ImeAction.Next else ImeAction.Done)
-    SectionHeading(stringResource(R.string.planning_hours_heading))
-    Text(stringResource(R.string.planning_hours_intro))
-    listOf(PlanningForm.Field.CHARGING_START to R.string.planning_hours_from,
-        PlanningForm.Field.CHARGING_END to R.string.planning_hours_until).forEachIndexed { place, (field, label) ->
-        TimeChoice(stringResource(label), edits.shown { planning.time(field) }, shown[field],
-            rememberFieldFocus(problems, 2 + place, field in shown)) { time ->
-            edits.make { planning.choose(field, time) }
-        }
     }
     val lead = edits.shown { planning.lead() }
     ChoiceMenu(stringResource(R.string.planning_lead), lead?.let { NotifyLeadChoices.offered(it) }

@@ -6,14 +6,14 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
+import nl.enadeag.carchargeplanner.android.form.HouseForm
 import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.fillIn
@@ -35,7 +35,6 @@ import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.Coordinates
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.config.HomeChargePower
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.Place
 import org.assertj.core.api.Assertions.assertThat
@@ -197,7 +196,7 @@ class AppFlowTest {
         val flow = settingsFromThePlannedHome(access)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
         session.open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         session.save()
         runCurrent()
 
@@ -229,7 +228,7 @@ class AppFlowTest {
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
         session.open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.Unusable("engine.json", "not valid JSON")
 
         session.save()
@@ -256,7 +255,7 @@ class AppFlowTest {
         settings.open(SettingsPage.LOCATION)
         settings.back()
         settings.open(SettingsPage.CAR_AND_HOUSE)
-        settings.forms.car.edit(CarForm.Field.BATTERY, "75")
+        settings.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.Unusable("engine.json", "not valid JSON")
         settings.save()
         runCurrent()
@@ -279,7 +278,7 @@ class AppFlowTest {
         val later = flow.screen.value as AppFlow.Screen.Settings
         assertThat(later.page).isNull()
         later.session.open(SettingsPage.CAR_AND_HOUSE)
-        assertThat(later.session.forms.car.text(CarForm.Field.BATTERY)).isEqualTo("60.0")
+        assertThat(later.session.forms.house.text(HouseForm.Field.BASELOAD)).isEqualTo("12.0")
     }
 
     @Test
@@ -312,7 +311,7 @@ class AppFlowTest {
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
         session.open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         session.back()
         session.discard()
 
@@ -335,14 +334,14 @@ class AppFlowTest {
         session.flow.panels.fillIn()
         session.flow.charger.choose(HomeChargePower.KW_11)
         repeat(2) { session.next() }
-        session.flow.car.edit(CarForm.Field.BATTERY, "75")
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "235")
         val latitude = session.flow.location.text(LocationForm.Field.LATITUDE)
 
         val again = flow(access, handle = handle.afterTheSystemEndedTheApp())
 
         val setUp = (again.screen.value as AppFlow.Screen.SetUp).session
-        assertThat(setUp.flow.step.value).isEqualTo(SetUpStep.CAR)
-        assertThat(setUp.flow.car.text(CarForm.Field.BATTERY)).isEqualTo("75")
+        assertThat(setUp.flow.step.value).isEqualTo(SetUpStep.CHARGER)
+        assertThat(setUp.flow.charger.text(ChargerForm.Field.VOLTAGE)).isEqualTo("235")
         assertThat(setUp.flow.location.text(LocationForm.Field.LATITUDE)).isEqualTo(latitude).isNotEmpty()
     }
 
@@ -353,7 +352,7 @@ class AppFlowTest {
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
         session.open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.NotSetUp
         val kept = handle.afterTheSystemEndedTheApp()
 
@@ -362,7 +361,7 @@ class AppFlowTest {
         val setUp = (again.screen.value as AppFlow.Screen.SetUp).session
         assertThat(setUp.flow.step.value).isEqualTo(SetUpStep.WELCOME)
         assertThat(setUp.flow.isEdited()).isFalse()
-        assertThat(setUp.flow.car.text(CarForm.Field.BATTERY)).isNotEqualTo("75")
+        assertThat(setUp.flow.charger.text(ChargerForm.Field.VOLTAGE)).isNotEqualTo("235")
         finishSetUp(setUp)
         assertThat(again.screen.value).isInstanceOf(AppFlow.Screen.Home::class.java)
         assertThat(kept.keys()).isEmpty()
@@ -375,7 +374,7 @@ class AppFlowTest {
         val flow = settingsFromThePlannedHome(access, handle = handle)
         val session = (flow.screen.value as AppFlow.Screen.Settings).session
         session.open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        session.forms.house.edit(HouseForm.Field.BASELOAD, "18")
         access.settings = StartState.NewerVersion("version 99")
         val kept = handle.afterTheSystemEndedTheApp()
 
@@ -403,92 +402,6 @@ class AppFlowTest {
         access.outlooks.single().complete(planned)
         runCurrent()
         return flow.screen.value as AppFlow.Screen.Home
-    }
-
-    @Test
-    fun aBatteryLevelSavedOnTheHomeHasANewPlanMadeWithTheOneShownKeptInView() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val home = plannedHome(access, SavedStateHandle())
-        home.battery.open()
-        home.battery.edit("64")
-
-        home.battery.save()
-        runCurrent()
-
-        assertThat(access.batteryLevels).containsExactly(Percent(64.0))
-        assertThat(access.outlooks).hasSize(2)
-        assertThat(home.outlook.refreshing.value).isTrue()
-        assertThat(home.outlook.state.value).isInstanceOf(HomeOutlook.State.Planned::class.java)
-    }
-
-    @Test
-    fun aBatteryLevelSavedWhileARefreshRunsAsksAgainAndOnlyTheNewestAnswerCounts() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val home = plannedHome(access, SavedStateHandle())
-        home.outlook.refresh()
-        runCurrent()
-        home.battery.open()
-        home.battery.edit("64")
-
-        home.battery.save()
-        runCurrent()
-
-        assertThat(access.outlooks).hasSize(3)
-        access.outlooks[1].complete(Outlook.NoForecast("asked before the level was saved"))
-        runCurrent()
-        assertThat(home.outlook.refreshing.value).isTrue()
-        access.outlooks[2].complete(planned)
-        runCurrent()
-        assertThat(home.outlook.refreshing.value).isFalse()
-        assertThat(home.outlook.state.value).isInstanceOf(HomeOutlook.State.Planned::class.java)
-    }
-
-    @Test
-    fun theBatteryEntryComesBackWithWhatWasTypedAfterTheSystemEndedTheApp() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val handle = SavedStateHandle()
-        val home = plannedHome(access, handle)
-        home.battery.open()
-        home.battery.edit("64,5")
-
-        val again = flow(access, handle = handle.afterTheSystemEndedTheApp()).screen.value as AppFlow.Screen.Home
-
-        assertThat(again.battery.open.value).isTrue()
-        assertThat(again.battery.text.value).isEqualTo("64,5")
-    }
-
-    @Test
-    fun aHomeThatLeadsToSetUpForgetsItsBatteryEntry() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val handle = SavedStateHandle()
-        val flow = flow(access, handle = handle)
-        val home = flow.screen.value as AppFlow.Screen.Home
-        home.battery.open()
-        home.battery.edit("64")
-        access.settings = StartState.NotSetUp
-
-        access.outlooks.single().complete(Outlook.NotSetUp(Path.of("engine.json")))
-        runCurrent()
-
-        assertThat(flow.screen.value).isInstanceOf(AppFlow.Screen.SetUp::class.java)
-        assertThat(handle.keys().filter { it.startsWith("battery") }).isEmpty()
-    }
-
-    @Test
-    fun aHomeThatLeadsToTheSettingsFilesProblemForgetsItsBatteryEntry() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val handle = SavedStateHandle()
-        val flow = flow(access, handle = handle)
-        val home = flow.screen.value as AppFlow.Screen.Home
-        home.battery.open()
-        home.battery.edit("64")
-        access.settings = StartState.Unusable("engine.json", "not valid JSON")
-
-        access.outlooks.single().complete(Outlook.NotSetUp(Path.of("engine.json")))
-        runCurrent()
-
-        assertThat(flow.screen.value).isInstanceOf(AppFlow.Screen.Unusable::class.java)
-        assertThat(handle.keys().filter { it.startsWith("battery") }).isEmpty()
     }
 
     @Test
@@ -522,79 +435,6 @@ class AppFlowTest {
 
         assertThat(flow.screen.value).isInstanceOf(AppFlow.Screen.SetUp::class.java)
         assertThat(handle.keys().filter { it.startsWith("oneOffAway") }).isEmpty()
-    }
-
-    @Test
-    fun aBatteryChecksTapOnTheHomeOpensTheBatteryEntry() = runTest {
-        val flow = flow(FakeEngineAccess(StartState.Ready(config)))
-
-        flow.openBatteryEntry()
-
-        assertThat((flow.screen.value as AppFlow.Screen.Home).battery.open.value).isTrue()
-    }
-
-    @Test
-    fun aBatteryChecksTapWhileTheAppStartsOpensTheEntryOnTheHomeThatComes() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val gate = CompletableDeferred<Unit>().also { access.readGate = it }
-        val flow = flow(access)
-        assertThat(flow.screen.value).isEqualTo(AppFlow.Screen.Reading)
-
-        flow.openBatteryEntry()
-        gate.complete(Unit)
-        runCurrent()
-
-        assertThat((flow.screen.value as AppFlow.Screen.Home).battery.open.value).isTrue()
-    }
-
-    @Test
-    fun aBatteryChecksTapWhileTheAppStartsOnSetUpIsForgotten() = runTest {
-        val access = FakeEngineAccess(StartState.NotSetUp)
-        val gate = CompletableDeferred<Unit>().also { access.readGate = it }
-        val flow = flow(access)
-        flow.openBatteryEntry()
-        gate.complete(Unit)
-        runCurrent()
-        val session = (flow.screen.value as AppFlow.Screen.SetUp).session
-
-        finishSetUp(session)
-
-        assertThat((flow.screen.value as AppFlow.Screen.Home).battery.open.value).isFalse()
-    }
-
-    @Test
-    fun aBatteryChecksTapInSettingsLeavesSettingsAsItIsAndTheHomeAfterItWithoutTheEntry() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val flow = settingsFromThePlannedHome(access)
-        val settings = flow.screen.value as AppFlow.Screen.Settings
-
-        flow.openBatteryEntry()
-        runCurrent()
-        assertThat(flow.screen.value).isEqualTo(settings)
-        settings.session.back()
-        runCurrent()
-
-        assertThat((flow.screen.value as AppFlow.Screen.Home).battery.open.value).isFalse()
-    }
-
-    @Test
-    fun aTapWhileSettingsIsReadOpensNoEntryOnTheHomeAfterSettings() = runTest {
-        val access = FakeEngineAccess(StartState.Ready(config))
-        val flow = flow(access)
-        access.outlooks.single().complete(planned)
-        runCurrent()
-        val gate = CompletableDeferred<Unit>().also { access.readGate = it }
-        flow.openSettings()
-        runCurrent()
-        assertThat(flow.screen.value).isEqualTo(AppFlow.Screen.Reading)
-
-        flow.openBatteryEntry()
-        gate.complete(Unit)
-        runCurrent()
-        (flow.screen.value as AppFlow.Screen.Settings).session.back()
-        runCurrent()
-
-        assertThat((flow.screen.value as AppFlow.Screen.Home).battery.open.value).isFalse()
     }
 
     @Test

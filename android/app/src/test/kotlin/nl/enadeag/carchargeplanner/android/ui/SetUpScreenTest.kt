@@ -59,7 +59,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
@@ -134,7 +134,7 @@ class SetUpScreenTest {
 
     /** The step's title, once its place among the steps shows above it. */
     private fun heading(step: Int, title: Int): SemanticsNodeInteraction {
-        compose.onNodeWithText(text(R.string.setup_step_of, step, 7)).assertExists()
+        compose.onNodeWithText(text(R.string.setup_step_of, step, 6)).assertExists()
         return compose.onNodeWithText(text(title))
     }
 
@@ -207,11 +207,10 @@ class SetUpScreenTest {
     private fun walkEveryStep() {
         val englishOnly = englishOnlyTexts()
         val titles = listOf(R.string.setup_welcome_title, R.string.setup_location_title, R.string.setup_panels_title,
-            R.string.setup_car_title, R.string.setup_charger_title, R.string.setup_away_title,
-            R.string.setup_check_title)
+            R.string.setup_charger_title, R.string.setup_away_title, R.string.setup_check_title)
         titles.forEachIndexed { index, title ->
             heading(index + 1, title).assertExists()
-            if (index == 5) {
+            if (index == 4) {
                 click(R.string.away_add)
             }
             compose.assertShowsNoneOf(englishOnly)
@@ -222,7 +221,7 @@ class SetUpScreenTest {
                 fillPanels()
                 compose.assertShowsNoneOf(englishOnly)
             }
-            if (index == 4) {
+            if (index == 3) {
                 choose(R.string.charge_power, R.string.charge_power_other)
                 compose.assertShowsNoneOf(englishOnly)
             }
@@ -307,7 +306,7 @@ class SetUpScreenTest {
         field(R.string.panel_losses).performScrollTo().assertIsDisplayed()
         click(R.string.action_next)
         compose.waitForIdle()
-        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CAR)
+        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CHARGER)
     }
 
     @Test
@@ -333,14 +332,17 @@ class SetUpScreenTest {
         session.flow.charger.choose(HomeChargePower.KW_11)
         repeat(2) { session.next() }
         compose.waitForIdle()
-        field(R.string.car_battery).performTextReplacement("sixty")
+        click(R.string.more_settings)
+        compose.waitForIdle()
+        field(R.string.charger_efficiency).performTextReplacement("ninety")
         click(R.string.action_next)
         compose.waitForIdle()
-        field(R.string.car_battery).assertIsFocused()
+        field(R.string.charger_efficiency).assertIsFocused()
             .assert(hasText(text(R.string.problem_not_a_number)))
 
-        field(R.string.car_battery).performTextReplacement("60")
+        field(R.string.charger_efficiency).performTextReplacement("90")
 
+        field(R.string.charger_efficiency).assert(!hasText(text(R.string.problem_not_a_number)))
     }
 
     @Test
@@ -363,7 +365,7 @@ class SetUpScreenTest {
     }
 
     @Test
-    fun typingOnTheCarStepTakesTheTypicalMarkOfThatFieldOnlyAndChangesNothingElseShown() {
+    fun typingOnTheChargerStepTakesTheTypicalMarkOfThatFieldOnlyAndChangesNothingElseShown() {
         val session = show()
         session.next()
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
@@ -371,13 +373,15 @@ class SetUpScreenTest {
         session.flow.charger.choose(HomeChargePower.KW_11)
         repeat(2) { session.next() }
         compose.waitForIdle()
+        click(R.string.more_settings)
+        compose.waitForIdle()
         val before = shownWords()
 
-        field(R.string.car_battery).performTextReplacement("75")
+        field(R.string.charger_efficiency).performTextReplacement("92")
         compose.waitForIdle()
 
-        assertThat(session.flow.config().typical().system()).contains(ConfigSetting.CAR_CONSUMPTION,
-            ConfigSetting.CAR_DAILY_DISTANCE).doesNotContain(ConfigSetting.CAR_BATTERY)
+        assertThat(session.flow.config().typical().system()).contains(ConfigSetting.CHARGER_MIN_CURRENT,
+            ConfigSetting.CHARGER_VOLTAGE).doesNotContain(ConfigSetting.CHARGER_EFFICIENCY)
         assertThat(shownWords()).isEqualTo(before)
     }
 
@@ -396,7 +400,7 @@ class SetUpScreenTest {
         session.next()
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         session.flow.panels.fillIn()
-        repeat(3) { session.next() }
+        repeat(2) { session.next() }
         compose.waitForIdle()
     }
 
@@ -404,7 +408,7 @@ class SetUpScreenTest {
     fun theChargerStepStartsWithChooseWithTheRestFoldedAndGoesOnOnlyOnceAPowerIsChosen() {
         val session = show()
         toTheChargerStep(session)
-        heading(5, R.string.setup_charger_title).assertExists()
+        heading(4, R.string.setup_charger_title).assertExists()
         powerMenu().assert(hasText(text(R.string.choose), substring = true))
             .assert(hasText(text(R.string.charge_power_hint), substring = true))
         field(R.string.charger_min_current).assertDoesNotExist()
@@ -680,14 +684,14 @@ class SetUpScreenTest {
     fun aValueRefusedAtFinishShowsWhyAndMovesTheFocusToItsField() {
         val session = show()
         toTheCheck(session)
-        session.flow.car.edit(CarForm.Field.CONSUMPTION, "0")
+        session.flow.charger.edit(ChargerForm.Field.EFFICIENCY, "0")
 
         click(R.string.action_finish)
         compose.waitForIdle()
 
-        heading(4, R.string.setup_car_title).assertExists()
+        heading(4, R.string.setup_charger_title).assertExists()
         compose.onNodeWithText(text(R.string.setup_refused)).assertExists()
-        field(R.string.car_consumption).assertIsFocused()
+        field(R.string.charger_efficiency).assertIsFocused()
     }
 
     @Test
@@ -1093,7 +1097,7 @@ class SetUpScreenTest {
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         session.flow.panels.fillIn()
         session.flow.charger.choose(HomeChargePower.KW_11)
-        repeat(3) {
+        repeat(2) {
             session.next()
             compose.waitForIdle()
             if (session.flow.step.value == SetUpStep.CHARGER) {
@@ -1119,7 +1123,7 @@ class SetUpScreenTest {
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         session.flow.panels.fillIn()
         session.flow.charger.choose(HomeChargePower.KW_11)
-        repeat(4) { session.next() }
+        repeat(3) { session.next() }
         compose.waitForIdle()
     }
 
@@ -1155,7 +1159,7 @@ class SetUpScreenTest {
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         session.flow.panels.fillIn()
         session.flow.charger.choose(HomeChargePower.KW_11)
-        repeat(5) { session.next() }
+        repeat(4) { session.next() }
         compose.waitForIdle()
     }
 

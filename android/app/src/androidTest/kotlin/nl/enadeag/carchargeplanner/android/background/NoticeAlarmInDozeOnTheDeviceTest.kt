@@ -8,16 +8,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Optional
 import nl.enadeag.carchargeplanner.android.CarChargePlannerApp
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.ui.notify.Notifications
 import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
-import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind
 import nl.enadeag.carchargeplanner.engine.plan.Window
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,8 +59,7 @@ class NoticeAlarmInDozeOnTheDeviceTest {
         }
         val start = Instant.now().plus(Duration.ofMinutes(10))
         val window = Window(start, start.plus(Duration.ofHours(2)), 10, 2.3, 7.3, 0.6)
-        val notice = Announcement(AnnouncementKind.SOLAR_WINDOW, window, ZoneId.systemDefault(), Phases.ONE,
-            Percent(30.0), Optional.empty(), false)
+        val notice = Announcement(window, ZoneId.systemDefault(), Phases.ONE)
         val tag = "solar_window:${start.epochSecond}"
         val own = app.engine
         app.engine = RoundThatTells(own, Notifications(app, app.clock), notice)

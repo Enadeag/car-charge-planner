@@ -3,8 +3,6 @@ package nl.enadeag.carchargeplanner.android.notify
 import java.time.Duration
 import java.time.Instant
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
-import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind
-import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
 import nl.enadeag.carchargeplanner.engine.notify.Notice
 
 /**
@@ -16,11 +14,8 @@ import nl.enadeag.carchargeplanner.engine.notify.Notice
  */
 enum class NoticeChannel(val id: String, val quiet: Boolean) {
 
-    /** A charge window that starts soon: a solar window or a grid charge. */
+    /** A solar window that starts soon. */
     CHARGE_WINDOWS("charge_windows", false),
-
-    /** The battery check on the evening before a departure; its id is from when it also told of trips. */
-    BATTERY_CHECKS("battery_trip_checks", false),
 
     /** The forecast cannot be updated, and only the owner can fix it. */
     PROBLEMS("problems", true),
@@ -41,24 +36,20 @@ enum class Tap {
 
     /** The app, as it is; the dashboard when it was closed. */
     DASHBOARD,
-
-    /** The entry of the battery level on the dashboard. */
-    BATTERY_ENTRY,
 }
 
 /**
  * How one notice of the engine becomes one notification, apart from its words: under which tag it is posted, so the
- * same notice is never shown twice and one for the same departure replaces the one before, in which channel, until
+ * same notice is never shown twice, in which channel, until
  * when it stays, what the lock screen shows and what a tap opens.
  *
- * @property tag the notification's tag with Android: the notice's kind and the epoch second of the window's start or
- *     the departure, such as "solar_window:1780300800"
+ * @property tag the notification's tag with Android: the notice's kind and the epoch second of the window's start, such
+ *     as "solar_window:1780300800"
  * @property channel the channel it is posted in
- * @property timeoutAt when Android takes it away: the window's end, or the departure for a battery check
+ * @property timeoutAt when Android takes it away: the window's end
  * @property lockScreen what a locked screen shows of it
  * @property tap what a tap, and its action when it has one, opens
- * @property alertOnce true when posting it again under its tag stays silent; false when it alerts again, as a battery
- *     check asked again for the same departure does
+ * @property alertOnce true when posting it again under its tag stays silent
  */
 data class NoticePlan(val tag: String, val channel: NoticeChannel, val timeoutAt: Instant, val lockScreen: LockScreen,
     val tap: Tap, val alertOnce: Boolean) {
@@ -84,18 +75,11 @@ data class NoticePlan(val tag: String, val channel: NoticeChannel, val timeoutAt
          * The plan of a notice.
          *
          * @param notice what the engine tells the owner
-         * @return how it is posted: a window by its start, in the charge windows' channel until its end; a battery
-         *     check by the departure, in the checks' channel until the departure, opening the battery entry and
-         *     alerting again when it is asked again
+         * @return how it is posted: a window by its start, in the charge windows' channel until its end
          */
         fun of(notice: Notice): NoticePlan = when (notice) {
-            is Announcement -> NoticePlan(tag(when (notice.kind()) {
-                AnnouncementKind.SOLAR_WINDOW -> "solar_window"
-                AnnouncementKind.GRID_CHARGE -> "grid_charge"
-            }, notice.window().start()), NoticeChannel.CHARGE_WINDOWS, notice.window().end(), LockScreen.WINDOW_SOON,
-                Tap.DASHBOARD, true)
-            is BatteryCheck -> NoticePlan(tag("battery_check", notice.departure().start()),
-                NoticeChannel.BATTERY_CHECKS, notice.departure().start(), LockScreen.TITLE, Tap.BATTERY_ENTRY, false)
+            is Announcement -> NoticePlan(tag("solar_window", notice.window().start()), NoticeChannel.CHARGE_WINDOWS,
+                notice.window().end(), LockScreen.WINDOW_SOON, Tap.DASHBOARD, true)
         }
 
         private fun tag(kind: String, moment: Instant) = "$kind:${moment.epochSecond}"

@@ -19,14 +19,12 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.android.form.CarForm
 import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.PanelsForm
 import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
 import nl.enadeag.carchargeplanner.android.ui.components.ChoiceMenu
 import nl.enadeag.carchargeplanner.android.ui.components.ChoiceRow
-import nl.enadeag.carchargeplanner.android.ui.components.DISTANCE_UNIT
 import nl.enadeag.carchargeplanner.android.ui.components.EntryField
 import nl.enadeag.carchargeplanner.android.ui.components.FieldKind
 import nl.enadeag.carchargeplanner.android.ui.components.Fold
@@ -144,39 +142,6 @@ internal fun tiltName(tilt: TiltChoice): Int = when (tilt) {
     TiltChoice.PITCHED -> R.string.tilt_pitched
     TiltChoice.STEEP -> R.string.tilt_steep
     TiltChoice.UPRIGHT -> R.string.tilt_upright
-}
-
-/**
- * The car, the same in set-up and Settings: its usable battery, consumption and daily distance with "I don't know",
- * which fills in those three, then what the page adds, folded under "More settings". The fold starts closed; a problem
- * in one of its fields opens it and keeps it open, also after the problem is put right, while a press on its row does
- * nothing meanwhile. Only the page's last field has the keyboard's Done: the daily distance while there is no fold or
- * it is closed, else the fold's last field.
- *
- * @param problems the page's fields in order, for the focus after Next or Save
- * @param foldedProblem whether a field that [more] adds shows a problem
- * @param more what the page adds under the fold, ending in the page's last field; null for no fold
- */
-@Composable
-internal fun CarStep(car: CarForm, edits: Edits, problems: ProblemFocus, foldedProblem: Boolean = false,
-    more: (@Composable () -> Unit)? = null) {
-    val shown by car.problems.collectAsStateWithLifecycle()
-    val fold = rememberProblemFold(foldedProblem)
-    val open = more != null && fold.open
-    @Composable
-    fun typed(field: CarForm.Field, label: Int, hint: Int, order: Int, imeAction: ImeAction, suffix: String? = null) {
-        NumberField(stringResource(label), stringResource(hint), edits.shown { car.text(field) },
-            { text -> edits.make { car.edit(field, text) } }, FieldKind.DECIMAL, shown[field],
-            rememberFieldFocus(problems, order, field in shown), imeAction, suffix)
-    }
-    typed(CarForm.Field.BATTERY, R.string.car_battery, R.string.car_battery_hint, 0, ImeAction.Next)
-    typed(CarForm.Field.CONSUMPTION, R.string.car_consumption, R.string.car_consumption_hint, 1, ImeAction.Next)
-    typed(CarForm.Field.DAILY_DISTANCE, R.string.car_daily_distance, R.string.car_daily_distance_hint, 2,
-        if (open) ImeAction.Next else ImeAction.Done, DISTANCE_UNIT)
-    UseTypical { edits.make { car.useTypical() } }
-    if (more != null) {
-        Fold(stringResource(R.string.more_settings), fold) { more() }
-    }
 }
 
 /**

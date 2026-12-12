@@ -7,7 +7,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import nl.enadeag.carchargeplanner.android.form.CarForm
 import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.ConfigForm
 import nl.enadeag.carchargeplanner.android.form.LocationForm
@@ -66,9 +65,6 @@ class SetUpFlow(private val handle: SavedStateHandle, numbers: NumberText, priva
     /** The panel arrays; the draft's, whose size is typical, shows as a new, empty one. */
     val panels = PanelsForm(handle, numbers, thisYear, newWhenTypical = true)
 
-    /** The car. */
-    val car = CarForm(handle, numbers)
-
     /** The wall charger; the draft's, whose phases and highest current are typical, shows no power chosen yet. */
     val charger = ChargerForm(handle, numbers, newWhenTypical = true)
 
@@ -78,7 +74,6 @@ class SetUpFlow(private val handle: SavedStateHandle, numbers: NumberText, priva
     private val forms: Map<SetUpStep, List<ConfigForm>> = mapOf(
         SetUpStep.LOCATION to listOf(location),
         SetUpStep.PANELS to listOf(panels),
-        SetUpStep.CAR to listOf(car),
         SetUpStep.CHARGER to listOf(charger),
         SetUpStep.AWAY to listOf(away),
     )

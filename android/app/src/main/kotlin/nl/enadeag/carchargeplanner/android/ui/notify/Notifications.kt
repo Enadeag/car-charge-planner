@@ -52,14 +52,10 @@ internal class Notifications(private val context: Context, private val clock: Cl
         val plan = NoticePlan.of(notice)
         post(plan.kind) {
             val stay = plan.stayFrom(clock.instant()) ?: return@post null
-            val words = words()
-            val builder = builder(plan.channel, words.of(notice, plan.lockScreen), plan.tap, plan.tag)
+            val builder = builder(plan.channel, words().of(notice, plan.lockScreen), plan.tap, plan.tag)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setTimeoutAfter(stay.toMillis())
                 .setOnlyAlertOnce(plan.alertOnce)
-            if (plan.tap == Tap.BATTERY_ENTRY) {
-                builder.addAction(0, words.enterLevel(), open(Tap.BATTERY_ENTRY, plan.tag))
-            }
             plan.tag to builder.build()
         }
     }
@@ -135,9 +131,6 @@ internal class Notifications(private val context: Context, private val clock: Cl
     private fun open(tap: Tap, tag: String): PendingIntent {
         val intent = Intent().setComponent(MainActivity.noticeTap(context)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .setData(MainActivity.noticeUri(tag))
-        if (tap == Tap.BATTERY_ENTRY) {
-            intent.action = MainActivity.OPEN_BATTERY_ENTRY
-        }
         return PendingIntent.getActivity(context, tap.ordinal, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
@@ -153,8 +146,6 @@ internal fun createNoticeChannels(context: Context) {
         val (name, description) = when (channel) {
             NoticeChannel.CHARGE_WINDOWS ->
                 R.string.channel_charge_windows to R.string.channel_charge_windows_description
-            NoticeChannel.BATTERY_CHECKS ->
-                R.string.channel_battery_checks to R.string.channel_battery_checks_description
             NoticeChannel.PROBLEMS -> R.string.channel_problems to R.string.channel_problems_description
         }
         val importance = if (channel.quiet) NotificationManagerCompat.IMPORTANCE_LOW
@@ -165,7 +156,10 @@ internal fun createNoticeChannels(context: Context) {
             .apply { if (channel.quiet) setSound(null, null) }
             .build()
     }
-    NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels)
+    val manager = NotificationManagerCompat.from(context)
+    manager.createNotificationChannelsCompat(channels)
+    // the battery checks' channel of 0.9, whose notices are gone
+    manager.deleteNotificationChannel("battery_trip_checks")
 }
 
 /**

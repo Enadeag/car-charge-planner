@@ -94,9 +94,6 @@ internal fun rememberFieldFocus(problems: ProblemFocus?, order: Int, hasProblem:
     return focus
 }
 
-/** The unit of a distance the owner types, after it in its field; kilometres only, as the app has no miles yet. */
-internal const val DISTANCE_UNIT = "km"
-
 /**
  * @param hint what to enter, with the unit and the usual range, unless [suffix] gives the unit
  * @param kind what it takes; [FieldKind.SIGNED] adds a key for the minus

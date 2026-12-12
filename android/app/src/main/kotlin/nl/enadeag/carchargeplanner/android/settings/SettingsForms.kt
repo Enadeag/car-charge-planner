@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.android.settings
 import androidx.lifecycle.SavedStateHandle
 import java.time.Year
 import java.time.ZoneId
-import nl.enadeag.carchargeplanner.android.form.CarForm
 import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.ConfigForm
 import nl.enadeag.carchargeplanner.android.form.ForecastForm
@@ -40,9 +39,6 @@ class SettingsForms(handle: SavedStateHandle, numbers: NumberText, phoneZone: ()
     val location = LocationForm(handle, numbers, placeRequired = false, phoneZone = phoneZone,
         storedZoneIsChosen = true)
 
-    /** The car. */
-    val car = CarForm(handle, numbers)
-
     /** The house's own use. */
     val house = HouseForm(handle, numbers)
 
@@ -67,7 +63,7 @@ class SettingsForms(handle: SavedStateHandle, numbers: NumberText, phoneZone: ()
     fun of(page: SettingsPage): List<ConfigForm> = when (page) {
         SettingsPage.SOLAR -> listOf(panels)
         SettingsPage.LOCATION -> listOf(location)
-        SettingsPage.CAR_AND_HOUSE -> listOf(car, house)
+        SettingsPage.CAR_AND_HOUSE -> listOf(house)
         SettingsPage.CHARGER -> listOf(charger)
         SettingsPage.FORECAST -> listOf(forecast)
         SettingsPage.AWAY -> listOf(away)

@@ -23,15 +23,12 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import nl.enadeag.carchargeplanner.android.AppEngine
 import nl.enadeag.carchargeplanner.android.CarChargePlannerApp
-import nl.enadeag.carchargeplanner.android.MainActivity
 import nl.enadeag.carchargeplanner.android.testPlatform
 import nl.enadeag.carchargeplanner.android.notify.ProblemEpisode
 import nl.enadeag.carchargeplanner.android.notify.EpisodeFlag
-import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.EngineOnDispatcher
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.ui.notify.Notifications
@@ -39,7 +36,6 @@ import nl.enadeag.carchargeplanner.android.ui.notify.createNoticeChannels
 import nl.enadeag.carchargeplanner.engine.Engine
 import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
-import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet
 import nl.enadeag.carchargeplanner.engine.store.FilePrivacy
 import nl.enadeag.carchargeplanner.engine.store.PrivateFiles
@@ -169,51 +165,6 @@ class RoundWorkerTest {
         assertThat(asked).isEmpty()
         // tomorrow's window lies beyond the six hours a forecast is trusted for, so no notice is due next
         assertThat(alarms.scheduledAlarms).isEmpty()
-    }
-
-    /**
-     * The app's engine in a folder of its own with the docs' example settings and a forecast stored five minutes
-     * before [at], on a clock fixed at [at], whose change listener schedules the work in memory as the app's does,
-     * through [BackgroundSchedule].
-     */
-    private fun appAccess(name: String, at: Instant): EngineAccess {
-        val folder = onDisk { Files.createDirectories(app.filesDir.toPath().resolve(name)) }
-        onDisk {
-            Files.copy(EXAMPLE, folder.resolve(Engine.CONFIG_FILE_NAME))
-            storeForecast(folder, fetchedAt = at.minus(Duration.ofMinutes(5)))
-        }
-        val clock = Clock.fixed(at, ZoneOffset.UTC)
-        val engine = AppEngine.build(folder, { throw IOException("offline") }, PrivateFiles(FilePrivacy.NONE),
-            platform().apiKeys(), Notifications(app, clock), clock)
-        val access = EngineOnDispatcher(engine, Dispatchers.IO)
-        val schedule = BackgroundSchedule({ access }, background.work, background.alarm, flowOf(false),
-            background.oneRoundAtATime) { true }
-        engine.addChangeListener { runBlocking { schedule.refresh() } }
-        app.rounds = BackgroundRounds({ access }, { _, _ -> }, background.alarm, background.work, { true }, clock,
-            background.missed, background.oneRoundAtATime)
-        return access
-    }
-
-    /**
-     * The hourly round, on the app's engine with a departure with a distance saved through its access, asks on the
-     * evening before it for the battery level, by a notification whose action opens the level's entry, as no level
-     * was entered.
-     */
-    @Test
-    fun theHourlyRoundAsksTheBatteryLevelOnTheEveningBeforeADeparture() {
-        val evening = DAY.atTime(19, 30).atZone(ZONE).toInstant()
-        val access = appAccess("battery-check", evening)
-        val departure = OneOffAwayPeriod(DAY.plusDays(1).atTime(7, 0).atZone(ZONE).toInstant(),
-            DAY.plusDays(1).atTime(11, 0).atZone(ZONE).toInstant()).withDistance(150)
-        runBlocking { access.addAwayPeriod(departure) }
-
-        assertThat(work()).isEqualTo(ListenableWorker.Result.success())
-
-        val check = shadowOf(notificationManager).getNotification("battery_check:${departure.start().epochSecond}", 0)
-        assertThat(check.channelId).isEqualTo("battery_trip_checks")
-        assertThat(check.actions.map { it.title.toString() }).containsExactly("Enter battery level")
-        assertThat(shadowOf(check.actions[0].actionIntent).savedIntent.action)
-            .isEqualTo(MainActivity.OPEN_BATTERY_ENTRY)
     }
 
     private fun platform() = testPlatform(app.filesDir, File(app.filesDir, "no_backup"))

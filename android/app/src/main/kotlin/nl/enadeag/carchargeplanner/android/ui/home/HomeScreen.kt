@@ -45,12 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
-import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.Dashboard
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
@@ -63,24 +61,17 @@ import nl.enadeag.carchargeplanner.android.ui.components.AppOutlinedButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarIconButton
 import nl.enadeag.carchargeplanner.android.ui.components.BarScaffold
 import nl.enadeag.carchargeplanner.android.ui.components.EnglishDetails
-import nl.enadeag.carchargeplanner.android.ui.components.makeRoom
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
-import nl.enadeag.carchargeplanner.engine.dashboard.DayName
-import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer
-import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
 
 /**
  * The home after set-up: the dashboard. A tab per day of the plan, Today first, over a pager that swipes between them,
- * each day with its charge windows and figures; today's also with the grid advice; every day with its solar chart,
- * its battery bar, the coming one-off away periods and the forecast's footer. Refresh and Settings are the top app
+ * each day with its charge windows and figures, its solar chart, the coming one-off away periods and the forecast's
+ * footer. Refresh and Settings are the top app
  * bar's actions, and a pull asks for the plan too; coming back to the app asks again when the plan is old. The times
  * are in the home's time zone, named when it is not the phone's, on the phone's 12- or 24-hour clock. A Settings save
- * that no screen showed yet shows here until the owner closes it. Today's battery card opens the
- * entry of the level the car shows; a level saved there says so in a snackbar, and when the entry closes the focus
- * goes back to the button that opened it. Each day's "Car away" list has Add, which opens the entry of a one-off away
+ * that no screen showed yet shows here until the owner closes it. Each day's "Car away" list has Add, which opens the entry of a one-off away
  * period on that day, and a Remove per period, which acts at once; a change says so in a snackbar, Remove's with Undo,
  * and the list shows the stored periods at once while the plan is made again. Save closes an entry at once; a store
  * that failed says so in a snackbar with Edit, which opens the entry again on what was entered, and which stays until
@@ -91,7 +82,7 @@ import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
  * @param phoneZone the phone's time zone as it is now, read each time the plan is shown
  */
 @Composable
-internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: BatteryEntry, away: AwayEntry,
+internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, away: AwayEntry,
     phoneZone: () -> ZoneId, card: NotificationCard, onSettings: () -> Unit) {
     val state by outlook.state.collectAsStateWithLifecycle()
     val refreshing by outlook.refreshing.collectAsStateWithLifecycle()
@@ -99,12 +90,7 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
         outlook.returned()
         card.recheck()
     }
-    val update = remember { FocusRequester() }
     val snackbars = remember { SnackbarHostState() }
-    // the button is on today's page, which may be out of view; the focus then stays where the window gives it
-    BatteryOutcome(battery, snackbars) { update.requestFocus() }
-    FailedStore(battery.failed, stringResource(R.string.battery_not_saved), snackbars, battery::editFailed,
-        battery::closeFailed)
     val add = remember { FocusRequester() }
     val shown = remember { Shown() }
     val planned = (state as? HomeOutlook.State.Planned)?.dashboard
@@ -139,7 +125,7 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
         val askCard: @Composable () -> Unit = { NotificationsCard(card) }
         when (val now = state) {
             is HomeOutlook.State.Planned -> Days(now.dashboard, refreshing, phoneZone(), outlook::refresh,
-                BatteryAction(battery::open, update), AwayAction(away, add, busy, going, restoring), askCard) {
+                AwayAction(away, add, busy, going, restoring), askCard) {
                 Notice(notice)
             }
             else -> Refreshable(refreshing, outlook::refresh) {
@@ -150,7 +136,6 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
             }
         }
     }
-    BatteryEntryDialog(battery)
     AwayEntryDialog(away)
 }
 
@@ -160,28 +145,6 @@ internal fun HomeScreen(outlook: HomeOutlook, notice: HomeNotice, battery: Batte
  * @property dashboard the dashboard; null until a plan was shown
  */
 internal class Shown(var dashboard: Dashboard? = null)
-
-/**
- * What the battery entry's save came to, beside the entry itself: a level saved says so in a snackbar, once, also
- * after turning the phone; and when the entry closes, however it does, the focus moves on.
- *
- * @param closed moves the focus once the entry closed
- */
-@Composable
-private fun BatteryOutcome(battery: BatteryEntry, snackbars: SnackbarHostState, closed: () -> Unit) {
-    val saved = stringResource(R.string.battery_saved)
-    LaunchedEffect(battery) {
-        battery.notice.collect { now ->
-            if (now != null) {
-                battery.noticeShown()
-                snackbars.makeRoom()
-                launch { snackbars.showSnackbar(saved) }
-            }
-        }
-    }
-    val open by battery.open.collectAsStateWithLifecycle()
-    AfterClose(open, closed)
-}
 
 /** Calls [closed] once an entry dialog that was open is gone, however it closed. */
 @Composable
@@ -204,7 +167,7 @@ private class Seen(var open: Boolean)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZone: ZoneId, refresh: () -> Unit,
-    battery: BatteryAction, away: AwayAction, card: @Composable () -> Unit,
+    away: AwayAction, card: @Composable () -> Unit,
     notice: @Composable () -> Unit) {
     val words = dashboardWords(dashboard.zone)
     val days = dashboard.days
@@ -243,9 +206,7 @@ private fun ColumnScope.Days(dashboard: Dashboard, refreshing: Boolean, phoneZon
                     Text(stringResource(R.string.home_zone, dashboard.zone.id))
                 }
                 DayCard(day, words)
-                dashboard.adviceOn(day)?.let { GridAdviceCard(it, dashboard.levels, day.name().date(), words) }
                 SolarCard(day, words)
-                BatteryCard(day, dashboard.levels, words, battery.takeIf { day.name() is DayName.Today })
                 AwayList(dashboard, day, words, away, inView = index == selected)
                 FooterLine(dashboard.footer, words)
             }
@@ -332,18 +293,6 @@ private fun DayCard(day: DashboardDay, words: DashboardWords) {
             if (note.isNotEmpty()) {
                 Text(note, style = MaterialTheme.typography.bodyMedium)
             }
-        }
-    }
-}
-
-/** Grid advice, on today's tab: how much, when, why and what to set. */
-@Composable
-private fun GridAdviceCard(advice: GridAdviceView, levels: ChargeLevels, today: LocalDate, words: DashboardWords) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SourceChip(stringResource(R.string.advice_label), LocalSourceColours.current.of(EnergySource.GRID))
-            Text(words.adviceTitle(advice), style = MaterialTheme.typography.titleMedium)
-            Text(words.adviceDetail(advice, levels, today), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

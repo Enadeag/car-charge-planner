@@ -1,12 +1,10 @@
 package nl.enadeag.carchargeplanner.android.form
 
 import java.math.BigDecimal
-import nl.enadeag.carchargeplanner.engine.config.Car
 import nl.enadeag.carchargeplanner.engine.config.Charger
 import nl.enadeag.carchargeplanner.engine.config.Coordinates
 import nl.enadeag.carchargeplanner.engine.config.House
 import nl.enadeag.carchargeplanner.engine.config.PanelArray
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting
 
@@ -97,13 +95,6 @@ data class Limit(val low: Double, val lowIncluded: Boolean, val high: Double, va
             ConfigSetting.PANEL_LOSSES -> Limit(PanelArray.MIN_SYSTEM_LOSSES.toDouble(), true,
                 PanelArray.SYSTEM_LOSSES_BELOW.toDouble(), false).scaled(PERCENT_PER_SHARE)
             ConfigSetting.HOUSE_BASELOAD -> atLeast(House.MIN_BASELOAD_KW.toDouble()).scaled(HOURS_PER_DAY)
-            ConfigSetting.CAR_BATTERY ->
-                fromTo(Car.MIN_USABLE_BATTERY_KWH.toDouble(), Car.MAX_USABLE_BATTERY_KWH.toDouble())
-            ConfigSetting.CAR_CONSUMPTION ->
-                fromTo(Car.MIN_CONSUMPTION_KWH_PER_100KM.toDouble(), Car.MAX_CONSUMPTION_KWH_PER_100KM.toDouble())
-            ConfigSetting.CAR_DAILY_DISTANCE -> fromTo(Car.MIN_KM_PER_DAY.toDouble(), Car.MAX_KM_PER_DAY.toDouble())
-            ConfigSetting.MINIMUM_CHARGE, ConfigSetting.TARGET_CHARGE ->
-                fromTo(Percent.MIN.toDouble(), Percent.MAX.toDouble())
             ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT ->
                 fromTo(Charger.MIN_CURRENT_AMPS.toDouble(), Charger.MAX_CURRENT_AMPS.toDouble())
             ConfigSetting.CHARGER_VOLTAGE -> fromTo(Charger.MIN_VOLTS.toDouble(), Charger.MAX_VOLTS.toDouble())
@@ -117,7 +108,7 @@ data class Limit(val low: Double, val lowIncluded: Boolean, val high: Double, va
             ConfigSetting.PANEL_SIZE, ConfigSetting.PANEL_COUNT, ConfigSetting.PANEL_POWER, ConfigSetting.PANEL_YEAR,
             ConfigSetting.PANEL_TILT, ConfigSetting.PANEL_DIRECTION, ConfigSetting.CHARGER_PHASES,
             ConfigSetting.PRIMARY_PROVIDER, ConfigSetting.FALLBACK_PROVIDER, ConfigSetting.WEEKLY_AWAY_PERIOD,
-            ConfigSetting.NOTIFY_LEAD, ConfigSetting.CHARGING_HOURS -> null
+            ConfigSetting.NOTIFY_LEAD -> null
         }
 
         private fun decimalsOf(value: Double) = maxOf(0, BigDecimal.valueOf(value).stripTrailingZeros().scale())

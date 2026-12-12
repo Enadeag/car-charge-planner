@@ -54,7 +54,7 @@ internal fun TimeButton(name: String, time: String, focus: FocusRequester, modif
 }
 
 /**
- * A time the owner chooses on a form, such as a start of the charging hours: its [TimeButton], which shows the time on
+ * A time the owner chooses on a form, such as the start of a weekly away period: its [TimeButton], which shows the time on
  * the phone's 12- or 24-hour clock and opens the [TimeDialog], and under it the problem that Next or Save found.
  * The focus comes back to the button when the picker closes, once the
  * page's window has it again.

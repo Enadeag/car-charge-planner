@@ -23,7 +23,7 @@ class HomeNoticeTest {
     private val unusable = mutableListOf<StartState.WithoutSettings>()
 
     private fun withHouse(kw: Double) = { it: EngineConfig ->
-        it.withSystem(it.system().withHouseAndCar(House(kw), it.system().car()), it.typical())
+        it.withSystem(it.system().withHouse(House(kw)), it.typical())
     }
 
     @Test

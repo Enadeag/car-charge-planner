@@ -8,8 +8,6 @@ enum class SetUpStep {
     LOCATION,
     /** The panel arrays. */
     PANELS,
-    /** The car. */
-    CAR,
     /** The wall charger. */
     CHARGER,
     /** The weekly away periods, which may be skipped. */

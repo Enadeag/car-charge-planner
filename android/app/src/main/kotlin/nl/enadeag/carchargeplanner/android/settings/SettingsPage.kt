@@ -6,7 +6,7 @@ enum class SettingsPage {
     SOLAR,
     /** The coordinates, the place search and the time zone. */
     LOCATION,
-    /** The car, and the house's own use. */
+    /** The house's own use. */
     CAR_AND_HOUSE,
     /** The wall charger. */
     CHARGER,
@@ -14,6 +14,6 @@ enum class SettingsPage {
     FORECAST,
     /** The weekly away periods. */
     AWAY,
-    /** The planning preferences: levels, margin, tolerance, window, lead and charging hours. */
+    /** The planning preferences: margin, tolerance, window and lead. */
     PLANNING,
 }

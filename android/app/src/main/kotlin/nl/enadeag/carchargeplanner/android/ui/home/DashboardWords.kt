@@ -13,21 +13,15 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.ui.components.clockOf
-import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart
 import nl.enadeag.carchargeplanner.engine.dashboard.DayName
-import nl.enadeag.carchargeplanner.engine.dashboard.Deadline
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer
-import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
-import nl.enadeag.carchargeplanner.engine.dashboard.NoWindowReason
 import nl.enadeag.carchargeplanner.engine.plan.Window
 
 /**
@@ -129,133 +123,40 @@ internal class DashboardWords(private val resources: Resources, private val loca
     fun whole(value: Double): String = numbers.write(value, 0)
 
     /**
-     * @return such as "92% solar", "Battery 50 → 74%" or "0.4 kWh from the grid"
+     * @return such as "92% solar" or "0.4 kWh from the grid"
      */
     fun figure(figure: SourceFigure): String = when (figure) {
         is SourceFigure.SolarShare -> text(R.string.day_solar_share, whole(figure.share.value()))
-        is SourceFigure.Battery -> battery(figure.levels, R.string.day_battery)
         is SourceFigure.FromGrid -> text(R.string.day_from_grid, decimal(figure.kwh))
     }
 
-    /** The battery levels at the start and after charging. */
-    private fun battery(levels: BatteryLevels, words: Int): String =
-        text(words, whole(levels.startPct().value()), whole(levels.afterPct().value()))
-
     /**
-     * @return "Charge window", "Grid charge needed", "Charging not needed" or "No charge window"
+     * @return "Charge window" or "No charge window"
      */
-    fun heading(day: DashboardDay): String = text(when (day.noWindow().orElse(null)) {
-        null -> R.string.day_window
-        NoWindowReason.GRID -> R.string.day_grid
-        NoWindowReason.NOT_NEEDED -> R.string.day_not_needed
-        NoWindowReason.GRID_CHARGE_STARTS, NoWindowReason.TOO_LITTLE_SOLAR -> R.string.day_none
-    })
+    fun heading(day: DashboardDay): String =
+        text(if (day.main().isPresent) R.string.day_window else R.string.day_none)
 
     /**
-     * A day's note: its later charge windows, why it has none, and the battery level the plan assumed with how to
-     * enter the one the car shows.
+     * A day's note: its later charge windows, or that there is too little solar for one.
      *
-     * @param day the day, with why it has no charge window; a day a grid charge starts on and a day that needs no
-     *     charging say nothing of that
-     * @return the sentences, joined; empty when there are none
+     * @return the sentence; empty when there is none
      */
     fun note(day: DashboardDay): String {
         val later = if (day.later().isEmpty()) "" else text(R.string.day_later_windows,
             day.later().joinToString(", ") { text(R.string.day_later_window, span(it), it.amps()) })
-        val because = when (day.noWindow().orElse(null)) {
-            null, NoWindowReason.GRID_CHARGE_STARTS, NoWindowReason.NOT_NEEDED -> ""
-            NoWindowReason.GRID -> text(R.string.day_grid_why)
-            NoWindowReason.TOO_LITTLE_SOLAR -> text(R.string.day_too_little_solar)
-        }
-        val assumed = day.assumedLevel().orElse(null)?.let { text(R.string.day_battery_assumed, whole(it.value())) }
-            .orEmpty()
-        return listOf(later, because, assumed).filter { it.isNotEmpty() }.joinToString(" ")
+        val because = if (day.main().isPresent) "" else text(R.string.day_too_little_solar)
+        return listOf(later, because).filter { it.isNotEmpty() }.joinToString(" ")
     }
 
     /**
-     * @return such as "Charge 8.4 kWh from the grid: Sunday 09:00 – 15:10."
+     * @return such as "Tomorrow, all day" or "Sat, Oct 17, 10:00 – 16:30"
      */
-    fun adviceTitle(advice: GridAdviceView): String {
-        advice.deadline().orElse(null)?.let { return deadlineTitle(advice, it) }
-        val energy = decimal(advice.energyKwh())
-        val window = advice.window().orElse(null)
-        return if (window != null) {
-            text(R.string.advice_title_window, energy, inSentence(window.day()), span(window.window()))
-        } else {
-            text(R.string.advice_title_no_window, energy, inSentence(advice.day()))
-        }
-    }
-
-    /**
-     * @param levels the plan's charge levels, whose minimum the advice's end levels are told against
-     * @param today the day the plan was made, from which a day a week or more ahead is dated
-     * @return such as "Without it the battery ends Sunday at 17%, below the minimum of 30%. Set 16 A (3.7 kW), …",
-     *     with what the charge cannot fix between them when the battery cannot take what the day needs
-     */
-    fun adviceDetail(advice: GridAdviceView, levels: ChargeLevels, today: LocalDate): String {
-        advice.deadline().orElse(null)?.let { return deadlineDetail(advice, it, today) }
-        val minimum = whole(levels.minimumPct().value())
-        val day = inSentence(advice.day())
-        val why = if (advice.runsEmpty()) text(R.string.advice_runs_empty, day, minimum)
-            else text(R.string.advice_ends_low, day, whole(advice.endLevelPct()), minimum)
-        val still = when {
-            !advice.leavesShort() -> null
-            advice.runsEmptyCharged() && advice.drivingExceedsBattery() -> text(R.string.advice_still_runs_empty, day)
-            advice.runsEmptyCharged() -> text(R.string.advice_still_runs_empty_no_reason, day)
-            else -> text(R.string.advice_still_ends_low, day, whole(advice.chargedEndLevelPct()), minimum)
-        }
-        val window = advice.window().orElse(null)
-        val settings = if (window != null) text(R.string.advice_set, window.window().amps(),
-            decimal(window.window().powerKw()), whole(window.chargeLimitPct().value()))
-            else text(R.string.advice_no_room)
-        return listOfNotNull(why, still, settings).joinToString(" ")
-    }
-
-    /** "Charge to 85% before Friday 07:00.", or without a window that nothing fits before the deadline. */
-    private fun deadlineTitle(advice: GridAdviceView, deadline: Deadline): String {
-        val day = inSentence(deadline.day())
-        val by = time(deadline.by())
-        val window = advice.window().orElse(null)
-            ?: return text(R.string.advice_deadline_title_nothing, day, by)
-        return text(R.string.advice_deadline_title, whole(window.chargeLimitPct().value()), day, by)
-    }
-
-    /**
-     * The window's energy and what to set, the km the drive is short, and the day after the return that needs another
-     * charge, as the desktop's. Without a window nothing is charged, whatever little energy the engine leaves.
-     */
-    private fun deadlineDetail(advice: GridAdviceView, deadline: Deadline, today: LocalDate): String {
-        val window = advice.window().orElse(null)
-        val charge = if (window == null) emptyList() else listOf(
-            text(R.string.advice_deadline_window, decimal(advice.energyKwh()), inSentence(window.day()),
-                span(window.window())),
-            text(R.string.advice_set, window.window().amps(), decimal(window.window().powerKw()),
-                whole(window.chargeLimitPct().value())))
-        val kmShort = Math.ceil(deadline.kmShort())
-        val short = if (kmShort <= 0) emptyList() else listOf(text(
-            if (window != null) R.string.advice_deadline_short else R.string.advice_deadline_short_no_window,
-            whole(kmShort)))
-        // a day a week or more ahead is dated, as its weekday alone could be this week's
-        val again = deadline.shortAfterReturn().map { text(R.string.advice_deadline_after_return,
-            if (ChronoUnit.DAYS.between(today, it.date()) >= 7) day(it.date()) else inSentence(it)) }.orElse(null)
-        return (charge + short + listOfNotNull(again)).joinToString(" ")
-    }
-
-    /**
-     * @return such as "Tomorrow, all day" or "Sat, Oct 17, 10:00 – 16:30", with " · 300 km there and back" after it
-     *     for a period with a distance
-     */
-    fun away(away: ComingAway): String {
-        val times = when (away) {
+    fun away(away: ComingAway): String = when (away) {
             is ComingAway.AllDay -> text(R.string.one_off_all_day, date(away.day()))
             is ComingAway.PartOfDay -> text(R.string.one_off_part, date(away.day()),
                 text(R.string.time_span, time(away.start()), time(away.end())))
             is ComingAway.Days -> text(R.string.one_off_days, date(away.startDay()), time(away.start()),
                 date(away.endDay()), time(away.end()))
-        }
-        val km = away.period().distanceKm()
-        return if (km.isPresent) text(R.string.one_off_listed_with_distance, times, whole(km.asInt.toDouble()))
-            else times
     }
 
     /**
@@ -306,27 +207,6 @@ internal class DashboardWords(private val resources: Resources, private val loca
         val now = day.chart().now().orElse(null)?.let { text(R.string.chart_sentence_now, time(it.at())) }.orEmpty()
         return listOf(solar, charging, now).filter { it.isNotEmpty() }.joinToString(" ")
     }
-
-    /**
-     * @return such as "50 → 74%"
-     */
-    fun batteryLevels(battery: BatteryLevels): String = battery(battery, R.string.battery_levels)
-
-    /**
-     * @return such as "85% at the departure"; empty on a day without a departure with a distance
-     */
-    fun departure(battery: BatteryLevels): String =
-        battery.departurePct().orElse(null)?.let { text(R.string.battery_departure, whole(it.value())) }.orEmpty()
-
-    /**
-     * @return such as "min 30%"
-     */
-    fun minimum(levels: ChargeLevels): String = text(R.string.battery_minimum, whole(levels.minimumPct().value()))
-
-    /**
-     * @return such as "target 80%"
-     */
-    fun target(levels: ChargeLevels): String = text(R.string.battery_target, whole(levels.targetPct().value()))
 
     private fun weekday(date: LocalDate, style: TextStyle): String = date.dayOfWeek.getDisplayName(style, locale)
 

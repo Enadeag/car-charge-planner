@@ -26,7 +26,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import nl.enadeag.carchargeplanner.android.secrets.SoftwareKeys
 import nl.enadeag.carchargeplanner.android.store.AwaySave
-import nl.enadeag.carchargeplanner.android.store.BatteryLevelSave
 import nl.enadeag.carchargeplanner.android.store.EngineOnDispatcher
 import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.store.StoredKeys
@@ -34,7 +33,6 @@ import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness
@@ -111,12 +109,11 @@ class EngineOnDispatcherTest {
         access.outlook()
         access.awayPeriods()
         access.checkConnection(ProviderId("unknown"), draft.system(), emptyMap())
-        access.saveBatteryLevel(Percent(64.0))
         access.addAwayPeriod(later)
         access.removeAwayPeriod(later)
         access.nextNoticeDue(access.round(ForecastUse.STORED_ONLY))
 
-        assertThat(dispatcher.handed.get()).isEqualTo(14)
+        assertThat(dispatcher.handed.get()).isEqualTo(13)
         assertThat(dispatcher.threads).containsExactly("engine-io")
     }
 
@@ -198,12 +195,10 @@ class EngineOnDispatcherTest {
         val start = now.plus(Duration.ofHours(2)).truncatedTo(ChronoUnit.MINUTES)
         val window = Window(start, start.plus(Duration.ofHours(2)), 7, 1.6, 3.2, 0.0)
         val zone = draft.system().timezone()
-        val day = DayPlan(LocalDate.ofInstant(start, zone), Percent(40.0), listOf(), listOf(window), Percent(55.0),
-            Percent(80.0), Percent(40.0), 12.0, 0.0, listOf())
+        val day = DayPlan(LocalDate.ofInstant(start, zone), listOf(window), listOf())
         val source = ForecastSource(ProviderId("open-meteo"), "Open-Meteo", "Weather data by Open-Meteo.com", now,
             Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), listOf(), Optional.empty())
-        val planned = Outlook.Planned(now, zone, listOf(day), Percent(50.0), true, Optional.empty(), listOf(), source,
-            0.5, Percent(30.0), Percent(80.0))
+        val planned = Outlook.Planned(now, zone, listOf(day), source, 0.5)
 
         assertThat(access.nextNoticeDue(planned)).isEqualTo(start.minus(draft.planning().notifyLead()))
     }
@@ -316,28 +311,6 @@ class EngineOnDispatcherTest {
         }
     }
 
-    @Test
-    fun aSavedBatteryLevelIsKeptInTheFilesFolderAsTyped() = runBlocking<Unit> {
-        assertThat(access.saveBatteryLevel(Percent(64.5))).isEqualTo(BatteryLevelSave.Saved)
-
-        val stored = StoredJson.parse(filesFolder.resolve("battery.json").readText())
-        assertThat(stored.path("levelPct").doubleValue()).isEqualTo(64.5)
-    }
-
-    @Test
-    fun aBatteryLevelThatCannotBeStoredIsAFailureWithTheEnginesWordsAndTheFileStaysAsItWas() = runBlocking<Unit> {
-        Files.createDirectories(filesFolder)
-        val newer = StoredJson.pretty(StoredJson.`object`().put("version", 99))
-        val file = filesFolder.resolve("battery.json").also { it.writeText(newer) }
-
-        val outcome = access.saveBatteryLevel(Percent(64.0))
-
-        assertThat(outcome).isInstanceOfSatisfying(BatteryLevelSave.Failed::class.java) { failed ->
-            assertThat(failed.detail).contains("newer version")
-        }
-        assertThat(file.readText()).isEqualTo(newer)
-    }
-
     /** File privacy that fails, as a platform's part may, with what it is given. */
     private class FailingPrivacy(private val failure: Exception) : FilePrivacy {
         override fun newFileAttributes(file: Path): List<FileAttribute<*>> = throw failure
@@ -351,29 +324,6 @@ class EngineOnDispatcherTest {
             Clock.systemUTC())
         return EngineOnDispatcher(AppEngine.build(filesFolder, platform.http(), PrivateFiles(FailingPrivacy(failure)),
             platform.apiKeys(), Notifier { }, Clock.systemUTC()), dispatcher)
-    }
-
-    @Test
-    fun aBatteryLevelSaveThatIsCancelledStaysCancelledInsteadOfFailing() {
-        val access = writingFails(CancellationException("the home ended"))
-
-        assertThatThrownBy { runBlocking { access.saveBatteryLevel(Percent(64.0)) } }
-            .isInstanceOf(CancellationException::class.java)
-    }
-
-    @Test
-    fun anotherProblemWhileTheBatteryLevelIsStoredIsAFailureWithItsWords() = runBlocking<Unit> {
-        val access = writingFails(IllegalStateException("the folder went away"))
-
-        assertThat(access.saveBatteryLevel(Percent(64.0))).isEqualTo(BatteryLevelSave.Failed("the folder went away"))
-    }
-
-    @Test
-    fun aProblemWithoutWordsIsAFailureNamedByItsKind() = runBlocking<Unit> {
-        assertThat(writingFails(IOException()).saveBatteryLevel(Percent(64.0)))
-            .isEqualTo(BatteryLevelSave.Failed("IOException"))
-        assertThat(writingFails(IllegalStateException()).saveBatteryLevel(Percent(64.0)))
-            .isEqualTo(BatteryLevelSave.Failed("IllegalStateException"))
     }
 
     @Test

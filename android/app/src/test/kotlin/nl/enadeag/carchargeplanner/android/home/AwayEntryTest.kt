@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.FieldProblem
 import nl.enadeag.carchargeplanner.android.home.AwayEntry.Kind
 import nl.enadeag.carchargeplanner.android.home.AwayEntry.Notice
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
@@ -88,44 +87,6 @@ class AwayEntryTest {
 
         assertThat(saved(entry)).isEqualTo(OneOffAwayPeriod(at(today.plusDays(1), "00:00"),
             at(today.plusDays(2), "00:00")))
-    }
-
-    @Test
-    fun aDistanceIsSavedWithThePeriodAndAnEmptyOneMeansNone() = runTest {
-        val entry = opened(today.plusDays(1))
-        entry.distance(" 300 ")
-
-        assertThat(saved(entry)).isEqualTo(OneOffAwayPeriod.allDay(today.plusDays(1), amsterdam).withDistance(300))
-
-        val none = opened(today.plusDays(2)).also { it.distance("") }
-        none.save()
-        runCurrent()
-        assertThat(access.away.last().distanceKm()).isEmpty
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = ["0", "-5", "20001", "99999999999"])
-    fun aDistanceOfZeroOrAboveTheLongestIsRefusedAndNothingIsSaved(typed: String) = runTest {
-        val entry = opened(today.plusDays(1))
-        entry.distance(typed)
-
-        assertThat(saved(entry)).isNull()
-        assertThat(entry.distanceProblem.value).isEqualTo(FieldProblem.DistanceOutOfRange)
-        assertThat(entry.draft.value).isNotNull()
-
-        entry.distance("20000")
-        assertThat(entry.distanceProblem.value).isNull()
-        assertThat(saved(entry)?.distanceKm()).hasValue(20000)
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = ["30.5", "abc"])
-    fun aDistanceThatIsNotAWholeNumberIsRefused(typed: String) = runTest {
-        val entry = opened(today.plusDays(1))
-        entry.distance(typed)
-
-        assertThat(saved(entry)).isNull()
-        assertThat(entry.distanceProblem.value).isIn(FieldProblem.NotAWholeNumber, FieldProblem.NotANumber)
     }
 
     @Test

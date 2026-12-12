@@ -23,10 +23,9 @@ import nl.enadeag.carchargeplanner.android.ui.notify.allowed
 
 /**
  * The app's one activity: set-up, the problem of a settings file, or the home, as the settings file decides. It is
- * single-top, so a notification's tap reaches the activity shown. A tap takes its notification away, also a tap on its
- * action, and a battery check's tap opens the battery level's entry on the home, but only when it comes through the
- * activity's alias that no other app can start, as the activity itself is open to every app for the launcher; each
- * once: not again when the activity is made again, as after turning the phone, nor when the app is opened from the
+ * single-top, so a notification's tap reaches the activity shown. A tap takes its notification away, but only when it comes
+ * through the activity's alias that no other app can start, as the activity itself is open to every app for the
+ * launcher; each once: not again when the activity is made again, as after turning the phone, nor when the app is opened from the
  * recent apps with that tap's intent, which would take away a newer notification under the same tag. Each start of
  * the activity, and the owner allowing notifications on the dashboard's card, sets the work in the background up
  * again, so it follows the settings file and whether notifications are allowed.
@@ -34,9 +33,6 @@ import nl.enadeag.carchargeplanner.android.ui.notify.allowed
 class MainActivity : ComponentActivity() {
 
     companion object {
-        /** The action of the intent of a battery check's notification, which opens the battery level's entry. */
-        const val OPEN_BATTERY_ENTRY = "nl.enadeag.carchargeplanner.android.action.OPEN_BATTERY_ENTRY"
-
         private const val NOTICE_SCHEME = "notice"
 
         /** The class name of the activity's alias in the manifest, which only the app itself can start. */
@@ -46,7 +42,7 @@ class MainActivity : ComponentActivity() {
         internal fun noticeTap(context: Context): ComponentName = ComponentName(context, NOTICE_TAP)
 
         /**
-         * @return such as `notice:battery_check:1780300800`
+         * @return such as `notice:solar_window:1780300800`
          */
         internal fun noticeUri(tag: String): Uri = Uri.fromParts(NOTICE_SCHEME, tag, null)
     }
@@ -97,8 +93,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Takes a tapped notification away and opens what its tap asks for; the app's start and a dashboard's tap ask for
-     * nothing more. An intent from the recent apps was followed when it first came, and one that did not come through
+     * Takes a tapped notification away. An intent from the recent apps was followed when it first came, and one that did not come through
      * the alias may come from any app, so neither is followed.
      */
     private fun follow(intent: Intent) {
@@ -108,9 +103,6 @@ class MainActivity : ComponentActivity() {
         }
         intent.data?.takeIf { it.scheme == NOTICE_SCHEME }?.schemeSpecificPart?.let { tag ->
             NotificationManagerCompat.from(this).cancel(tag, 0)
-        }
-        if (intent.action == OPEN_BATTERY_ENTRY) {
-            model.flow.openBatteryEntry()
         }
     }
 

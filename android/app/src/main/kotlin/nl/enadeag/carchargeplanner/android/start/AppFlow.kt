@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
-import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.settings.SettingsPage
@@ -92,11 +91,9 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
          *
          * @property outlook the plan it shows
          * @property notice the outcome of a Settings save that no screen showed yet
-         * @property battery the entry of the battery level the car shows
          * @property away the changes to the one-off away periods
          */
-        data class Home(val outlook: HomeOutlook, val notice: HomeNotice, val battery: BatteryEntry,
-            val away: AwayEntry) : Screen
+        data class Home(val outlook: HomeOutlook, val notice: HomeNotice, val away: AwayEntry) : Screen
 
         /**
          * Settings: the list of its pages, or one page.
@@ -114,9 +111,6 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
     private var homeShown: HomeOutlook.Kept? = null
     private var changesSeen = 0
 
-    /** True when a battery check's tap came while the settings file was read, for the home that may come next. */
-    private var batteryAsked = false
-
     /** The screen shown now. */
     val screen: StateFlow<Screen> = screenNow.asStateFlow()
 
@@ -128,19 +122,6 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
         val own = nextScope()
         screenNow.value = Screen.Reading
         own.launch { show(access.readSettings()) }
-    }
-
-    /**
-     * Opens the battery level's entry, as a battery check's notification asks: on the home at once; while the
-     * settings file is read, as the app starts, on the home if that comes next; otherwise not at all, as the owner is
-     * in set-up or Settings, which the tap only brings forward.
-     */
-    fun openBatteryEntry() {
-        when (val now = screenNow.value) {
-            is Screen.Home -> now.battery.open()
-            Screen.Reading -> batteryAsked = true
-            else -> Unit
-        }
     }
 
     /** Opens Settings from the home, on the settings file read again. */
@@ -165,15 +146,11 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
         }
         // the home ends here, and its entries with it
         if (state !is StartState.Ready) {
-            BatteryEntry.forget(handle)
             AwayEntry.forget(handle)
         }
         val own = nextScope()
-        val battery = batteryAsked
-        batteryAsked = false
         screenNow.value = when (state) {
-            is StartState.Ready -> if (handle.contains(SETTINGS)) settings(own, state.config)
-                else home(own).also { if (battery) it.battery.open() }
+            is StartState.Ready -> if (handle.contains(SETTINGS)) settings(own, state.config) else home(own)
             StartState.NotSetUp -> setUp(own)
             is StartState.Unusable -> Screen.Unusable(SetUpAgain(state, access, appScope).also { again ->
                 own.launch {
@@ -191,14 +168,13 @@ class AppFlow(private val access: EngineAccess, private val saves: Saves, privat
     }
 
     /**
-     * The home, which keeps nothing of set-up in the handle; its entries come back as the handle has them, and a
-     * level or an away period saved there has the plan made again.
+     * The home, which keeps nothing of set-up in the handle; its entry comes back as the handle has it, and an away
+     * period saved there has the plan made again.
      */
     private fun home(own: CoroutineScope, kept: HomeOutlook.Kept? = null): Screen.Home {
         SetUpSession.forget(handle)
         val outlook = HomeOutlook(access, own, clock, saves.changes, kept, seen, ::read)
         return Screen.Home(outlook, HomeNotice(saves, own, ::show),
-            BatteryEntry(handle, numbers, access, own, outlook::planAgain),
             AwayEntry(handle, access, own, clock, outlook::awayChanged))
     }
 

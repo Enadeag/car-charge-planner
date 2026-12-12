@@ -9,7 +9,7 @@ import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting
 sealed interface FieldProblem {
 
     /**
-     * The engine refused the value, such as a percentage above 100 or a minimum charge level not below the target.
+     * The engine refused the value, such as a percentage above 100 or a highest current below the lowest.
      *
      * @property rule the rule the value breaks
      */
@@ -31,9 +31,6 @@ sealed interface FieldProblem {
     /** Exactly three decimals where the field shows fewer, such as "1.000", which reads as a thousands separator. */
     data object ThousandsSeparator : FieldProblem
 
-    /** A whole number below 0 or above 100 where the field takes a level in %, such as the battery level. */
-    data object NotFrom0To100 : FieldProblem
-
     /** A forecast provider's setting that it needs has no value. */
     data object Required : FieldProblem
 
@@ -48,9 +45,6 @@ sealed interface FieldProblem {
 
     /** A drop-down without a choice, such as a new panel array's direction. */
     data object NotChosen : FieldProblem
-
-    /** A distance of an away period that is 0 or above the engine's longest, whole as it may be. */
-    data object DistanceOutOfRange : FieldProblem
 
     /** Set-up's location step without a place chosen; set-up does not go on without one. */
     data object NoPlaceChosen : FieldProblem

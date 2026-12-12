@@ -8,7 +8,7 @@ import java.util.Locale
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.FieldProblem
 import nl.enadeag.carchargeplanner.android.form.fillIn
 import nl.enadeag.carchargeplanner.android.form.LocationForm
@@ -50,9 +50,9 @@ class SetUpFlowTest {
     }
 
     @Test
-    fun setUpStartsWithTheWelcomeOfSevenSteps() {
+    fun setUpStartsWithTheWelcomeOfSixSteps() {
         assertThat(flow.step.value).isEqualTo(SetUpStep.WELCOME)
-        assertThat(SetUpStep.CHECK.number()).isEqualTo(7)
+        assertThat(SetUpStep.CHECK.number()).isEqualTo(6)
     }
 
     @Test
@@ -61,7 +61,6 @@ class SetUpFlowTest {
         assertThat(draft.forecast().fallback()).isEmpty()
         assertThat(draft.system().timezone()).isEqualTo(ZoneId.of("Europe/Amsterdam"))
         assertThat(draft.system().location().isChosen).isFalse()
-        assertThat(flow.car.typical()).hasSize(3)
         assertThat(flow.charger.typical()).hasSize(5)
         assertThat(flow.panels.typical(flow.panels.rowIds.value.single())).containsExactly(PanelsForm.Field.LOSSES)
     }
@@ -106,13 +105,13 @@ class SetUpFlowTest {
     fun aRefusedValueKeepsTheStepAndShowsItsProblem() {
         throughTheLocation()
         flow.next()
-        flow.car.edit(CarForm.Field.BATTERY, "60.5.1")
+        flow.charger.edit(ChargerForm.Field.VOLTAGE, "230.5.1")
 
         assertThat(flow.next()).isFalse()
 
-        assertThat(flow.step.value).isEqualTo(SetUpStep.CAR)
-        assertThat(flow.car.problems.value).containsExactlyEntriesOf(mapOf(
-            CarForm.Field.BATTERY to FieldProblem.NotANumber))
+        assertThat(flow.step.value).isEqualTo(SetUpStep.CHARGER)
+        assertThat(flow.charger.problems.value).containsExactlyEntriesOf(mapOf(
+            ChargerForm.Field.VOLTAGE to FieldProblem.NotANumber))
     }
 
     @Test
@@ -130,13 +129,14 @@ class SetUpFlowTest {
     fun theStepTheTextsAndTheTypicalMarksSurviveTheSystemEndingTheApp() {
         throughTheLocation()
         flow.next()
-        flow.car.edit(CarForm.Field.BATTERY, "75")
+        flow.charger.edit(ChargerForm.Field.VOLTAGE, "235")
 
         val again = SetUpFlow(handle.afterTheSystemEndedTheApp(), numbers, draft, { Year.of(2026) }) { amsterdam }
 
-        assertThat(again.step.value).isEqualTo(SetUpStep.CAR)
-        assertThat(again.car.text(CarForm.Field.BATTERY)).isEqualTo("75")
-        assertThat(again.car.typical()).doesNotContain(CarForm.Field.BATTERY).contains(CarForm.Field.CONSUMPTION)
+        assertThat(again.step.value).isEqualTo(SetUpStep.CHARGER)
+        assertThat(again.charger.text(ChargerForm.Field.VOLTAGE)).isEqualTo("235")
+        assertThat(again.charger.typical()).doesNotContain(ChargerForm.Field.VOLTAGE)
+            .contains(ChargerForm.Field.EFFICIENCY)
         assertThat(again.config().system().location()).isEqualTo(utrecht.location())
     }
 
@@ -146,8 +146,8 @@ class SetUpFlowTest {
         val saves = Saves(access, backgroundScope)
         throughTheLocation()
         flow.next()
-        flow.car.edit(CarForm.Field.BATTERY, "75")
-        repeat(4) { flow.next() }
+        flow.charger.edit(ChargerForm.Field.VOLTAGE, "235")
+        repeat(2) { flow.next() }
         assertThat(flow.step.value).isEqualTo(SetUpStep.CHECK)
         assertThat(access.written).isEmpty()
 
@@ -157,9 +157,9 @@ class SetUpFlowTest {
         val saved = (access.settings as StartState.Ready).config
         assertThat(saved).isEqualTo(flow.config())
         assertThat(saved.system().location()).isEqualTo(utrecht.location())
-        assertThat(saved.system().car().usableBatteryKwh()).isEqualTo(75.0)
-        assertThat(saved.typical().system()).doesNotContain(ConfigSetting.CAR_BATTERY)
-            .contains(ConfigSetting.CAR_CONSUMPTION, ConfigSetting.HOUSE_BASELOAD)
+        assertThat(saved.system().charger().volts()).isEqualTo(235.0)
+        assertThat(saved.typical().system()).doesNotContain(ConfigSetting.CHARGER_VOLTAGE)
+            .contains(ConfigSetting.CHARGER_EFFICIENCY, ConfigSetting.HOUSE_BASELOAD)
         assertThat(saves.lastOutcome.value).isEqualTo(SaveOutcome.Saved)
     }
 
@@ -167,21 +167,21 @@ class SetUpFlowTest {
     fun finishGoesBackToTheFirstStepWithARefusedValueAndSavesNothing() = runTest {
         val access = FakeEngineAccess(StartState.NotSetUp)
         throughTheLocation()
-        repeat(5) { flow.next() }
+        repeat(4) { flow.next() }
         assertThat(flow.step.value).isEqualTo(SetUpStep.CHECK)
-        flow.car.edit(CarForm.Field.CONSUMPTION, "0")
+        flow.charger.edit(ChargerForm.Field.VOLTAGE, "0")
 
         assertThat(flow.finish(Saves(access, backgroundScope))).isNull()
         runCurrent()
 
-        assertThat(flow.step.value).isEqualTo(SetUpStep.CAR)
+        assertThat(flow.step.value).isEqualTo(SetUpStep.CHARGER)
         assertThat(access.written).isEmpty()
     }
 
     /** Goes from the welcome to the step with the away periods, every value before it accepted. */
     private fun toTheAwayStep() {
         throughTheLocation()
-        repeat(3) { flow.next() }
+        repeat(2) { flow.next() }
         assertThat(flow.step.value).isEqualTo(SetUpStep.AWAY)
     }
 

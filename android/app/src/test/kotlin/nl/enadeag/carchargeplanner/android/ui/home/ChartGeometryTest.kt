@@ -2,16 +2,10 @@ package nl.enadeag.carchargeplanner.android.ui.home
 
 import java.time.Instant
 import java.util.Optional
-import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart
 import nl.enadeag.carchargeplanner.android.ui.ChartInk
-import nl.enadeag.carchargeplanner.android.ui.home.BatteryBarLayout.Mark
-import nl.enadeag.carchargeplanner.android.ui.home.BatteryBarLayout.Row
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -240,150 +234,5 @@ class ChartGeometryTest {
 
         assertThat(drawing.shapes.map { it.ink }).doesNotContain(ChartInk.TEXT)
         assertThat(drawing.nowAt).isNull()
-    }
-
-    private val battery = BatteryLevels(Percent(40.0), Percent(50.0), Optional.empty())
-
-    private fun bar(battery: BatteryLevels = this.battery, minimum: Double = 20.0, target: Double = 80.0,
-        width: Float = 200f, minimumLabel: Float = 30f, targetLabel: Float = 30f, dp: Float = 1f) =
-        BatteryBarLayout.of(battery, ChargeLevels(Percent(minimum), Percent(target)), width, minimumLabel, targetLabel,
-            10f, dp)
-
-    @Test
-    fun theBatteryBarsLevelsAndMarksAreAtTheirPercentages() {
-        val layout = bar()
-
-        assertThat(layout.levelEnd).isCloseTo(80f, within(0.01f))
-        assertThat(layout.afterEnd).isCloseTo(100f, within(0.01f))
-        assertThat(layout.minimum).isEqualTo(Mark(40f, 25f, Row.FIRST))
-        assertThat(layout.target).isEqualTo(Mark(160f, 145f, Row.FIRST))
-        assertThat(layout.rows).isEqualTo(1)
-    }
-
-    @Test
-    fun aMarksWordsStayWithinTheBar() {
-        val layout = bar(minimum = 0.0, target = 100.0, targetLabel = 50f)
-
-        assertThat(layout.minimum).isEqualTo(Mark(0f, 0f, Row.FIRST))
-        assertThat(layout.target).isEqualTo(Mark(200f, 150f, Row.FIRST))
-    }
-
-    @ParameterizedTest
-    @CsvSource("30, 70, FIRST", "30, 50, SECOND", "70, 75, SECOND", "75, 75, SECOND")
-    fun theTargetsWordsGoOnASecondLineWhenTheyWouldOverlapTheMinimums(minimum: Double, target: Double, row: String) {
-        // 60 px of words on a bar of 200 px: two marks need 34 points between them
-        val layout = bar(minimum = minimum, target = target, minimumLabel = 60f, targetLabel = 60f)
-
-        assertThat(layout.minimum.row).isEqualTo(Row.FIRST)
-        assertThat(layout.target.row).isEqualTo(Row.valueOf(row))
-        assertThat(layout.rows).isEqualTo(Row.valueOf(row).ordinal + 1)
-    }
-
-    @ParameterizedTest
-    @CsvSource("32, FIRST", "34, SECOND")
-    fun theMarksWordsThatLeaveJustTheGapStayOnOneLineAndOnePixelMoreDoesNot(minimumLabel: Float, row: String) {
-        // marks 40 px apart with words of 32 px: the target's words start just 8 px after the minimum's end
-        val layout = bar(minimum = 50.0, target = 75.0, width = 160f, minimumLabel = minimumLabel, targetLabel = 32f)
-
-        assertThat(layout.target.row).isEqualTo(Row.valueOf(row))
-    }
-
-    @ParameterizedTest
-    @ValueSource(floats = [1f, 3f])
-    fun everySizeOfTheBatteryBarThatIsInDpGrowsWithTheDp(dp: Float) {
-        val layout = bar(dp = dp)
-
-        assertThat(layout.shapes).containsExactly(
-            Shape.Rect(0f, 4f * dp, 200f, 16f * dp, ChartInk.GRID_LINE, 8f * dp),
-            Shape.Rect(0f, 4f * dp, 200f, 16f * dp, ChartInk.MUTED, 8f * dp, 1f * dp),
-            Shape.Rect(0f, 4f * dp, 100f, 16f * dp, ChartInk.CAR_AFTER, 8f * dp),
-            Shape.Rect(0f, 4f * dp, 100f, 16f * dp, ChartInk.CAR, 8f * dp, 1.5f * dp),
-            Shape.Rect(0f, 4f * dp, 80f, 16f * dp, ChartInk.CAR, 8f * dp),
-            Shape.Line(Point(80f, 4f * dp), Point(80f, 20f * dp), ChartInk.GROUND, 2f * dp),
-            Shape.Line(Point(40f, 0f), Point(40f, 24f * dp), ChartInk.TEXT, 2f * dp),
-            Shape.Line(Point(160f, 0f), Point(160f, 24f * dp), ChartInk.TEXT, 2f * dp))
-        assertThat(layout.height).isEqualTo(28f * dp + 10f)
-        assertThat(layout.labelTop(layout.target)).isEqualTo(28f * dp)
-        assertThat(bar(minimum = 70.0, target = 75.0, dp = dp).height).isEqualTo(28f * dp + 20f)
-    }
-
-    @ParameterizedTest
-    @CsvSource("1, 152, FIRST", "1, 154, SECOND", "3, 120, FIRST", "3, 122, SECOND")
-    fun theMarksWordsKeepEightDpBetweenThemWhateverTheDp(dp: Float, minimumLabel: Float, row: String) {
-        // the target's words start 16 px before its mark, at 284 px, and the minimum's mark is at 200 px: its words
-        // may end 8 dp before that
-        val layout = bar(minimum = 50.0, target = 75.0, width = 400f, minimumLabel = minimumLabel, targetLabel = 32f,
-            dp = dp)
-
-        assertThat(layout.target.row).isEqualTo(Row.valueOf(row))
-    }
-
-    @ParameterizedTest
-    @CsvSource("0.0, 0.0", "50.0, 100.0", "100.0, 200.0")
-    fun aLevelIsAcrossTheBar(pct: Double, x: Float) {
-        assertThat(BatteryBarLayout.x(Percent(pct), 200f)).isEqualTo(x)
-    }
-
-    @Test
-    fun theBarIsHighEnoughForEachLineOfWordsUnderIt() {
-        val one = bar()
-        val two = bar(minimum = 70.0, target = 75.0)
-
-        // 4 dp over and under the 16 dp bar, then 4 dp of room
-        assertThat(one.height).isEqualTo(38f)
-        assertThat(one.labelTop(one.target)).isEqualTo(28f)
-        assertThat(two.height).isEqualTo(48f)
-        assertThat(two.labelTop(two.minimum)).isEqualTo(28f)
-        assertThat(two.labelTop(two.target)).isEqualTo(38f)
-    }
-
-    private val track = listOf(Shape.Rect(0f, 4f, 200f, 16f, ChartInk.GRID_LINE, 8f),
-        Shape.Rect(0f, 4f, 200f, 16f, ChartInk.MUTED, 8f, 1f))
-
-    private fun marks(minimum: Float, target: Float) =
-        listOf(Shape.Line(Point(minimum, 0f), Point(minimum, 24f), ChartInk.TEXT, 2f),
-            Shape.Line(Point(target, 0f), Point(target, 24f), ChartInk.TEXT, 2f))
-
-    @Test
-    fun theBarDrawsTheOutlinedTrackTheLevelAfterChargingBeyondTheLevelALineBetweenThemAndTheMarks() {
-        assertThat(bar().shapes).containsExactlyElementsOf(track + listOf(
-            Shape.Rect(0f, 4f, 100f, 16f, ChartInk.CAR_AFTER, 8f),
-            Shape.Rect(0f, 4f, 100f, 16f, ChartInk.CAR, 8f, 1.5f),
-            Shape.Rect(0f, 4f, 80f, 16f, ChartInk.CAR, 8f),
-            Shape.Line(Point(80f, 4f), Point(80f, 20f), ChartInk.GROUND, 2f)) + marks(40f, 160f))
-    }
-
-    @Test
-    fun anEmptyBatteryDrawsOnlyTheTrackAndTheMarks() {
-        val empty = bar(BatteryLevels(Percent(0.0), Percent(0.0), Optional.empty()))
-
-        assertThat(empty.shapes).containsExactlyElementsOf(track + marks(40f, 160f))
-    }
-
-    @Test
-    fun anEmptyBatteryThatChargesDrawsTheLevelAfterChargingWithoutALineAtTheStart() {
-        val charged = bar(BatteryLevels(Percent(0.0), Percent(50.0), Optional.empty()))
-
-        assertThat(charged.shapes).containsExactlyElementsOf(track + listOf(
-            Shape.Rect(0f, 4f, 100f, 16f, ChartInk.CAR_AFTER, 8f),
-            Shape.Rect(0f, 4f, 100f, 16f, ChartInk.CAR, 8f, 1.5f)) + marks(40f, 160f))
-    }
-
-    @Test
-    fun aFullBatteryFillsTheTrackWithoutALineBetweenTheLevels() {
-        val full = bar(BatteryLevels(Percent(100.0), Percent(100.0), Optional.empty()))
-
-        assertThat(full.shapes).containsExactlyElementsOf(track + listOf(
-            Shape.Rect(0f, 4f, 200f, 16f, ChartInk.CAR_AFTER, 8f),
-            Shape.Rect(0f, 4f, 200f, 16f, ChartInk.CAR, 8f, 1.5f),
-            Shape.Rect(0f, 4f, 200f, 16f, ChartInk.CAR, 8f)) + marks(40f, 160f))
-    }
-
-    @Test
-    fun aMinimumEqualToTheTargetDrawsBothMarksOnOneAnother() {
-        val equal = bar(minimum = 80.0, target = 80.0)
-
-        assertThat(equal.shapes.takeLast(2)).containsExactlyElementsOf(marks(160f, 160f))
-        assertThat(equal.rows).isEqualTo(2)
     }
 }

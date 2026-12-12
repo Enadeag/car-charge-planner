@@ -92,14 +92,6 @@
   <string name="panel_losses">Systeemverlies</string>
   <string name="panel_losses_hint">Procent, meestal 10 tot 15.</string>
 
-  <string name="setup_car_title">Je auto</string>
-  <string name="car_battery">Bruikbare accucapaciteit</string>
-  <string name="car_battery_hint">kWh, meestal 40 tot 100.</string>
-  <string name="car_consumption">Verbruik</string>
-  <string name="car_consumption_hint">kWh per 100 km, meestal 14 tot 22.</string>
-  <string name="car_daily_distance">Dagelijkse afstand</string>
-  <string name="car_daily_distance_hint">Hoeveel je op een gewone dag rijdt, bijvoorbeeld voor boodschappen, school of sport.</string>
-
   <string name="setup_charger_title">Je laadpaal</string>
   <string name="charge_power">Laadvermogen thuis</string>
   <string name="charge_power_hint">Het vermogen waarmee de auto thuis laadt: het laagste van wat de laadpaal en de auto aankunnen.</string>
@@ -152,11 +144,9 @@
   <string name="problem_more_than">Typ een getal groter dan %1$s.</string>
   <string name="problem_more_than_at_most">Typ een getal groter dan %1$s en hoogstens %2$s.</string>
   <string name="problem_at_least_below">Typ een getal van %1$s of meer en kleiner dan %2$s.</string>
-  <string name="problem_not_below_target">Moet lager zijn dan het doelniveau.</string>
   <string name="problem_below_minimum_current">Mag niet lager zijn dan de minimale laadstroom.</string>
   <string name="problem_same_as_primary">Kies een andere dienst dan de eerste.</string>
   <string name="problem_not_after_start">Moet op dezelfde dag eindigen na het begin.</string>
-  <string name="problem_same_as_start">Kies twee verschillende tijden.</string>
   <string name="problem_not_a_number">Typ een getal.</string>
   <string name="problem_not_a_whole_number">Typ een heel getal, zonder decimalen.</string>
   <string name="problem_thousands_separator">Typ het getal zonder scheidingsteken voor duizendtallen.</string>
@@ -164,14 +154,12 @@
   <string name="problem_server_address">Gebruik een adres dat begint met https://, zonder gebruikersnaam, ? of #.</string>
   <string name="problem_letters_and_digits">Gebruik alleen letters en cijfers, hoogstens 64: zo zien de API-sleutels van de dienst eruit.</string>
   <string name="problem_one_line">Gebruik één regel, zonder regeleinden of andere stuurtekens.</string>
-  <string name="problem_distance_out_of_range">De afstand moet meer zijn dan 0 km en ten hoogste %1$s km.</string>
   <string name="problem_no_place">Kies waar je huis staat: zoek het op, of vul de coördinaten in.</string>
   <string name="problem_panel_count">Typ het aantal panelen: een heel getal van 1 tot en met 200.</string>
   <string name="problem_panel_power">Typ het vermogen per paneel in Wp: een heel getal van 50 tot en met 1000.</string>
   <string name="problem_year_placed">Typ het jaar van plaatsing: van 1990 tot en met dit jaar.</string>
   <string name="problem_no_year_or_power">Typ het jaar van plaatsing, of het vermogen per paneel.</string>
   <string name="problem_not_chosen">Maak een keuze.</string>
-  <string name="problem_level_out_of_range">Typ een niveau van 0 tot 100.</string>
 
   <string name="unusable_title">Niet ingesteld</string>
   <string name="unusable_text">Je instellingenbestand, %1$s, is niet te gebruiken. Stel de app opnieuw in om opnieuw te beginnen: het bestand blijft bewaard.</string>
@@ -194,38 +182,16 @@
   <string name="day_today_in_sentence">vandaag</string>
   <string name="day_tomorrow_in_sentence">morgen</string>
   <string name="day_window">Laadvenster</string>
-  <string name="day_grid">Laden uit het net nodig</string>
   <string name="day_none">Geen laadvenster</string>
-  <string name="day_not_needed">Laden niet nodig</string>
   <string name="time_span">%1$s – %2$s</string>
   <string name="time_span_words">%1$s tot %2$s</string>
   <string name="day_set">Stel %1$d A in (%2$s kW)</string>
   <string name="day_energy">ongeveer %1$s kWh</string>
   <string name="day_solar_share">%1$s%% zonnestroom</string>
   <string name="day_from_grid">%1$s kWh uit het net</string>
-  <string name="day_battery">Accu %1$s → %2$s%%</string>
-  <string name="day_grid_why">Zonnestroom is niet genoeg om boven het minimum te blijven: zie het advies over laden uit het net bij Vandaag.</string>
   <string name="day_too_little_solar">Er is te weinig zonnestroom terwijl de auto thuis is.</string>
   <string name="day_later_windows">Ook %1$s.</string>
   <string name="day_later_window">%1$s met %2$d A</string>
-  <string name="day_battery_assumed">De planning gaat ervan uit dat de accu op %1$s%% staat. Gebruik Accuniveau bijwerken onder Accu van de auto.</string>
-
-  <string name="advice_label">Advies: laden uit het net</string>
-  <string name="advice_title_window">Laad %1$s kWh uit het net: %2$s %3$s.</string>
-  <string name="advice_title_no_window">Laad %1$s kWh uit het net vóór %2$s.</string>
-  <string name="advice_deadline_title">Laad tot %1$s%% vóór %2$s %3$s.</string>
-  <string name="advice_deadline_title_nothing">Laden lukt niet meer vóór %1$s %2$s.</string>
-  <string name="advice_deadline_window">Dat is %1$s kWh uit het net: %2$s %3$s.</string>
-  <string name="advice_deadline_short">Zelfs dan komt de rit %1$s km tekort. Plan een laadstop.</string>
-  <string name="advice_deadline_short_no_window">De rit komt %1$s km tekort. Plan een laadstop.</string>
-  <string name="advice_deadline_after_return">Na thuiskomst is voor %1$s nog een keer laden nodig.</string>
-  <string name="advice_set">Stel %1$d A in (%2$s kW), en een laadlimiet van %3$s%% in de auto of de laadpaal.</string>
-  <string name="advice_no_room">Er is geen dag ervoor met ruimte om uit het net te laden.</string>
-  <string name="advice_runs_empty">Anders raakt de accu %1$s leeg; het minimum is %2$s%%.</string>
-  <string name="advice_ends_low">Anders eindigt de accu %1$s op %2$s%%, onder het minimum van %3$s%%.</string>
-  <string name="advice_still_ends_low">Ook dan eindigt de accu %1$s op %2$s%%, onder het minimum van %3$s%%.</string>
-  <string name="advice_still_runs_empty">Ook dan raakt de accu %1$s leeg: het rijden van die dag is meer dan een volle accu aankan.</string>
-  <string name="advice_still_runs_empty_no_reason">Ook dan raakt de accu %1$s leeg.</string>
 
   <string name="chart_heading">Voorspelling</string>
   <string name="chart_legend_solar">Zonnestroom</string>
@@ -238,27 +204,9 @@
   <string name="chart_sentence_windows">Laden: %1$s.</string>
   <string name="chart_sentence_now">Nu %1$s.</string>
 
-  <string name="battery_heading">Accu van de auto</string>
-  <string name="battery_levels">%1$s → %2$s%%</string>
-  <string name="battery_departure">%1$s%% bij vertrek</string>
-  <string name="battery_minimum">min. %1$s%%</string>
-  <string name="battery_target">doel %1$s%%</string>
-
-  <string name="battery_update">Accuniveau bijwerken</string>
-  <string name="battery_entry_title">Accuniveau</string>
-  <string name="battery_entry_text">Vul het accuniveau in dat de auto aangeeft.</string>
-  <string name="battery_entry_field">Accuniveau in procent</string>
-  <string name="battery_entry_hint">Een heel getal van 0 tot 100, zoals 64.</string>
-  <string name="battery_saved">Accuniveau opgeslagen.</string>
-  <string name="battery_not_saved">Niet opgeslagen: het accuniveau kon niet worden geschreven.</string>
-  <string name="battery_discard_text">Het accuniveau dat je typte is nog niet opgeslagen.</string>
-
   <string name="one_off_heading">Afwezig</string>
   <string name="one_off_none">Niets ingevuld voor de komende dagen.</string>
   <string name="one_off_all_day">%1$s, hele dag</string>
-  <string name="one_off_listed_with_distance">%1$s · %2$s km heen en terug</string>
-  <string name="one_off_distance">Afstand heen en terug</string>
-  <string name="one_off_distance_hint">Een heel aantal km, zoals 300, of laat het leeg.</string>
   <string name="one_off_part">%1$s, %2$s</string>
   <string name="one_off_days">%1$s %2$s – %3$s %4$s</string>
   <string name="one_off_add">Toevoegen</string>
@@ -316,7 +264,7 @@
     <item quantity="other">%1$d panelengroepen, %2$s kWp</item>
   </plurals>
   <string name="settings_location_summary">%1$s; %2$s</string>
-  <string name="settings_car_house_summary">Accu %1$s kWh</string>
+  <string name="settings_car_house_summary">Verbruik van het huis %1$s kWh per dag</string>
   <string name="settings_charger_summary">%1$s, %2$d tot %3$d A</string>
   <string name="settings_forecast_summary">%1$s, reservedienst %2$s</string>
   <string name="settings_forecast_summary_alone">%1$s, geen reservedienst</string>
@@ -325,7 +273,6 @@
     <item quantity="other">%1$d afwezigheden per week</item>
   </plurals>
   <string name="settings_away_none">Geen</string>
-  <string name="settings_planning_summary">Laden tot %1$s%%, minimaal %2$s%%</string>
 
   <string name="saving">Opslaan…</string>
   <string name="settings_saved">Opgeslagen.</string>
@@ -348,8 +295,6 @@
   <string name="panel_keep_one">Een systeem heeft minstens één panelengroep nodig</string>
 
   <string name="settings_no_place_search">%1$s, je voorspellingsdienst, kan geen plaatsen zoeken: vul de coördinaten in.</string>
-
-  <string name="settings_car_heading">Auto</string>
 
   <string name="forecast_primary">Voorspellingsdienst</string>
   <string name="forecast_primary_hint">Wordt als eerste geraadpleegd. Zijn zoekfunctie wordt gebruikt op de pagina Locatie.</string>
@@ -376,10 +321,6 @@
 
   <string name="settings_away_intro">Tijden in elke week waarop de auto niet thuis is. Dan plant de app geen laadvensters.</string>
 
-  <string name="planning_minimum">Minimaal laadniveau</string>
-  <string name="planning_minimum_hint">Procent; de accu zakt er nooit onder. Lager dan het doelniveau.</string>
-  <string name="planning_target">Doelniveau</string>
-  <string name="planning_target_hint">Procent, het hoogste niveau waartoe het plan bij dagelijks gebruik laadt.</string>
   <string name="planning_margin">Planningsmarge</string>
   <string name="planning_margin_hint">Procent van het voorspelde overschot om mee te plannen; lager is voorzichtiger.</string>
   <string name="planning_tolerance">Toegestane netstroom</string>
@@ -393,10 +334,6 @@
     <item quantity="one">%1$d minuut ervoor</item>
     <item quantity="other">%1$d minuten ervoor</item>
   </plurals>
-  <string name="planning_hours_heading">Laaduren</string>
-  <string name="planning_hours_intro">Laden uit het net begint binnen deze tijden, en mag daarna doorlopen.</string>
-  <string name="planning_hours_from">Laden starten vanaf</string>
-  <string name="planning_hours_until">Laden starten uiterlijk om</string>
   <string name="settings_notifications">Meldingen</string>
   <string name="settings_notifications_summary">Opent de instellingen van Android voor deze app</string>
   <string name="settings_battery">Batterijoptimalisatie</string>
@@ -412,19 +349,11 @@
   <string name="notice_set_three_phases">Stel in de app van je laadpaal de laadstroom in op %1$d A per fase (%2$s kW).</string>
   <string name="notice_window_title">Laadvenster %1$s</string>
   <string name="notice_window_body">Ongeveer %1$s kWh, %2$s%% zonnestroom.</string>
-  <string name="notice_grid_title">Laden uit het net %1$s</string>
-  <string name="notice_grid_body">Ongeveer %1$s kWh, nodig om boven %2$s%% te blijven. Stel de laadlimiet in de auto of de laadpaal in op %3$s%%.</string>
-  <string name="notice_grid_full_body">Ongeveer %1$s kWh, zoveel als er voor die dag kan. Stel de laadlimiet in de auto of de laadpaal in op %2$s%%.</string>
-  <string name="notice_level_title">Controleer het accuniveau</string>
-  <string name="notice_level_body">Je vertrekt %1$s om %2$s. Staat de accu op ongeveer %3$s%%? Tik om het accuniveau in te vullen dat de auto aangeeft.</string>
-  <string name="notice_level_action">Accuniveau invullen</string>
   <string name="notice_problems_title">Voorspelling niet vernieuwd</string>
   <string name="notice_problems_body">De voorspelling kon niet worden vernieuwd. Open de app voor details.</string>
   <string name="notice_window_soon">Laadvenster binnenkort</string>
   <string name="channel_charge_windows">Laadvensters</string>
-  <string name="channel_charge_windows_description">Een melding kort voordat een laadvenster begint, ook voor laden uit het net, met wat je in de app van je laadpaal instelt.</string>
-  <string name="channel_battery_checks">Controles van het accuniveau</string>
-  <string name="channel_battery_checks_description">Vraagt de avond voor een vertrek of het accuniveau klopt.</string>
+  <string name="channel_charge_windows_description">Een melding kort voordat een laadvenster begint, met wat je in de app van je laadpaal instelt.</string>
   <string name="channel_problems">Problemen</string>
   <string name="channel_problems_description">Meldt wanneer de voorspelling niet vernieuwd kan worden en alleen jij dat kunt oplossen.</string>
 </resources>

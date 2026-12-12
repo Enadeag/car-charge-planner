@@ -154,7 +154,7 @@ class AppOnRobolectricTest {
         val manager = app.getSystemService(NotificationManager::class.java)
 
         assertThat(manager.notificationChannels.map { it.id })
-            .containsExactlyInAnyOrder("charge_windows", "battery_trip_checks", "problems")
+            .containsExactlyInAnyOrder("charge_windows", "problems")
         assertThat(shadowOf(manager).allNotifications).isEmpty()
     }
 }

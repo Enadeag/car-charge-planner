@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory
  * The dashboard's plan: asked when the home opens, unless it comes back from Settings where nothing changed, again on
  * Refresh, a pull or Try again, which ask the forecast provider at once, again when the owner comes back to the app
  * and the plan shown is older than [STALE_AFTER], again when a Settings save changes something while the home is
- * shown, and again after the owner entered the battery level or changed a one-off away period, only the latest
+ * shown, and again after the owner changed a one-off away period, only the latest
  * answer counting. Refresh keeps a plan in view while the new one is made; a Settings change does not, as the plan
  * shown no longer fits. A settings file that is gone or cannot be used is handed on, so the app shows set-up or the
  * file's problem instead. Called from the main thread.
@@ -132,8 +132,8 @@ class HomeOutlook(private val access: EngineAccess, private val scope: Coroutine
     }
 
     /**
-     * Asks for the plan again at once, as after the owner changed what it starts from, such as the battery level: a
-     * plan shown stays in view until the new one comes. Unlike [refresh], a plan asked already is asked anew, as it may
+     * Asks for the plan again at once, as after the owner changed what it starts from: a plan shown stays in view
+     * until the new one comes. Unlike [refresh], a plan asked already is asked anew, as it may
      * have been made before the change.
      */
     fun planAgain() {

@@ -6,9 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The steps an entry of the dashboard goes through, the same for the away and battery entries, which each
- * compose one: Save, which closes the entry at once and stores what was entered as one of the entry's changes, in
- * turn; a store that failed, kept with what was entered until Edit opens the entry on it again; "Discard changes?"
+ * The steps an entry of the dashboard goes through, as the away entry composes it: Save, which closes the entry at
+ * once and stores what was entered as one of the entry's changes, in turn; a store that failed, kept with what was entered until Edit opens the entry on it again; "Discard changes?"
  * with Back, Keep editing and Discard; and how many times Save refused what was entered. What is entered stays the
  * entry's own, as do how it is kept in the saved state, when it counts as changed and what a store that worked does
  * next. The question survives turning the phone and the system ending the app in the [SavedStateHandle], and comes

@@ -127,14 +127,6 @@
   <string name="panel_losses">System losses</string>
   <string name="panel_losses_hint">Percent, usually 10 to 15.</string>
 
-  <string name="setup_car_title">Your car</string>
-  <string name="car_battery">Usable battery</string>
-  <string name="car_battery_hint">kWh, usually 40 to 100.</string>
-  <string name="car_consumption">Consumption</string>
-  <string name="car_consumption_hint">kWh per 100 km, usually 14 to 22.</string>
-  <string name="car_daily_distance">Daily distance</string>
-  <string name="car_daily_distance_hint">How far you drive on a normal day, for example for shopping, school or sport.</string>
-
   <string name="setup_charger_title">Your charger</string>
   <string name="charge_power">Charge power at home</string>
   <string name="charge_power_hint">The power the car charges with at home: the lower of what the charger and the car can take.</string>
@@ -195,11 +187,9 @@
   <string name="problem_more_than">Type a number more than %1$s.</string>
   <string name="problem_more_than_at_most">Type a number more than %1$s and at most %2$s.</string>
   <string name="problem_at_least_below">Type a number of %1$s or more and below %2$s.</string>
-  <string name="problem_not_below_target">Must be below the target charge level.</string>
   <string name="problem_below_minimum_current">Must not be below the minimum charge current.</string>
   <string name="problem_same_as_primary">Choose a different provider from the first one.</string>
   <string name="problem_not_after_start">Must end after it starts, on the same day.</string>
-  <string name="problem_same_as_start">Choose two different times.</string>
   <string name="problem_not_a_number">Type a number.</string>
   <string name="problem_not_a_whole_number">Type a whole number, without decimals.</string>
   <string name="problem_thousands_separator">Type the number without a thousands separator.</string>
@@ -207,16 +197,12 @@
   <string name="problem_server_address">Use an address that starts with https://, without a user name, ? or #.</string>
   <string name="problem_letters_and_digits">Use only letters and digits, at most 64: that is what the provider\'s API keys look like.</string>
   <string name="problem_one_line">Use one line, without line breaks or other control characters.</string>
-  <!-- the distance of an away period that is 0 or too long; %1$s the longest distance, written already, such as 20000 -->
-  <string name="problem_distance_out_of_range">The distance must be more than 0 km and at most %1$s km.</string>
   <string name="problem_no_place">Choose where your home is: search for it, or enter its coordinates.</string>
   <string name="problem_panel_count">Type the number of panels: a whole number from 1 to 200.</string>
   <string name="problem_panel_power">Type the power per panel in Wp: a whole number from 50 to 1000.</string>
   <string name="problem_year_placed">Type the year placed: from 1990 up to and including this year.</string>
   <string name="problem_no_year_or_power">Type the year placed, or the power per panel.</string>
   <string name="problem_not_chosen">Choose one.</string>
-  <!-- under the battery level's field, for a whole number below 0 or above 100 -->
-  <string name="problem_level_out_of_range">Type a level from 0 to 100.</string>
 
   <string name="unusable_title">Settings file cannot be used</string>
   <!-- %1$s the settings file's name, engine.json -->
@@ -244,10 +230,7 @@
   <string name="day_tomorrow_in_sentence">tomorrow</string>
   <!-- what a day holds, under its name -->
   <string name="day_window">Charge window</string>
-  <string name="day_grid">Grid charge needed</string>
   <string name="day_none">No charge window</string>
-  <!-- a day without a charge window on which the car needs no charging -->
-  <string name="day_not_needed">Charging not needed</string>
   <!-- %1$s a start time, such as 11:15; %2$s an end time, such as 14:30 -->
   <string name="time_span">%1$s – %2$s</string>
   <!-- the same span in words, in a sentence such as chart_sentence_windows and a notification's title; %1$s the start
@@ -261,59 +244,12 @@
   <string name="day_solar_share">%1$s%% solar</string>
   <!-- %1$s the energy in kWh, written already, such as 0.4 -->
   <string name="day_from_grid">%1$s kWh from the grid</string>
-  <!-- %1$s the battery level at the start of the day; %2$s after its charging; both written already, such as 50 -->
-  <string name="day_battery">Battery %1$s → %2$s%%</string>
-  <!-- a day's note, after its later windows: why a day has no charge window; "Today" names today's tab, day_today -->
-  <string name="day_grid_why">Solar power is not enough to stay above the minimum: see the grid advice on Today.</string>
   <!-- why a day without a charge window has none, on a day the car could use a charge -->
   <string name="day_too_little_solar">There is too little solar power while the car is home.</string>
   <!-- %1$s the later charge windows, each a day_later_window, joined by commas -->
   <string name="day_later_windows">Also %1$s.</string>
   <!-- %1$s the window's times, a time_span; %2$d its charge current in A -->
   <string name="day_later_window">%1$s at %2$d A</string>
-  <!-- that the plan starts from the assumed battery level, and how to enter the real one; %1$s the assumed level,
-       written already, such as 40; "Update battery level" is the button (battery_update) on the card headed "Car
-       battery" (battery_heading) -->
-  <string name="day_battery_assumed">The plan assumes the battery is at %1$s%%. Use Update battery level under Car battery.</string>
-
-  <!-- the heading of the grid advice on today's tab, drawn in the grid's colours -->
-  <string name="advice_label">Grid advice</string>
-  <!-- %1$s the energy in kWh, written already; %2$s the day as in a sentence (today, tomorrow, Sunday); %3$s the
-       window's times, a time_span -->
-  <string name="advice_title_window">Charge %1$s kWh from the grid: %2$s %3$s.</string>
-  <!-- %1$s the energy in kWh, written already; %2$s the day as in a sentence (today, tomorrow, Sunday) -->
-  <string name="advice_title_no_window">Charge %1$s kWh from the grid before %2$s.</string>
-  <!-- %1$d the charge current in A; %2$s the charge power in kW, written already; %3$s the charge limit in percent,
-       written already -->
-  <!-- the advice for a departure with a distance, with a charge window: %1$s the charge limit in percent, written
-       already; %2$s the day of the deadline as in a sentence; %3$s the deadline's time, an hour before the departure -->
-  <string name="advice_deadline_title">Charge to %1$s%% before %2$s %3$s.</string>
-  <!-- the same without a charge window: %1$s the day of the deadline as in a sentence; %2$s its time -->
-  <string name="advice_deadline_title_nothing">No charge fits before %1$s %2$s.</string>
-  <!-- what that charge takes: %1$s the energy in kWh; %2$s the window's day as in a sentence; %3$s its times, a
-       time_span -->
-  <string name="advice_deadline_window">That is %1$s kWh from the grid: %2$s %3$s.</string>
-  <!-- what the drive is still short, after a window and without one; %1$s the km, rounded up -->
-  <string name="advice_deadline_short">Even then the drive is %1$s km short. Plan a charging stop.</string>
-  <string name="advice_deadline_short_no_window">The drive is %1$s km short. Plan a charging stop.</string>
-  <!-- the day after the return that needs another charge once the car is back: %1$s the day as in a sentence -->
-  <string name="advice_deadline_after_return">Once you are back, the car needs another charge for %1$s.</string>
-  <string name="advice_set">Set %1$d A (%2$s kW), and a charge limit of %3$s%% in the car or the charger.</string>
-  <string name="advice_no_room">No day before it has room for a grid charge.</string>
-  <!-- %1$s the day as in a sentence (today, tomorrow, Sunday); %2$s the minimum charge level, written already -->
-  <string name="advice_runs_empty">Without it the battery runs empty %1$s; the minimum is %2$s%%.</string>
-  <!-- %1$s the day as in a sentence (today, tomorrow, Sunday); %2$s the battery level it ends at; %3$s the minimum
-       charge level; both written already -->
-  <string name="advice_ends_low">Without it the battery ends %1$s at %2$s%%, below the minimum of %3$s%%.</string>
-  <!-- after advice_runs_empty or advice_ends_low when the battery cannot take what the day needs: %1$s the day as in a
-       sentence (today, tomorrow, Sunday); %2$s the battery level it ends at with the grid charge; %3$s the minimum
-       charge level; both written already -->
-  <string name="advice_still_ends_low">Even with it, the battery ends %1$s at %2$s%%, below the minimum of %3$s%%.</string>
-  <!-- after advice_runs_empty when that day's driving is more than a full battery holds: %1$s the day as in a sentence
-       (today, tomorrow, Sunday) -->
-  <string name="advice_still_runs_empty">Even with it, the battery runs empty %1$s: that day\'s driving is more than a full battery holds.</string>
-  <!-- after advice_runs_empty when the battery still runs empty for another reason: %1$s the day as in a sentence -->
-  <string name="advice_still_runs_empty_no_reason">Even with it, the battery runs empty %1$s.</string>
 
   <!-- the solar chart's card: its heading, and its legend, the words beside the chart's signs -->
   <string name="chart_heading">Forecast</string>
@@ -335,40 +271,11 @@
   <!-- %1$s the time the plan was made, today only -->
   <string name="chart_sentence_now">Now %1$s.</string>
 
-  <!-- the battery bar's card: its heading, and the levels at the start of the day and after its charging, both
-       written already, such as 50 -->
-  <string name="battery_heading">Car battery</string>
-  <string name="battery_levels">%1$s → %2$s%%</string>
-  <!-- the marks on the battery bar; %1$s the minimum or target charge level, written already -->
-  <!-- one more line on the card of a day with a departure with a distance; %1$s the level there, written already -->
-  <string name="battery_departure">%1$s%% at the departure</string>
-  <string name="battery_minimum">min %1$s%%</string>
-  <string name="battery_target">target %1$s%%</string>
-
-  <!-- the entry of the battery level, from today's battery card: the button that opens it, its title and sentence,
-       its field's label and hint -->
-  <string name="battery_update">Update battery level</string>
-  <string name="battery_entry_title">Battery level</string>
-  <string name="battery_entry_text">Enter the battery level the car shows.</string>
-  <string name="battery_entry_field">Battery level in percent</string>
-  <string name="battery_entry_hint">A whole number from 0 to 100, such as 64.</string>
-  <!-- after a save of the battery level, in a snackbar: when it worked; when it failed, before the English details,
-       with action_edit, and under the field of the entry that action_edit opened again -->
-  <string name="battery_saved">Battery level saved.</string>
-  <string name="battery_not_saved">Not saved: the battery level could not be written.</string>
-  <!-- asked by Back with a level typed, under discard_question -->
-  <string name="battery_discard_text">The battery level you typed is not saved yet.</string>
-
   <!-- the one-off away periods: the heading, and the line when there are none -->
   <string name="one_off_heading">Car away</string>
   <string name="one_off_none">None entered for the coming days.</string>
   <!-- %1$s the day: Today, Tomorrow, or its short weekday and date such as Sat 17 Oct -->
   <string name="one_off_all_day">%1$s, all day</string>
-  <!-- a period with a distance in the list: %1$s the period as above; %2$s the km, written already -->
-  <string name="one_off_listed_with_distance">%1$s · %2$s km there and back</string>
-  <!-- the entry's optional field for the distance, and what it takes -->
-  <string name="one_off_distance">Distance there and back</string>
-  <string name="one_off_distance_hint">A whole number of km, such as 300, or leave it empty.</string>
   <!-- %1$s the day, as in one_off_all_day; %2$s the times, a time_span -->
   <string name="one_off_part">%1$s, %2$s</string>
   <!-- %1$s the day it starts, as in one_off_all_day; %2$s the start time; %3$s the day it ends; %4$s the end time -->
@@ -463,8 +370,8 @@
   <!-- without a place name: %1$s the latitude and %2$s the longitude, written already; a language whose
        numbers have a decimal comma puts a semicolon between them -->
   <string name="settings_location_summary">%1$s, %2$s</string>
-  <!-- %1$s the usable battery in kWh, written already -->
-  <string name="settings_car_house_summary">Battery %1$s kWh</string>
+  <!-- %1$s the household use in kWh per day, written already -->
+  <string name="settings_car_house_summary">Household use %1$s kWh per day</string>
   <!-- %1$s the phases, such as "Three phases"; %2$d the minimum and %3$d the maximum charge current in A -->
   <string name="settings_charger_summary">%1$s, %2$d to %3$d A</string>
   <!-- %1$s the primary provider's name; %2$s the fallback provider's -->
@@ -478,7 +385,6 @@
   </plurals>
   <string name="settings_away_none">None</string>
   <!-- %1$s the target and %2$s the minimum charge level, written already, such as 80 -->
-  <string name="settings_planning_summary">Charge to %1$s%%, minimum %2$s%%</string>
 
   <!-- Save while it saves, on a Settings page -->
   <string name="saving">Saving…</string>
@@ -486,8 +392,7 @@
   <string name="settings_not_saved">Not saved.</string>
   <string name="settings_keys_not_saved">Not saved: the API keys could not be stored. Try again.</string>
   <string name="settings_save_failed">Not saved: the settings could not be written.</string>
-  <!-- asked by Back over typed edits that are not saved, on a Settings page and in the battery level's entry, with
-       Keep editing and Discard -->
+  <!-- asked by Back over edits that are not saved, on a Settings page and in an entry, with Keep editing and Discard -->
   <string name="discard_question">Discard changes?</string>
   <string name="settings_discard_text">Your changes on this page are not saved yet.</string>
   <string name="keep_editing">Keep editing</string>
@@ -510,8 +415,6 @@
 
   <!-- %1$s the forecast provider's name, such as Forecast.Solar -->
   <string name="settings_no_place_search">%1$s, your forecast provider, has no place search: enter the coordinates.</string>
-
-  <string name="settings_car_heading">Car</string>
 
   <string name="forecast_primary">Forecast provider</string>
   <string name="forecast_primary_hint">Asked first. Its place search is used on the Location page.</string>
@@ -545,10 +448,6 @@
 
   <string name="settings_away_intro">Periods each week when the car is not at home. No charging is planned then.</string>
 
-  <string name="planning_minimum">Minimum charge level</string>
-  <string name="planning_minimum_hint">Percent; the battery never drops below it. Below the target.</string>
-  <string name="planning_target">Target charge level</string>
-  <string name="planning_target_hint">Percent, the highest level the plan charges to in everyday use.</string>
   <string name="planning_margin">Planning margin</string>
   <string name="planning_margin_hint">Percent of the forecast surplus to plan on; lower is more cautious.</string>
   <string name="planning_tolerance">Import tolerance</string>
@@ -564,10 +463,6 @@
     <item quantity="one">%1$d minute ahead</item>
     <item quantity="other">%1$d minutes ahead</item>
   </plurals>
-  <string name="planning_hours_heading">Charging hours</string>
-  <string name="planning_hours_intro">A grid charge starts within these hours, and may run on after them.</string>
-  <string name="planning_hours_from">Start charging from</string>
-  <string name="planning_hours_until">Start charging no later than</string>
   <!-- Settings' row after the pages, which opens Android's settings of the app's notifications -->
   <string name="settings_notifications">Notifications</string>
   <string name="settings_notifications_summary">Opens Android\'s settings for this app</string>
@@ -589,20 +484,6 @@
   <string name="notice_window_title">Charge window %1$s</string>
   <!-- %1$s the energy in kWh, such as 7.9; %2$s the solar share in whole percent, such as 92 -->
   <string name="notice_window_body">About %1$s kWh, %2$s%% solar.</string>
-  <!-- %1$s the window's times in words, a time_span_words -->
-  <string name="notice_grid_title">Grid charge window %1$s</string>
-  <!-- %1$s the energy in kWh, such as 8.4; %2$s the minimum charge level in whole percent; %3$s the charge limit in
-       whole percent -->
-  <string name="notice_grid_body">About %1$s kWh, needed to stay above %2$s%%. Set the charge limit in the car or the charger to %3$s%%.</string>
-  <!-- instead of notice_grid_body when the grid charge is as much as can be charged for that day, less than it
-       needs: %1$s the energy in kWh, such as 55.6; %2$s the charge limit in whole percent -->
-  <string name="notice_grid_full_body">About %1$s kWh, as much as can be charged for that day. Set the charge limit in the car or the charger to %2$s%%.</string>
-  <string name="notice_level_title">Check the battery level</string>
-  <!-- %1$s the weekday of the departure, as in a sentence, such as Sunday; %2$s its time; %3$s the battery level the
-       plan assumes, in whole percent; "Tap" opens the battery level's entry -->
-  <string name="notice_level_body">You leave on %1$s at %2$s. Is the battery at about %3$s%%? Tap to enter the level the car shows.</string>
-  <!-- the battery check's action button, which opens the battery level's entry -->
-  <string name="notice_level_action">Enter battery level</string>
   <!-- the Problems notification: the forecast cannot be updated until the owner fixes the settings or the API key -->
   <string name="notice_problems_title">Forecast not updated</string>
   <string name="notice_problems_body">The forecast could not be updated. Open the app for details.</string>
@@ -610,9 +491,7 @@
   <string name="notice_window_soon">Charge window soon</string>
   <!-- the channels' names and descriptions, which Android's settings of the app's notifications show -->
   <string name="channel_charge_windows">Charge windows</string>
-  <string name="channel_charge_windows_description">A notice shortly before a charge window starts, also for a grid charge, with what to set in your charger\'s app.</string>
-  <string name="channel_battery_checks">Battery checks</string>
-  <string name="channel_battery_checks_description">Asks the evening before a departure whether the battery level is right.</string>
+  <string name="channel_charge_windows_description">A notice shortly before a charge window starts, with what to set in your charger\'s app.</string>
   <string name="channel_problems">Problems</string>
   <string name="channel_problems_description">Tells you when the forecast cannot be updated and only you can fix it.</string>
 </resources>

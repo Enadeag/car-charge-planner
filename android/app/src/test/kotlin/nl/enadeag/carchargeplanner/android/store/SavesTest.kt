@@ -10,9 +10,10 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import nl.enadeag.carchargeplanner.engine.config.Car
+import nl.enadeag.carchargeplanner.engine.config.Charger
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.config.House
+import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets
@@ -28,11 +29,10 @@ class SavesTest {
     private val someKey = KeyChanges.entering(Secrets(mapOf(ProviderId("open-meteo") to mapOf("api_key" to "K1"))))
 
     private fun withHouse(config: EngineConfig, kw: Double) =
-        config.withSystem(config.system().withHouseAndCar(House(kw), config.system().car()), config.typical())
+        config.withSystem(config.system().withHouse(House(kw)), config.typical())
 
-    private fun withCar(config: EngineConfig, kwh: Double) =
-        config.withSystem(config.system().withHouseAndCar(config.system().house(), Car(kwh, 18.0, 40.0)),
-            config.typical())
+    private fun withCharger(config: EngineConfig, maxAmps: Int) =
+        config.withSystem(config.system().withCharger(Charger(Phases.ONE, 6, maxAmps, 230.0, 0.9)), config.typical())
 
     private fun TestScope.saves() = Saves(access, backgroundScope)
 
@@ -74,13 +74,13 @@ class SavesTest {
     @Test
     fun theChangeGoesOverTheFileAsItIsWhenTheSaveRuns() = runTest {
         val saves = saves()
-        access.settings = StartState.Ready(withCar(draft, 77.0))
+        access.settings = StartState.Ready(withCharger(draft, 20))
 
         saves.update(KeyChanges.NONE) { withHouse(it, 0.8) }
         runCurrent()
 
         val saved = (access.settings as StartState.Ready).config.system()
-        assertThat(saved.car().usableBatteryKwh()).isEqualTo(77.0)
+        assertThat(saved.charger().maxAmps()).isEqualTo(20)
         assertThat(saved.house()).isEqualTo(House(0.8))
     }
 
@@ -91,14 +91,14 @@ class SavesTest {
         access.readGate = gate
 
         saves.update(KeyChanges.NONE) { withHouse(it, 0.8) }
-        saves.update(KeyChanges.NONE) { withCar(it, 77.0) }
+        saves.update(KeyChanges.NONE) { withCharger(it, 20) }
         runCurrent()
         gate.complete(Unit)
         runCurrent()
 
         val saved = (access.settings as StartState.Ready).config.system()
         assertThat(saved.house()).isEqualTo(House(0.8))
-        assertThat(saved.car().usableBatteryKwh()).isEqualTo(77.0)
+        assertThat(saved.charger().maxAmps()).isEqualTo(20)
         assertThat(access.written).containsExactly("settings", "settings")
     }
 

@@ -43,7 +43,7 @@ class HouseForm(handle: SavedStateHandle, numbers: NumberText) :
         val baseload = reader.number(Field.BASELOAD, config.system().house().baseloadKw(), DECIMALS, HOURS_PER_DAY)
         val house = reader.records({ Field.BASELOAD }) { House(baseload) } ?: return null
         val marked = if (Field.BASELOAD in state.typical()) OWN else emptySet()
-        return config.withSystem(config.system().withHouseAndCar(house, config.system().car()),
+        return config.withSystem(config.system().withHouse(house),
             config.typical().withSystem(OWN, marked))
     }
 
