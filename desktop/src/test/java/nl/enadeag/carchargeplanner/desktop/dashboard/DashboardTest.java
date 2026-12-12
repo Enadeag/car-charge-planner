@@ -17,12 +17,11 @@ import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
+import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.host.AppName;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -43,7 +42,6 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
@@ -78,7 +76,7 @@ class DashboardTest {
     private Dashboard dashboard(TaskbarHiding taskbarHiding) throws Exception {
         return Fx.call(() -> new Dashboard(new AppIcon(), AppName.TITLE, Scenes.theme(new SimpleObjectProperty<>(ColorScheme.LIGHT)),
                 new SimpleObjectProperty<>(true), clock, taskbarHiding, language, List.of(),
-                new DashboardActions(level -> { }, period -> { }, removed::add, () -> { },
+                new DashboardActions(period -> { }, removed::add, () -> { },
                         settingsOpened::incrementAndGet, setUpOpened::incrementAndGet, quit::incrementAndGet)));
     }
 
@@ -234,14 +232,14 @@ class DashboardTest {
         dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.AWAY_PERIOD,
                 new UncheckedIOException(new IOException("away.json: first failure"))));
         Fx.settle();
-        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.BATTERY_LEVEL,
-                new UncheckedIOException(new IOException("battery.json: second failure"))));
+        dashboard.changeNotSaved(new UnsavedChange(UnsavedChange.Kind.AWAY_PERIOD_REMOVAL,
+                new UncheckedIOException(new IOException("away.json: second failure"))));
         Fx.settle();
 
         var cards = Fx.call(() -> window.getScene().getRoot().lookupAll(".unsaved-change"));
         assertThat(cards).hasSize(1);
         var texts = Fx.call(() -> Scenes.visibleTexts(window.getScene().lookup(".unsaved-change")));
-        assertThat(texts).anySatisfy(text -> assertThat(text).contains("battery.json: second failure"));
+        assertThat(texts).anySatisfy(text -> assertThat(text).contains("away.json: second failure"));
         assertThat(texts).noneSatisfy(text -> assertThat(text).contains("first failure"));
     }
 
@@ -450,24 +448,6 @@ class DashboardTest {
     }
 
     @Test
-    void escapeInTheBatteryEntryClosesOnlyTheEntryAndAgainThePopup() throws Exception {
-        dashboard.show(planWithTwoDays(), List.of());
-        clickTheIcon();
-        var root = popup().orElseThrow().getScene().getRoot();
-        Fx.run(() -> Scenes.all(root).stream()
-                .filter(node -> node instanceof Button button
-                        && language.messages().text(TextKey.BATTERY_UPDATE).equals(button.getText()))
-                .map(Button.class::cast).findFirst().orElseThrow().fire());
-
-        Keyboard.press(KeyCode.ESCAPE);
-
-        assertThat(popup()).isPresent();
-        assertThat(Fx.call(() -> Scenes.reallyVisible(root.lookup(".battery-editor")))).isFalse();
-        Keyboard.press(KeyCode.ESCAPE);
-        assertThat(popup()).isEmpty();
-    }
-
-    @Test
     void escapeHidesTheWindowWhileTheTrayCanBringItBack() throws Exception {
         dashboard.openWindow();
         Fx.settle();
@@ -572,11 +552,9 @@ class DashboardTest {
         var zone = ZoneId.of("Europe/Brussels");
         var today = LocalDate.of(2026, 10, 15);
         var days = List.of(
-                DayPlans.of(today, new Percent(50), List.of(), new Percent(50), new Percent(80), new Percent(40), 10,
-                        List.of()),
-                DayPlans.of(today.plusDays(1), new Percent(40), List.of(), new Percent(40), new Percent(80),
-                        new Percent(30), 10, List.of()));
-        return new Outlook.Planned(today.atTime(8, 0).atZone(zone).toInstant(), zone, days, new Percent(50), false, Optional.empty(), List.of(), source(today, zone), 0.4, new Percent(30), new Percent(80));
+                new DayPlan(today, List.of(), List.of()),
+                new DayPlan(today.plusDays(1), List.of(), List.of()));
+        return new Outlook.Planned(today.atTime(8, 0).atZone(zone).toInstant(), zone, days, source(today, zone), 0.4);
     }
 
     /** Today without a window, tomorrow with many windows: a much taller main card than today's. */
@@ -591,11 +569,9 @@ class DashboardTest {
             windows.add(new nl.enadeag.carchargeplanner.engine.plan.Window(from, from.plus(Duration.ofMinutes(10)), 6, 1.4, 0.2, 0.05));
         }
         var days = List.of(
-                DayPlans.of(today, new Percent(50), List.of(), new Percent(50), new Percent(80), new Percent(40), 10,
-                        List.of()),
-                DayPlans.of(tomorrow, new Percent(40), windows, new Percent(60), new Percent(80), new Percent(50), 10,
-                        List.of()));
-        return new Outlook.Planned(today.atTime(8, 0).atZone(zone).toInstant(), zone, days, new Percent(50), true, Optional.empty(), List.of(), source(today, zone), 0.4, new Percent(30), new Percent(80));
+                new DayPlan(today, List.of(), List.of()),
+                new DayPlan(tomorrow, windows, List.of()));
+        return new Outlook.Planned(today.atTime(8, 0).atZone(zone).toInstant(), zone, days, source(today, zone), 0.4);
     }
 
     @Test
@@ -668,33 +644,15 @@ class DashboardTest {
     }
 
     @Test
-    void aClickOnTheBatteryCheckOpensTheWindowOnTodayWithTheLevelsEntryInFocus() throws Exception {
+    void aClickOnANotificationOpensTheWindow() throws Exception {
         dashboard.show(planWithTwoDays(), List.of());
         clickTheIcon();
-        selectDay(popup().orElseThrow(), 1);
-
-        dashboard.notificationClicked(NotificationTarget.BATTERY_LEVEL);
-        Fx.settle();
-
-        assertThat(popup()).isEmpty();
-        var window = window().orElseThrow();
-        var tabs = Fx.call(() -> (TabPane) window.getScene().lookup(".day-tabs"));
-        assertThat(Fx.call(() -> tabs.getSelectionModel().getSelectedIndex())).isZero();
-        var field = Fx.call(() -> (Spinner<?>) window.getScene().lookup(".battery-level-field"));
-        assertThat(Fx.call(() -> Scenes.reallyVisible(field))).isTrue();
-        assertThat(Fx.call(() -> window.getScene().getFocusOwner())).isIn(field, field.getEditor());
-    }
-
-    @Test
-    void aClickOnAnotherNotificationOpensTheWindowWithoutTheLevelsEntry() throws Exception {
-        dashboard.show(planWithTwoDays(), List.of());
 
         dashboard.notificationClicked(NotificationTarget.DASHBOARD);
         Fx.settle();
 
-        var window = window().orElseThrow();
-        var field = Fx.call(() -> window.getScene().lookup(".battery-level-field"));
-        assertThat(Fx.call(() -> Scenes.reallyVisible(field))).isFalse();
+        assertThat(popup()).isEmpty();
+        assertThat(window()).isPresent();
     }
 
     @Test
@@ -712,7 +670,7 @@ class DashboardTest {
         var tabs = Fx.call(() -> (TabPane) root.lookup(".day-tabs"));
         assertThat(Fx.call(() -> tabs.getSelectionModel().getSelectedIndex())).isEqualTo(1);
         assertThat(Fx.call(() -> tabs.getTabs().getFirst().getText())).isEqualTo("Vandaag");
-        assertThat(Fx.call(() -> Scenes.visibleTexts(root))).contains("Morgen · Geen laadvenster", "Voorspelling", "Accu van de auto",
+        assertThat(Fx.call(() -> Scenes.visibleTexts(root))).contains("Morgen · Geen laadvenster", "Voorspelling",
                 "Afwezig", "Instellingen");
         assertThat(Fx.call(() -> root.lookup(".detach").getAccessibleText())).isEqualTo("In een venster openen");
         var settings = Fx.call(() -> Scenes.all(root).stream()

@@ -3,12 +3,10 @@ package nl.enadeag.carchargeplanner.desktop.settings.form;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.NumberText;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
 import nl.enadeag.carchargeplanner.engine.config.House;
 import nl.enadeag.carchargeplanner.engine.config.PanelArray;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import java.math.BigDecimal;
@@ -78,8 +76,8 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
     }
 
     /**
-     * What the engine allows for a setting, in the unit its field shows: a share in %, the household use in kWh per
-     * day, a distance in km and the consumption in kWh per 100 km.
+     * What the engine allows for a setting, in the unit its field shows: a share in % and the household use in kWh
+     * per day.
      *
      * @param setting a setting the owner types a number for
      * @return the limit
@@ -93,10 +91,6 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
             case PANEL_LOSSES -> new Limit(PanelArray.MIN_SYSTEM_LOSSES, true, PanelArray.SYSTEM_LOSSES_BELOW, false)
                     .scaled(PERCENT_PER_SHARE);
             case HOUSE_BASELOAD -> atLeast(House.MIN_BASELOAD_KW).scaled(HOURS_PER_DAY);
-            case CAR_BATTERY -> fromTo(Car.MIN_USABLE_BATTERY_KWH, Car.MAX_USABLE_BATTERY_KWH);
-            case CAR_CONSUMPTION -> fromTo(Car.MIN_CONSUMPTION_KWH_PER_100KM, Car.MAX_CONSUMPTION_KWH_PER_100KM);
-            case CAR_DAILY_DISTANCE -> fromTo(Car.MIN_KM_PER_DAY, Car.MAX_KM_PER_DAY);
-            case MINIMUM_CHARGE, TARGET_CHARGE -> fromTo(Percent.MIN, Percent.MAX);
             case CHARGER_MIN_CURRENT, CHARGER_MAX_CURRENT -> fromTo(Charger.MIN_CURRENT_AMPS, Charger.MAX_CURRENT_AMPS);
             case CHARGER_VOLTAGE -> fromTo(Charger.MIN_VOLTS, Charger.MAX_VOLTS);
             case CHARGER_EFFICIENCY -> fromTo(Charger.MIN_EFFICIENCY, Charger.MAX_EFFICIENCY).scaled(PERCENT_PER_SHARE);
@@ -105,7 +99,7 @@ public record Limit(double low, boolean lowIncluded, double high, boolean highIn
             case IMPORT_TOLERANCE -> atLeast(PlanningPreferences.MIN_IMPORT_TOLERANCE_KWH);
             case MINIMUM_WINDOW -> moreThan(PlanningPreferences.MIN_WINDOW_ABOVE_MINUTES);
             case PANEL_SIZE, PANEL_COUNT, PANEL_POWER, PANEL_YEAR, PANEL_TILT, PANEL_DIRECTION, CHARGER_PHASES,
-                    PRIMARY_PROVIDER, FALLBACK_PROVIDER, WEEKLY_AWAY_PERIOD, NOTIFY_LEAD, CHARGING_HOURS ->
+                    PRIMARY_PROVIDER, FALLBACK_PROVIDER, WEEKLY_AWAY_PERIOD, NOTIFY_LEAD ->
                 throw new IllegalArgumentException(setting + " is not a number the owner types against a limit");
         };
     }

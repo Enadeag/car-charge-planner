@@ -79,38 +79,18 @@ final class WindowFinder {
     }
 
     /**
-     * Picks the windows, one per run at most, that deliver the energy needed.
+     * The window of each run: the stretch and current that take the most solar energy within the import tolerance and
+     * last at least the shortest window, however full the car is.
      *
-     * @param neededKwh the wall-side energy to take from the solar surplus in kWh; import within the tolerance is not
-     *     counted toward it
-     * @return the chosen windows in time order; they may fall short when the runs hold too little surplus
+     * @return one window per run that has one, in time order
      */
-    List<Window> windows(List<SurplusRun> runs, double neededKwh) {
-        double remaining = neededKwh;
-        var unused = new ArrayList<>(runs);
+    List<Window> windows(List<SurplusRun> runs) {
         var chosen = new ArrayList<Window>();
-        while (remaining > EPS && !unused.isEmpty()) {
-            SurplusRun bestRun = null;
-            Window best = null;
-            for (var run : unused) {
-                var candidate = bestCandidate(run, remaining);
-                if (candidate == null) {
-                    continue;
-                }
-                var window = window(run, candidate, remaining);
-                // the most solar energy first; on a tie the earlier window
-                if (best == null || window.solarKwh() > best.solarKwh()
-                        || window.solarKwh() == best.solarKwh() && window.start().isBefore(best.start())) {
-                    best = window;
-                    bestRun = run;
-                }
+        for (var run : runs) {
+            var candidate = bestCandidate(run);
+            if (candidate != null) {
+                chosen.add(window(run, candidate));
             }
-            if (best == null) {
-                break;
-            }
-            chosen.add(best);
-            remaining -= best.solarKwh();
-            unused.remove(bestRun);
         }
         chosen.sort(Comparator.comparing(Window::start));
         return chosen;
@@ -137,7 +117,7 @@ final class WindowFinder {
         }
     }
 
-    private Candidate bestCandidate(SurplusRun run, double remaining) {
+    private Candidate bestCandidate(SurplusRun run) {
         var charger = system.charger();
         Candidate best = null;
         Score bestScore = null;
@@ -156,7 +136,7 @@ final class WindowFinder {
                     if (Duration.between(run.get(i).start(), segment.end()).compareTo(minWindow) < 0) {
                         continue;
                     }
-                    var score = new Score(Charging.roundKwh(Math.min(solar, remaining)), Charging.roundKwh(imported),
+                    var score = new Score(Charging.roundKwh(solar), Charging.roundKwh(imported),
                             run.get(i).start(), amps);
                     if (bestScore == null || score.compareTo(bestScore) > 0) {
                         bestScore = score;
@@ -168,39 +148,17 @@ final class WindowFinder {
         return best;
     }
 
-    /** The candidate as a window, cut short once it has delivered the energy needed, but never below the minimum length. */
-    private Window window(SurplusRun run, Candidate candidate, double remaining) {
+    /** The candidate as a window, with the energy it takes from the surplus and the grid. */
+    private Window window(SurplusRun run, Candidate candidate) {
         double power = Charging.powerKw(candidate.amps(), system.charger());
         var segments = run.segments().subList(candidate.first(), candidate.last() + 1);
-        var start = segments.get(0).start();
-        var end = segments.get(segments.size() - 1).end();
-
-        var trimmedEnd = end;
-        double delivered = 0;
-        for (var segment : segments) {
-            double rate = Math.min(power, segment.usableKw());
-            if (delivered + rate * segment.hours() >= remaining - EPS) {
-                double hoursNeeded = rate > 0 ? (remaining - delivered) / rate : segment.hours();
-                trimmedEnd = Hours.ceilToFiveMinutes(Hours.plus(segment.start(), hoursNeeded), system.timezone());
-                break;
-            }
-            delivered += rate * segment.hours();
-        }
-        trimmedEnd = Hours.earliest(trimmedEnd, end);
-        end = Hours.earliest(Hours.latest(trimmedEnd, start.plus(minWindow)), end);
-
         double solar = 0;
         double imported = 0;
         for (var segment : segments) {
-            var from = Hours.latest(segment.start(), start);
-            var to = Hours.earliest(segment.end(), end);
-            if (!to.isAfter(from)) {
-                continue;
-            }
-            double hours = Hours.between(from, to);
-            solar += Math.min(power, segment.usableKw()) * hours;
-            imported += Math.max(0, power - segment.usableKw()) * hours;
+            solar += Math.min(power, segment.usableKw()) * segment.hours();
+            imported += Math.max(0, power - segment.usableKw()) * segment.hours();
         }
-        return new Window(start, end, candidate.amps(), power, solar, imported);
+        return new Window(segments.get(0).start(), segments.get(segments.size() - 1).end(), candidate.amps(), power,
+                solar, imported);
     }
 }

@@ -169,7 +169,7 @@
                     <param>nl.enadeag.carchargeplanner.engine.*ArchitectureTest</param>
                   </excludedTestClasses>
                   <reportsDirectory>${project.build.directory}/pit-reports/engine</reportsDirectory>
-                  <!-- a few points below the share of the plan's mutants killed when it was set (91 %, 2026-12-07) -->
+                  <!-- a few points below the share of the plan's mutants killed (95 %, 2026-12-12) -->
                   <mutationThreshold>89</mutationThreshold>
                 </configuration>
               </execution>

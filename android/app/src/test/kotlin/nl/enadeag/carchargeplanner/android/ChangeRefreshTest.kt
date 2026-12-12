@@ -14,12 +14,11 @@ import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.background.BackgroundSchedule
 import nl.enadeag.carchargeplanner.android.background.FakeBackground
 import nl.enadeag.carchargeplanner.android.secrets.SoftwareKeys
-import nl.enadeag.carchargeplanner.android.store.BatteryLevelSave
+import nl.enadeag.carchargeplanner.android.store.AwaySave
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.EngineOnDispatcher
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.notify.Notifier
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets
@@ -61,11 +60,6 @@ class ChangeRefreshTest {
         },
         KEYS_CHANGED(SCHEDULED) {
             override suspend fun make(access: EngineAccess) = access.applyKeyChanges(KeyChanges.entering(Secrets.NONE))
-        },
-        BATTERY_LEVEL(SCHEDULED) {
-            override suspend fun make(access: EngineAccess) {
-                access.saveBatteryLevel(Percent(40.0))
-            }
         },
         AWAY_PERIOD_ADDED(SCHEDULED) {
             override suspend fun make(access: EngineAccess) {
@@ -124,11 +118,11 @@ class ChangeRefreshTest {
     }
 
     @Test
-    fun aBatteryLevelThatCouldNotBeSavedReachesTheRefreshToo() = runTest {
+    fun anAwayPeriodThatCouldNotBeSavedReachesTheRefreshToo() = runTest {
         val access = appAccess()
-        Files.createDirectories(filesFolder.resolve("battery.json").resolve("in-the-way"))
+        Files.createDirectories(filesFolder.resolve("away.json").resolve("in-the-way"))
 
-        assertThat(access.saveBatteryLevel(Percent(40.0))).isInstanceOf(BatteryLevelSave.Failed::class.java)
+        assertThat(access.addAwayPeriod(PERIOD)).isInstanceOf(AwaySave.Failed::class.java)
         advanceUntilIdle()
 
         assertThat(background.done).isEqualTo(SCHEDULED)

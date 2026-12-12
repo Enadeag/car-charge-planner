@@ -3,10 +3,8 @@ package nl.enadeag.carchargeplanner.engine.dashboard;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,8 +45,7 @@ class DayChartTest {
     }
 
     private static DayPlan day(LocalDate date, List<Window> windows, List<ForecastStep> forecast) {
-        return DayPlans.of(date, new Percent(40), windows, new Percent(50), new Percent(80), new Percent(50), 0,
-                forecast);
+        return new DayPlan(date, windows, forecast);
     }
 
     /** Days from today on, each with the power of {@code kw} for its date. */

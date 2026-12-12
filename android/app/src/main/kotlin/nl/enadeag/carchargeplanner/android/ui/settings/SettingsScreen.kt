@@ -188,7 +188,7 @@ private fun PageScreen(session: SettingsSession, page: SettingsPage, snackbars: 
         when (page) {
             SettingsPage.SOLAR -> SolarPage(forms.panels, edits, problems)
             SettingsPage.LOCATION -> LocationPage(session, edits, problems)
-            SettingsPage.CAR_AND_HOUSE -> CarAndHousePage(forms.car, forms.house, edits, problems)
+            SettingsPage.CAR_AND_HOUSE -> CarAndHousePage(forms.house, edits, problems)
             SettingsPage.CHARGER -> ChargerPage(forms.charger, edits, problems)
             SettingsPage.FORECAST -> ForecastPage(session, edits, problems, wifiOnly)
             SettingsPage.AWAY -> AwayPage(forms.away, edits, problems)

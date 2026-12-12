@@ -6,19 +6,20 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
+import java.time.Instant
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import nl.enadeag.carchargeplanner.android.CarChargePlannerApp
 import nl.enadeag.carchargeplanner.android.Waiting
 import nl.enadeag.carchargeplanner.android.MainActivity
 import nl.enadeag.carchargeplanner.android.form.DRAFT
-import nl.enadeag.carchargeplanner.android.store.BatteryLevelSave
+import nl.enadeag.carchargeplanner.android.store.AwaySave
 import nl.enadeag.carchargeplanner.android.store.EngineAccess
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.ui.AppViewModel
-import nl.enadeag.carchargeplanner.engine.config.Percent
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -131,10 +132,11 @@ class BackgroundLifecycleTest {
     fun theAppsOwnEngineTellsTheScheduleOfAChangeTheOwnerSaved() {
         fakeSchedule()
 
-        val saved = runBlocking { appsOwnEngine.saveBatteryLevel(Percent(40.0)) }
+        val saved = runBlocking { appsOwnEngine.addAwayPeriod(OneOffAwayPeriod(Instant.parse("2026-06-08T06:00:00Z"),
+            Instant.parse("2026-06-08T18:00:00Z"))) }
         waitFor { background.done.size == 2 }
 
-        assertThat(saved).isEqualTo(BatteryLevelSave.Saved)
+        assertThat(saved).isInstanceOf(AwaySave.Saved::class.java)
         assertThat(background.done).containsExactly("hourly any", "once any")
     }
 

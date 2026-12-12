@@ -11,7 +11,7 @@ import javafx.stage.Stage;
 
 /**
  * Closing it hides it, and so does Escape while the tray can bring it back; Escape in an open entry, such as the
- * battery level's, closes only the entry.
+ * away periods', closes only the entry.
  */
 final class DashboardWindow {
 

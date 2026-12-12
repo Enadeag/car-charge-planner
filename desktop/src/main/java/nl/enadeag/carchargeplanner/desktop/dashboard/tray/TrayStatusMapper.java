@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard.tray;
 
-import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceMapper;
 import nl.enadeag.carchargeplanner.desktop.dashboard.outlook.OutlookMapper;
 import nl.enadeag.carchargeplanner.desktop.system.StatusDot;
 import nl.enadeag.carchargeplanner.desktop.system.TrayStatus;
@@ -9,11 +8,10 @@ import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.time.LocalDate;
-import java.util.List;
 
 /**
  * Turns the engine's outlook into the tray icon's dot and tooltip. What needs the owner most comes first: no plan,
- * then grid advice (the car would drop below its minimum), then a charge window on sun today.
+ * then a charge window on sun today.
  */
 final class TrayStatusMapper {
 
@@ -58,15 +56,6 @@ final class TrayStatusMapper {
     }
 
     private TrayStatus plan(Outlook.Planned planned) {
-        // builds the whole view without the stored away periods, which the tray does not have; it reads only the grid
-        // advice, which ignores them
-        var dashboard = planned.dashboard(List.of());
-        var advice = dashboard.gridAdvice()
-                .map(new GridAdviceMapper(dashboard.zone(), dashboard.madeAt().atZone(dashboard.zone()).toLocalDate(),
-                        dashboard.levels(), messages)::map);
-        if (advice.isPresent()) {
-            return new TrayStatus(StatusDot.GRID, advice.get().title());
-        }
         var today = planned.today();
         // the next window has not ended, so one that started before today is running now
         return planned.nextWindow()

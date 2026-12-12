@@ -3,13 +3,8 @@ package nl.enadeag.carchargeplanner.android.notify
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Optional
-import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
-import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind
-import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
 import nl.enadeag.carchargeplanner.engine.plan.Window
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -20,14 +15,8 @@ class NoticePlanTest {
     private val start = Instant.parse("2026-06-07T09:15:00Z")
     private val end = Instant.parse("2026-06-07T12:30:00Z")
     private val window = Window(start, end, 10, 2.3, 7.3, 0.6)
-    private val departure = Instant.parse("2026-06-07T12:00:00Z")
-    private val leaving = OneOffAwayPeriod(departure, departure.plus(Duration.ofHours(8))).withDistance(240)
 
-    private fun solar() = Announcement(AnnouncementKind.SOLAR_WINDOW, window, zone, Phases.ONE, Percent(30.0),
-        Optional.empty(), false)
-
-    private fun grid() = Announcement(AnnouncementKind.GRID_CHARGE, window, zone, Phases.ONE, Percent(30.0),
-        Optional.of(Percent(80.0)), false)
+    private fun solar() = Announcement(window, zone, Phases.ONE)
 
     @Test
     fun aSolarWindowIsTaggedByItsStartInTheChargeWindowsUntilItsEndAndAlertsOnce() {
@@ -36,43 +25,15 @@ class NoticePlanTest {
     }
 
     @Test
-    fun aGridChargeIsTaggedApartFromASolarWindowOfTheSameStart() {
-        assertThat(NoticePlan.of(grid())).isEqualTo(NoticePlan("grid_charge:${start.epochSecond}",
-            NoticeChannel.CHARGE_WINDOWS, end, LockScreen.WINDOW_SOON, Tap.DASHBOARD, true))
-    }
-
-    @Test
-    fun aBatteryCheckOpensTheBatteryEntryStaysUntilTheDepartureAndAlertsAgainWhenAskedAgain() {
-        assertThat(NoticePlan.of(BatteryCheck(leaving, Percent(40.0), zone))).isEqualTo(
-            NoticePlan("battery_check:${departure.epochSecond}", NoticeChannel.BATTERY_CHECKS, departure,
-                LockScreen.TITLE, Tap.BATTERY_ENTRY, false))
-    }
-
-    @Test
-    fun onlyABatteryCheckAlertsAgainWhenPostedAgainUnderItsTag() {
-        assertThat(NoticePlan.of(BatteryCheck(leaving, Percent(40.0), zone)).alertOnce).isFalse()
-        assertThat(NoticePlan.of(solar()).alertOnce).isTrue()
-        assertThat(NoticePlan.of(grid()).alertOnce).isTrue()
-    }
-
-    @Test
-    fun aBatteryCheckAskedAgainForTheSameDepartureHasTheSameTagSoItReplacesTheFirst() {
-        assertThat(NoticePlan.of(BatteryCheck(leaving, Percent(70.0), zone)).tag)
-            .isEqualTo(NoticePlan.of(BatteryCheck(leaving, Percent(40.0), zone)).tag)
-    }
-
-    @Test
     fun aWindowThatMovedIsANotificationOfItsOwn() {
-        val moved = Announcement(AnnouncementKind.SOLAR_WINDOW, Window(start.plusSeconds(900), end, 10, 2.3, 7.0, 0.0),
-            zone, Phases.ONE, Percent(30.0), Optional.empty(), false)
+        val moved = Announcement(Window(start.plusSeconds(900), end, 10, 2.3, 7.0, 0.0), zone, Phases.ONE)
 
         assertThat(NoticePlan.of(moved).tag).isNotEqualTo(NoticePlan.of(solar()).tag)
     }
 
     @Test
     fun theKindAloneNamesANoticeInTheLog() {
-        assertThat(NoticePlan.of(BatteryCheck(leaving, Percent(40.0), zone)).kind).isEqualTo("battery_check")
-        assertThat(NoticePlan.of(grid()).kind).isEqualTo("grid_charge")
+        assertThat(NoticePlan.of(solar()).kind).isEqualTo("solar_window")
     }
 
     @Test
@@ -94,6 +55,6 @@ class NoticePlanTest {
     @Test
     fun theChannelsIdsAreFixedAndOnlyProblemsIsQuiet() {
         assertThat(NoticeChannel.entries.map { it.id to it.quiet }).containsExactly("charge_windows" to false,
-            "battery_trip_checks" to false, "problems" to true)
+            "problems" to true)
     }
 }

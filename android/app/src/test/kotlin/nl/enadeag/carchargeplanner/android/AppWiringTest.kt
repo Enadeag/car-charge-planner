@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.nio.file.Path
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -18,16 +19,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
-import nl.enadeag.carchargeplanner.android.store.BatteryLevelSave
+import nl.enadeag.carchargeplanner.android.store.AwaySave
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.engine.ForecastUse
 import nl.enadeag.carchargeplanner.engine.Outlook
-import nl.enadeag.carchargeplanner.engine.battery.BatteryFile
+import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem
-import nl.enadeag.carchargeplanner.engine.config.Percent
-import nl.enadeag.carchargeplanner.engine.store.FilePrivacy
-import nl.enadeag.carchargeplanner.engine.store.PrivateFiles
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.entry
 import org.junit.Test
@@ -165,11 +163,11 @@ class AppWiringTest {
     @Test
     @Config(application = AppAtNoon::class)
     fun theEnginePlansFromTheAppsClock() {
-        val saved = runBlocking { app.engine.saveBatteryLevel(Percent(55.0)) }
+        // ended 23 hours before noon: kept by a clock at noon, dropped as old by any clock a day later
+        val ended = OneOffAwayPeriod(NOON.minus(Duration.ofHours(30)), NOON.minus(Duration.ofHours(23)))
 
-        assertThat(saved).isEqualTo(BatteryLevelSave.Saved)
-        val reading = onDisk { BatteryFile(app.platform.dataFolder().resolve("battery.json"),
-            PrivateFiles(FilePrivacy.NONE), app.clock).reading() }
-        assertThat(reading.map { it.enteredAt() }).contains(NOON)
+        val saved = runBlocking { app.engine.addAwayPeriod(ended) }
+
+        assertThat(saved).isEqualTo(AwaySave.Saved(listOf(ended)))
     }
 }

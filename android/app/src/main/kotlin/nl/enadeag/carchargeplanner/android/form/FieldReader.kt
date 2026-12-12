@@ -1,7 +1,6 @@
 package nl.enadeag.carchargeplanner.android.form
 
 import java.time.Duration
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting
 
@@ -46,25 +45,6 @@ class FieldReader<F : Enum<F>>(private val state: FormState<F>, private val numb
             return stored
         }
         return typed / scale
-    }
-
-    /**
-     * A percentage field's value, which the engine's [Percent.of] checks.
-     *
-     * @param field the field
-     * @param setting the setting the percentage is the value of
-     * @param stored the stored percentage
-     * @param decimals the decimals the field shows
-     * @return the percentage; the stored one when the text is refused
-     */
-    fun percent(field: F, setting: ConfigSetting, stored: Percent, decimals: Int): Percent {
-        val value = number(field, stored.value(), decimals)
-        return try {
-            Percent.of(setting, value)
-        } catch (refused: InvalidSetting) {
-            problems.putIfAbsent(field, problemOf(refused))
-            stored
-        }
     }
 
     /**

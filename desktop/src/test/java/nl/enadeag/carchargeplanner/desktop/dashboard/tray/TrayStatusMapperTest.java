@@ -8,14 +8,11 @@ import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -41,19 +38,18 @@ class TrayStatusMapperTest {
     }
 
     private static DayPlan day(LocalDate date, Window... windows) {
-        return DayPlans.of(date, new Percent(50), List.of(windows), new Percent(74), new Percent(80), new Percent(62),
-                12, List.of());
+        return new DayPlan(date, List.of(windows), List.of());
     }
 
-    private static Outlook.Planned plannedAt(int hour, Optional<GridAdvice> advice, DayPlan... days) {
+    private static Outlook.Planned plannedAt(int hour, DayPlan... days) {
         var source = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", "Weather data: Open-Meteo.com (CC BY 4.0)",
                 at(TODAY, 7, 45), Freshness.FRESH, ProviderRole.PRIMARY, "", Optional.empty(), List.of(),
                 Optional.empty());
-        return new Outlook.Planned(at(TODAY, hour, 0), BRUSSELS, List.of(days), new Percent(50), false, advice, List.of(), source, 0.4, new Percent(30), new Percent(80));
+        return new Outlook.Planned(at(TODAY, hour, 0), BRUSSELS, List.of(days), source, 0.4);
     }
 
     private static TrayStatus at(int hour, DayPlan... days) {
-        return MAPPER.map(plannedAt(hour, Optional.empty(), days));
+        return MAPPER.map(plannedAt(hour, days));
     }
 
     @Test
@@ -134,18 +130,6 @@ class TrayStatusMapperTest {
 
         assertThat(status.dot()).isEqualTo(StatusDot.NONE);
         assertThat(status.text()).startsWith("Nothing to do");
-    }
-
-    @Test
-    void gridAdviceComesBeforeAWindowOnSunBecauseTheCarWouldDropBelowItsMinimum() {
-        var sunday = TODAY.plusDays(2);
-        var advice = new GridAdvice(sunday, 17, 13, 8.4, 30, Optional.of(window(sunday, 9, 15)),
-                Optional.of(new Percent(52)));
-
-        var status = MAPPER.map(plannedAt(8, Optional.of(advice), day(TODAY, window(TODAY, 11, 14))));
-
-        assertThat(status).isEqualTo(
-                new TrayStatus(StatusDot.GRID, "Charge 8.4 kWh from the grid: Sunday 09:15 – 15:30."));
     }
 
     @Test

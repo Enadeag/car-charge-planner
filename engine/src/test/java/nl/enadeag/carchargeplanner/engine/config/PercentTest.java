@@ -33,15 +33,15 @@ class PercentTest {
     @ParameterizedTest
     @ValueSource(doubles = {0, 22.5, 100})
     void aSettingsPercentageFromZeroToAHundredIsMade(double value) {
-        assertThat(Percent.of(ConfigSetting.MINIMUM_CHARGE, value)).isEqualTo(new Percent(value));
+        assertThat(Percent.of(ConfigSetting.CHARGER_EFFICIENCY, value)).isEqualTo(new Percent(value));
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {-0.001, 100.001, Double.NaN})
     void aSettingsPercentageOutsideIsRefusedAsThatSettingsValue(double value) {
-        assertThatThrownBy(() -> Percent.of(ConfigSetting.MINIMUM_CHARGE, value))
+        assertThatThrownBy(() -> Percent.of(ConfigSetting.CHARGER_EFFICIENCY, value))
                 .isInstanceOfSatisfying(InvalidSetting.class, refused -> {
-                    assertThat(refused.setting()).isEqualTo(ConfigSetting.MINIMUM_CHARGE);
+                    assertThat(refused.setting()).isEqualTo(ConfigSetting.CHARGER_EFFICIENCY);
                     assertThat(refused.rule()).isEqualTo(InvalidSetting.Rule.OUT_OF_RANGE);
                 })
                 .hasMessage("a percentage must be from 0 to 100, not " + value);

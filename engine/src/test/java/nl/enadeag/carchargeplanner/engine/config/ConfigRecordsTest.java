@@ -18,7 +18,7 @@ class ConfigRecordsTest {
 
     private static final PlaceName BRUSSELS = new PlaceName("Brussels, Belgium");
     private static final HomeSystem SYSTEM = new HomeSystem(new Coordinates(50.8503, 4.3517), Optional.of(BRUSSELS),
-            ZoneId.of("Europe/Brussels"), List.of(PanelArray.TYPICAL), House.TYPICAL, Car.TYPICAL, Charger.TYPICAL);
+            ZoneId.of("Europe/Brussels"), List.of(PanelArray.TYPICAL), House.TYPICAL, Charger.TYPICAL);
     private static final EngineConfig CONFIG = new EngineConfig(SYSTEM, PlanningPreferences.RECOMMENDED,
             new ForecastSelection(new ProviderId("open-meteo"), Optional.empty(), Map.of()), WeeklyAwaySchedule.NONE,
             TypicalValues.NONE);
@@ -27,15 +27,14 @@ class ConfigRecordsTest {
     void eachWithMethodChangesItsOwnPartOnly() {
         var panels = List.of(new PanelArray("East", 3, 20, -90, 0.1), new PanelArray("West", 3, 20, 90, 0.1));
         var house = new House(0.3);
-        var car = new Car(77, 16, 50);
         var charger = new Charger(Phases.THREE, 6, 32, 230, 0.95);
 
         assertThat(SYSTEM.withPanels(panels)).isEqualTo(new HomeSystem(SYSTEM.location(), Optional.of(BRUSSELS),
-                SYSTEM.timezone(), panels, SYSTEM.house(), SYSTEM.car(), SYSTEM.charger()));
-        assertThat(SYSTEM.withHouseAndCar(house, car)).isEqualTo(new HomeSystem(SYSTEM.location(),
-                Optional.of(BRUSSELS), SYSTEM.timezone(), SYSTEM.panels(), house, car, SYSTEM.charger()));
+                SYSTEM.timezone(), panels, SYSTEM.house(), SYSTEM.charger()));
+        assertThat(SYSTEM.withHouse(house)).isEqualTo(new HomeSystem(SYSTEM.location(),
+                Optional.of(BRUSSELS), SYSTEM.timezone(), SYSTEM.panels(), house, SYSTEM.charger()));
         assertThat(SYSTEM.withCharger(charger)).isEqualTo(new HomeSystem(SYSTEM.location(), Optional.of(BRUSSELS),
-                SYSTEM.timezone(), SYSTEM.panels(), SYSTEM.house(), SYSTEM.car(), charger));
+                SYSTEM.timezone(), SYSTEM.panels(), SYSTEM.house(), charger));
 
         var forecast = new ForecastSelection(new ProviderId("forecast-solar"), Optional.of(new ProviderId("open-meteo")),
                 Map.of());

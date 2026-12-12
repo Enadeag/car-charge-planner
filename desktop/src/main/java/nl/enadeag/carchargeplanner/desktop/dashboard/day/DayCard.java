@@ -36,6 +36,6 @@ public final class DayCard extends VBox {
         if (!day.note().isEmpty()) {
             getChildren().add(paragraph(day.note(), "note"));
         }
-        getStyleClass().addAll("card", "main-card", Glyphs.styleClass(day.kind()));
+        getStyleClass().addAll("card", "main-card", Glyphs.dayStyleClass(day.hasWindow()));
     }
 }

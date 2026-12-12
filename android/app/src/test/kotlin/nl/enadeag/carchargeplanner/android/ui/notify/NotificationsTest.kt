@@ -3,6 +3,7 @@ package nl.enadeag.carchargeplanner.android.ui.notify
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.ActivityNotFoundException
@@ -21,15 +22,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
-import java.util.Optional
 import nl.enadeag.carchargeplanner.android.MainActivity
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.notify.Announcement
-import nl.enadeag.carchargeplanner.engine.notify.AnnouncementKind
-import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
 import nl.enadeag.carchargeplanner.engine.plan.Window
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Before
@@ -48,15 +44,16 @@ class NotificationsTest {
     private val start = Instant.parse("2026-06-07T09:15:00Z")
     private val end = Instant.parse("2026-06-07T12:30:00Z")
     private val window = Window(start, end, 10, 2.3, 7.3, 0.6)
-    private val departure = Instant.parse("2026-06-07T12:00:00Z")
-    private val leaving = OneOffAwayPeriod(departure, departure.plus(Duration.ofHours(8))).withDistance(240)
 
     /** Fifteen minutes before the window starts. */
     private val now = start.minus(Duration.ofMinutes(15))
     private val notifications = Notifications(app, Clock.fixed(now, ZoneOffset.UTC))
 
-    private val solar = Announcement(AnnouncementKind.SOLAR_WINDOW, window, amsterdam, Phases.ONE, Percent(30.0),
-        Optional.empty(), false)
+    private val solar = Announcement(window, amsterdam, Phases.ONE)
+
+    /** The same window a day later. */
+    private val tomorrow = Announcement(Window(start.plus(Duration.ofDays(1)), end.plus(Duration.ofDays(1)), 10, 2.3,
+        7.3, 0.6), amsterdam, Phases.ONE)
 
     @Before
     fun allowNotificationsOnA24HourClock() {
@@ -71,10 +68,9 @@ class NotificationsTest {
 
     private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
-    /** What a tap on the notification, or one of its actions, starts. */
-    private fun started(notification: Notification, action: Int? = null): Intent {
-        val tap = if (action == null) notification.contentIntent else notification.actions[action].actionIntent
-        val shadow = shadowOf(tap)
+    /** What a tap on the notification starts. */
+    private fun started(notification: Notification): Intent {
+        val shadow = shadowOf(notification.contentIntent)
         assertThat(shadow.isActivity).isTrue()
         assertThat(shadow.isImmutable).isTrue()
         return shadow.savedIntent
@@ -128,37 +124,16 @@ class NotificationsTest {
     }
 
     @Test
-    fun aBatteryCheckOpensTheBatteryEntryByItsTapAndItsOneActionAndAlertsAgainWhenAskedAgain() {
-        notifications.announce(BatteryCheck(leaving, Percent(40.0), amsterdam))
+    fun twoWindowsKeepTheirOwnIntentsEachNamingItsNotification() {
+        notifications.announce(solar)
+        notifications.announce(tomorrow)
 
-        val posted = posted("battery_check:${departure.epochSecond}")
-        assertThat(posted.channelId).isEqualTo("battery_trip_checks")
-        assertThat(posted.publicVersion.title()).isEqualTo("Check the battery level")
-        assertThat(posted.timeoutAfter).isEqualTo(Duration.between(now, departure).toMillis())
-        assertThat(posted.flags and Notification.FLAG_ONLY_ALERT_ONCE).isZero()
-        assertThat(posted.actions.map { it.title.toString() }).containsExactly("Enter battery level")
-        for (intent in listOf(started(posted), started(posted, action = 0))) {
-            assertThat(intent.component).isEqualTo(MainActivity.noticeTap(app))
-            assertThat(intent.action).isEqualTo(MainActivity.OPEN_BATTERY_ENTRY)
-        }
-    }
-
-    @Test
-    fun twoBatteryChecksKeepTheirOwnIntentsEachNamingItsNotification() {
-        val later = OneOffAwayPeriod(departure.plus(Duration.ofDays(1)),
-            departure.plus(Duration.ofDays(1).plusHours(8))).withDistance(240)
-        notifications.announce(BatteryCheck(leaving, Percent(40.0), amsterdam))
-        notifications.announce(BatteryCheck(later, Percent(40.0), amsterdam))
-
-        val first = posted("battery_check:${departure.epochSecond}")
-        val second = posted("battery_check:${later.start().epochSecond}")
-        assertThat(first.actions[0].actionIntent).isNotEqualTo(second.actions[0].actionIntent)
+        val first = posted("solar_window:${start.epochSecond}")
+        val second = posted("solar_window:${tomorrow.window().start().epochSecond}")
         assertThat(first.contentIntent).isNotEqualTo(second.contentIntent)
-        assertThat(started(first, action = 0).data).isEqualTo(MainActivity.noticeUri(
-            "battery_check:${departure.epochSecond}"))
-        assertThat(started(second, action = 0).data).isEqualTo(MainActivity.noticeUri(
-            "battery_check:${later.start().epochSecond}"))
-        assertThat(started(first).data).isEqualTo(started(first, action = 0).data)
+        assertThat(started(first).data).isEqualTo(MainActivity.noticeUri("solar_window:${start.epochSecond}"))
+        assertThat(started(second).data).isEqualTo(MainActivity.noticeUri(
+            "solar_window:${tomorrow.window().start().epochSecond}"))
     }
 
     @Test
@@ -166,15 +141,6 @@ class NotificationsTest {
         notifications.show()
 
         assertThat(started(posted("problems")).data).isEqualTo(MainActivity.noticeUri("problems"))
-    }
-
-    @Test
-    fun aBatteryCheckAskedAgainForTheSameDepartureReplacesTheFirst() {
-        notifications.announce(BatteryCheck(leaving, Percent(40.0), amsterdam))
-        notifications.announce(BatteryCheck(leaving, Percent(70.0), amsterdam))
-
-        assertThat(shadowOf(manager).allNotifications).hasSize(1)
-        assertThat(posted("battery_check:${departure.epochSecond}").text()).contains("about 70%")
     }
 
     @Test
@@ -253,11 +219,11 @@ class NotificationsTest {
         notifications.announce(solar)
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
 
-        notifications.announce(BatteryCheck(leaving, Percent(40.0), amsterdam))
+        notifications.announce(tomorrow)
 
         assertThat(posted("solar_window:${start.epochSecond}").title()).isEqualTo("Charge window 11:15 to 14:30")
-        assertThat(posted("battery_check:${departure.epochSecond}").text().replace('\u202f', ' '))
-            .contains("on Sunday at 2:00 PM")
+        assertThat(posted("solar_window:${tomorrow.window().start().epochSecond}").title().replace('\u202f', ' '))
+            .contains("2:30 PM")
     }
 
     @Test
@@ -282,16 +248,23 @@ class NotificationsTest {
     fun theChannelsHaveTheirNamesDescriptionsAndImportance() {
         val channels = manager.notificationChannels.associateBy { it.id }
 
-        assertThat(channels.keys).containsExactlyInAnyOrder("charge_windows", "battery_trip_checks", "problems")
+        assertThat(channels.keys).containsExactlyInAnyOrder("charge_windows", "problems")
         assertThat(channels.getValue("charge_windows").name).isEqualTo("Charge windows")
         assertThat(channels.getValue("charge_windows").importance).isEqualTo(NotificationManager.IMPORTANCE_DEFAULT)
         assertThat(channels.getValue("charge_windows").description).startsWith("A notice shortly before")
-        assertThat(channels.getValue("battery_trip_checks").name).isEqualTo("Battery checks")
-        assertThat(channels.getValue("battery_trip_checks").importance)
-            .isEqualTo(NotificationManager.IMPORTANCE_DEFAULT)
         assertThat(channels.getValue("problems").name).isEqualTo("Problems")
         assertThat(channels.getValue("problems").importance).isEqualTo(NotificationManager.IMPORTANCE_LOW)
         assertThat(channels.getValue("problems").sound).isNull()
+    }
+
+    @Test
+    fun theBatteryChecksChannelOfAnOlderVersionGoesWhenTheChannelsAreMade() {
+        manager.createNotificationChannel(NotificationChannel("battery_trip_checks", "Battery checks",
+            NotificationManager.IMPORTANCE_DEFAULT))
+
+        createNoticeChannels(app)
+
+        assertThat(manager.notificationChannels.map { it.id }).containsExactlyInAnyOrder("charge_windows", "problems")
     }
 
     @Test
@@ -300,12 +273,11 @@ class NotificationsTest {
         createNoticeChannels(app)
 
         assertThat(manager.notificationChannels.map { it.name.toString() })
-            .containsExactlyInAnyOrder("Laadvensters", "Controles van het accuniveau", "Problemen")
+            .containsExactlyInAnyOrder("Laadvensters", "Problemen")
         val descriptions = manager.notificationChannels.associate { it.id to it.description }
         assertThat(descriptions).containsExactlyInAnyOrderEntriesOf(mapOf(
-            "charge_windows" to "Een melding kort voordat een laadvenster begint, ook voor laden uit het net, met " +
-                "wat je in de app van je laadpaal instelt.",
-            "battery_trip_checks" to "Vraagt de avond voor een vertrek of het accuniveau klopt.",
+            "charge_windows" to "Een melding kort voordat een laadvenster begint, met wat je in de app van je " +
+                "laadpaal instelt.",
             "problems" to "Meldt wanneer de voorspelling niet vernieuwd kan worden en alleen jij dat kunt oplossen."))
     }
 

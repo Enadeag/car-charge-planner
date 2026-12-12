@@ -82,7 +82,7 @@ class SolarChartMapperTest {
 
     @Test
     void aTickOnTheFirstOrTheLastHourShownIsKept() {
-        var day = planned(at(TODAY, 8, 0), false, day(TODAY, 50, 50,
+        var day = planned(at(TODAY, 8, 0), day(TODAY,
                 hourly(TODAY, hour -> hour >= 10 && hour < 17 ? 2 : 0)));
 
         var curve = curve(day, 0);
@@ -115,7 +115,7 @@ class SolarChartMapperTest {
 
     @Test
     void onAClockChangeDayTheTicksStayOnTheClockHours() {
-        var day = planned(at(FALL_BACK, 8, 0), false, day(FALL_BACK, 50, 50,
+        var day = planned(at(FALL_BACK, 8, 0), day(FALL_BACK,
                 hourly(FALL_BACK, hour -> hour >= 9 && hour < 16 ? 2 : 0)));
 
         var curve = curve(day, 0);
@@ -133,10 +133,8 @@ class SolarChartMapperTest {
         // 23 hours: 03:00 becomes 04:00
         var steps = IntStream.range(0, 23).mapToObj(hour -> new ForecastStep(midnight.plus(Duration.ofHours(hour)),
                 midnight.plus(Duration.ofHours(hour + 1)), 2)).toList();
-        var base = planned(midnight, false, day(date, 50, 50, steps));
-        var kyivPlan = new Outlook.Planned(base.madeAt(), kyiv, base.days(), base.batteryLevelPct(), false,
-                base.gridAdvice(), base.departures(), base.forecastSource(), base.baseloadKw(), base.minimumPct(),
-                base.targetPct());
+        var base = planned(midnight, day(date, steps));
+        var kyivPlan = new Outlook.Planned(base.madeAt(), kyiv, base.days(), base.forecastSource(), base.baseloadKw());
 
         var curve = curve(kyivPlan, 0);
 

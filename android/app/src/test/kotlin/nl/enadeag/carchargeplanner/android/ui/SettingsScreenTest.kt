@@ -90,7 +90,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
+import nl.enadeag.carchargeplanner.android.form.HouseForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.PlanningForm
 import nl.enadeag.carchargeplanner.android.form.WeeklyAwayForm
@@ -101,8 +102,6 @@ import nl.enadeag.carchargeplanner.android.setup.FakePhoneLocation
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
-import nl.enadeag.carchargeplanner.android.ui.components.DISTANCE_UNIT
-import nl.enadeag.carchargeplanner.android.ui.components.clockOf
 import nl.enadeag.carchargeplanner.android.ui.settings.SettingsIcons
 import nl.enadeag.carchargeplanner.android.ui.settings.SettingsScreen
 import nl.enadeag.carchargeplanner.android.ui.settings.icon
@@ -298,7 +297,7 @@ class SettingsScreenTest {
             compose.waitForIdle()
             when (page) {
                 SettingsPage.SOLAR -> click(R.string.panel_add)
-                SettingsPage.CHARGER, SettingsPage.CAR_AND_HOUSE, SettingsPage.PLANNING -> click(R.string.more_settings)
+                SettingsPage.CHARGER, SettingsPage.PLANNING -> click(R.string.more_settings)
                 SettingsPage.FORECAST -> {
                     pressProviderFold()
                     pressProviderFold(text(R.string.provider_api_key))
@@ -329,26 +328,26 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theCarAndHouseRowGivesTheBatteryOnly() {
+    fun theCarAndHouseRowGivesTheHouseholdUsePerDay() {
         show()
 
-        val battery = NumberText(Locale.ENGLISH).write(stored.system().car().usableBatteryKwh(), 1)
-        compose.onNodeWithText("Battery $battery kWh").assertExists()
+        val perDay = NumberText(Locale.ENGLISH).write(stored.system().house().baseloadKw() * 24, 1)
+        compose.onNodeWithText("Household use $perDay kWh per day").assertExists()
     }
 
     @Test
     @Config(qualifiers = "nl")
-    fun inDutchTheCarAndHouseRowGivesTheBatteryOnly() {
+    fun inDutchTheCarAndHouseRowGivesTheHouseholdUsePerDay() {
         show()
 
-        val battery = NumberText(Locale.forLanguageTag("nl")).write(stored.system().car().usableBatteryKwh(), 1)
-        compose.onNodeWithText("Accu $battery kWh").assertExists()
+        val perDay = NumberText(Locale.forLanguageTag("nl")).write(stored.system().house().baseloadKw() * 24, 1)
+        compose.onNodeWithText("Verbruik van het huis $perDay kWh per dag").assertExists()
     }
 
     private fun fold() = compose.onNodeWithText(text(R.string.more_settings))
 
     /** The fields a page folds away under More settings, one per page that has the fold. */
-    private val foldedAway = listOf(R.string.household_use, R.string.planning_margin, R.string.charger_min_current)
+    private val foldedAway = listOf(R.string.planning_margin, R.string.charger_min_current)
 
     /** Whether the page's fold under More settings shows what it holds. */
     private fun foldIsOpen(open: Boolean) {
@@ -361,60 +360,17 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theHousesUseIsFoldedAwayAlsoWhenItIsNotTheTypicalOneAndAnUntouchedOneIsSavedExactly() {
-        val own = stored.withSystem(stored.system().withHouseAndCar(House(0.123), stored.system().car()),
-            TypicalValues.NONE)
+    fun theHousesUseShowsPerDayWithItsHintAndUseTypical() {
+        val own = stored.withSystem(stored.system().withHouse(House(0.123)), TypicalValues.NONE)
         access.settings = StartState.Ready(own)
         show(session(config = own))
         open(SettingsPage.CAR_AND_HOUSE)
 
-        foldIsOpen(false)
-        compose.onNode(hasText("House")).assertDoesNotExist()
-        field(text(R.string.household_use)).assertDoesNotExist()
-        compose.onAllNodesWithText(text(R.string.use_typical)).assertCountEquals(1)
-        click(R.string.more_settings)
         field(text(R.string.household_use)).assert(hasText("3.0"))
             .assert(hasText(text(R.string.household_use_hint), substring = true))
-        compose.onAllNodesWithText(text(R.string.use_typical)).assertCountEquals(2)
+        compose.onAllNodesWithText(text(R.string.use_typical)).assertCountEquals(1)
+        compose.onNodeWithText(text(R.string.more_settings)).assertDoesNotExist()
         compose.assertOnlyTheLastFieldIsDone()
-
-        field(text(R.string.car_battery)).performTextReplacement("75")
-        click(R.string.action_save)
-        compose.waitForIdle()
-
-        val saved = (access.settings as StartState.Ready).config.system()
-        assertThat(saved.car().usableBatteryKwh()).isEqualTo(75.0)
-        assertThat(saved.house()).isEqualTo(House(0.123))
-    }
-
-    @Test
-    fun aProblemInTheHousesUseOpensTheFoldWhichStaysOpenUntilItIsPutRight() {
-        show()
-        open(SettingsPage.CAR_AND_HOUSE)
-        click(R.string.more_settings)
-        field(text(R.string.household_use)).performTextReplacement("-1")
-        click(R.string.more_settings)
-        foldIsOpen(false)
-
-        click(R.string.action_save)
-        compose.waitForIdle()
-
-        foldIsOpen(true)
-        field(text(R.string.household_use)).assertIsFocused()
-            .assert(hasText(text(R.string.problem_at_least, "0")))
-        assertThat(access.written).isEmpty()
-        click(R.string.more_settings)
-        foldIsOpen(true)
-
-        field(text(R.string.household_use)).performTextReplacement("480")
-        compose.waitForIdle()
-        foldIsOpen(true)
-        click(R.string.more_settings)
-        foldIsOpen(false)
-        click(R.string.action_save)
-        compose.waitForIdle()
-
-        assertThat((access.settings as StartState.Ready).config.system().house()).isEqualTo(House(20.0))
     }
 
     private fun timeButton(name: String) = compose.onNode(hasText(name, substring = true) and hasClickAction()
@@ -439,12 +395,10 @@ class SettingsScreenTest {
         compose.activity.resources.getQuantityString(R.plurals.planning_lead_ahead, minutes, minutes)
 
     @Test
-    fun thePlanningPageShowsTheLevelsTheHoursAndTheLeadWithTheRestFoldedUnderMoreSettings() {
+    fun thePlanningPageShowsTheLeadWithTheRestFoldedUnderMoreSettings() {
         show()
         open(SettingsPage.PLANNING)
 
-        field(text(R.string.planning_target)).assertExists()
-        timeButton(text(R.string.planning_hours_until)).assertExists()
         leadMenu().assert(hasText(ahead(15), substring = true))
             .assert(hasText(text(R.string.planning_lead_hint), substring = true))
         foldIsOpen(false)
@@ -482,19 +436,20 @@ class SettingsScreenTest {
     fun aStoredLeadThatIsNoneOfTheChoicesIsKeptExactlyWhenAnotherValueIsSaved() {
         show(session(config = withLeadOf20Minutes()))
         open(SettingsPage.PLANNING)
-        field(text(R.string.planning_target)).performTextReplacement("90")
+        click(R.string.more_settings)
+        field(text(R.string.planning_min_window)).performTextReplacement("90")
 
         click(R.string.action_save)
         compose.waitForIdle()
 
         assertThat(savedPlanning().notifyLead()).isEqualTo(Duration.ofMinutes(20))
-        assertThat(savedPlanning().targetPct().value()).isEqualTo(90.0)
+        assertThat(savedPlanning().minWindow()).isEqualTo(Duration.ofMinutes(90))
     }
 
     private fun withLeadOf20Minutes(): EngineConfig {
         val recommended = PlanningPreferences.RECOMMENDED
-        return withPlanning(PlanningPreferences(recommended.minimumPct(), recommended.targetPct(), recommended.margin(),
-            recommended.importToleranceKwh(), recommended.minWindow(), Duration.ofMinutes(20)))
+        return withPlanning(PlanningPreferences(recommended.margin(), recommended.importToleranceKwh(),
+            recommended.minWindow(), Duration.ofMinutes(20)))
     }
 
     @Test
@@ -506,61 +461,13 @@ class SettingsScreenTest {
         leadMenu().performScrollTo().performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText(ahead(20)).assertCountEquals(2)
-        compose.onNodeWithText(ahead(30)).performClick()
+        compose.onNodeWithText(ahead(30)).performScrollTo().performClick()
         compose.waitForIdle()
         leadMenu().performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText(ahead(20)).assertDoesNotExist()
         compose.onAllNodesWithText(ahead(30)).assertCountEquals(2)
-    }
-
-    @Test
-    fun theChargingHoursShowOnThePhonesTwelveOrTwentyFourHourClock() {
-        clock("12")
-        show()
-        open(SettingsPage.PLANNING)
-
-        timeButton(text(R.string.planning_hours_from))
-            .assert(hasText(clockOf(false, Locale.ENGLISH).format(LocalTime.of(7, 0)), substring = true))
-    }
-
-    @Test
-    fun aChargingHoursButtonOpensTheTimePickerWhoseOkPutsTheTimeAndTheFocusBackOnTheButton() {
-        clock("24")
-        val session = show()
-        open(SettingsPage.PLANNING)
-
-        timeButton(text(R.string.planning_hours_from)).performScrollTo().performClick()
-        compose.waitForIdle()
-        compose.onNode(hasText(text(R.string.planning_hours_from)) and hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.one_off_keyboard)).assertExists()
-        compose.onNode(hasContentDescription("10 hours") and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.action_ok)).performClick()
-        compose.waitForIdle()
-
-        assertThat(session.forms.planning.time(PlanningForm.Field.CHARGING_START)).isEqualTo(LocalTime.of(10, 0))
-        timeButton(text(R.string.planning_hours_from)).assert(hasText("10:00", substring = true)).assertIsFocused()
-        click(R.string.action_save)
-        compose.waitForIdle()
-        assertThat(savedPlanning().chargingHours().start()).isEqualTo(LocalTime.of(10, 0))
-    }
-
-    @Test
-    fun chargingHoursThatEndWhenTheyStartShowTheProblemUnderTheUntilButtonWhichTakesTheFocus() {
-        val session = show()
-        open(SettingsPage.PLANNING)
-        session.forms.planning.choose(PlanningForm.Field.CHARGING_END, LocalTime.of(7, 0))
-
-        click(R.string.action_save)
-        compose.waitForIdle()
-
-        timeButton(text(R.string.planning_hours_until)).assertIsFocused()
-        compose.onNodeWithText(text(R.string.problem_same_as_start)).assertExists()
-        assertThat(access.written).isEmpty()
     }
 
     @Test
@@ -754,17 +661,17 @@ class SettingsScreenTest {
     fun saveInTheTopAppBarSavesThePageWhichStaysOpenAndSaysSoInASnackbar() {
         val session = show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
 
         compose.onNodeWithText(text(R.string.action_save)).assert(!hasAnyAncestor(hasScrollAction())).performClick()
         compose.waitForIdle()
 
-        assertThat((access.settings as StartState.Ready).config.system().car().usableBatteryKwh()).isEqualTo(75.0)
+        assertThat((access.settings as StartState.Ready).config.system().house().baseloadKw()).isEqualTo(0.75)
         assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
         // Material's snackbar, outside the page that scrolls
         compose.onNodeWithText(text(R.string.settings_saved)).assert(!hasAnyAncestor(hasScrollAction()))
         assertThat(session.saving.value).isEqualTo(SettingsSession.SaveState.Idle)
-        field(text(R.string.car_battery)).assert(hasText("75.0"))
+        field(text(R.string.household_use)).assert(hasText("18.0"))
         up()
         compose.waitForIdle()
         assertThat(session.page.value).isNull()
@@ -779,7 +686,7 @@ class SettingsScreenTest {
         compose.mainClock.autoAdvance = false
 
         repeat(2) { time ->
-            session.forms.car.edit(CarForm.Field.BATTERY, "7$time")
+            session.forms.house.edit(HouseForm.Field.BASELOAD, "1$time")
             compose.runOnIdle { session.save() }
             compose.mainClock.advanceTimeBy(1_000)
         }
@@ -792,8 +699,8 @@ class SettingsScreenTest {
     @Test
     fun aFailedSaveFromTheBottomOfThePageScrollsBackToItsReason() {
         val session = show(fontScaleTwo = true)
-        open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        open(SettingsPage.PLANNING)
+        session.forms.planning.edit(PlanningForm.Field.MINIMUM_WINDOW, "90")
         access.writeFails = true
         compose.onNodeWithText(text(R.string.more_settings)).performScrollTo()
         compose.onNodeWithText(text(R.string.settings_save_failed)).assertDoesNotExist()
@@ -807,14 +714,15 @@ class SettingsScreenTest {
     @Test
     fun aSuccessfulSaveFromTheBottomOfThePageLeavesTheScrollWhereItWas() {
         val session = show(fontScaleTwo = true)
-        open(SettingsPage.CAR_AND_HOUSE)
-        session.forms.car.edit(CarForm.Field.BATTERY, "75")
+        open(SettingsPage.CHARGER)
+        click(R.string.more_settings)
+        session.forms.charger.edit(ChargerForm.Field.EFFICIENCY, "92")
         access.writeFails = true
         compose.onNodeWithText(text(R.string.action_save)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.settings_save_failed)).assertIsDisplayed()
         access.writeFails = false
-        compose.onNodeWithText(text(R.string.more_settings)).performScrollTo()
+        field(text(R.string.charger_efficiency)).performScrollTo()
         assertThat(pageScroll()).isGreaterThan(0f)
 
         val reading = CompletableDeferred<Unit>()
@@ -848,14 +756,14 @@ class SettingsScreenTest {
     @Test
     fun aRefusedValueMovesTheFocusToItsField() {
         show()
-        open(SettingsPage.PLANNING)
-        field(text(R.string.planning_target)).performTextReplacement("10")
+        open(SettingsPage.CAR_AND_HOUSE)
+        field(text(R.string.household_use)).performTextReplacement("-1")
 
         click(R.string.action_save)
         compose.waitForIdle()
 
-        field(text(R.string.planning_minimum)).assertIsFocused()
-            .assert(hasText(text(R.string.problem_not_below_target)))
+        field(text(R.string.household_use)).assertIsFocused()
+            .assert(hasText(text(R.string.problem_at_least, "0")))
         assertThat(access.written).isEmpty()
     }
 
@@ -863,7 +771,7 @@ class SettingsScreenTest {
     fun backWithEditsAsksAndKeepEditingKeepsThem() {
         val session = show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
 
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
@@ -874,7 +782,7 @@ class SettingsScreenTest {
         click(R.string.keep_editing)
         compose.waitForIdle()
         compose.onNode(isDialog()).assertDoesNotExist()
-        field(text(R.string.car_battery)).assert(hasText("75"))
+        field(text(R.string.household_use)).assert(hasText("18"))
         assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
     }
 
@@ -882,7 +790,7 @@ class SettingsScreenTest {
     fun upWithEditsAsksAsBackDoesAndDiscardGoesToTheList() {
         val session = show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
 
         up()
         compose.waitForIdle()
@@ -899,7 +807,7 @@ class SettingsScreenTest {
     fun discardIsDrawnInTheErrorColourAndKeepEditingIsNot() {
         show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
         up()
         compose.waitForIdle()
 
@@ -1458,12 +1366,12 @@ class SettingsScreenTest {
             }
         }
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
 
         restoration.emulateSavedInstanceStateRestore()
 
         title(SettingsPage.CAR_AND_HOUSE).assertExists()
-        field(text(R.string.car_battery)).assert(hasText("75"))
+        field(text(R.string.household_use)).assert(hasText("18"))
     }
 
     @Test
@@ -2424,7 +2332,7 @@ class SettingsScreenTest {
     private fun askToDiscard(): SettingsSession {
         val session = show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.onNode(isDialog()).assertExists()
@@ -2435,14 +2343,14 @@ class SettingsScreenTest {
         compose.onNode(isDialog()).assertDoesNotExist()
         assertThat(session.discardAsked.value).isFalse()
         assertThat(session.page.value).isEqualTo(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).assert(hasText("75"))
+        field(text(R.string.household_use)).assert(hasText("18"))
     }
 
     @Test
     fun aFailedSaveIsReadAtOnceUnderTheTopAppBarAndItsEnglishDetailsOpenThePage() {
         show()
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
         access.writeFails = true
 
         click(R.string.action_save)
@@ -2462,7 +2370,7 @@ class SettingsScreenTest {
         assertThat(detail.length).isGreaterThan(180)
         show(fontScaleTwo = true)
         open(SettingsPage.CAR_AND_HOUSE)
-        field(text(R.string.car_battery)).performTextReplacement("75")
+        field(text(R.string.household_use)).performTextReplacement("18")
         access.writeFails = true
         access.writeProblem = detail
 
@@ -2480,13 +2388,13 @@ class SettingsScreenTest {
         show()
         open(SettingsPage.PLANNING)
         click(R.string.more_settings)
+        field(text(R.string.planning_min_window)).performTextReplacement("lots")
         field(text(R.string.planning_margin)).performTextReplacement("lots")
-        field(text(R.string.planning_minimum)).performTextReplacement("lots")
 
         click(R.string.action_save)
         compose.waitForIdle()
 
-        field(text(R.string.planning_minimum)).assertIsFocused()
+        field(text(R.string.planning_margin)).assertIsFocused()
     }
 
     @Test
@@ -2497,15 +2405,11 @@ class SettingsScreenTest {
             compose.waitForIdle()
             when (page) {
                 SettingsPage.SOLAR -> click(R.string.panel_add)
-                SettingsPage.CHARGER -> click(R.string.more_settings)
+                SettingsPage.CHARGER, SettingsPage.PLANNING -> click(R.string.more_settings)
                 SettingsPage.FORECAST -> {
                     pressProviderFold()
                     compose.assertOnlyTheLastFieldIsDone()
                     pressProviderFold(text(R.string.provider_api_key))
-                }
-                SettingsPage.CAR_AND_HOUSE, SettingsPage.PLANNING -> {
-                    compose.assertOnlyTheLastFieldIsDone()
-                    click(R.string.more_settings)
                 }
                 SettingsPage.AWAY -> repeat(2) { click(R.string.away_add) }
                 else -> Unit

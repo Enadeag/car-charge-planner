@@ -1,16 +1,13 @@
 package nl.enadeag.carchargeplanner.engine.plan;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.away.WeeklyAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem;
 import nl.enadeag.carchargeplanner.engine.config.House;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
@@ -19,7 +16,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,17 +27,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The rules every plan keeps, checked on random homes, forecasts, away times and departures with a distance. Each case comes from its own
- * seed, so a failing seed can be run again on its own.
+ * The rules every plan keeps, checked on random homes, forecasts and away times. Each case comes from its own seed, so
+ * a failing seed can be run again on its own.
  */
 class PlannerInvariantsTest {
 
     private static final double EPS = 1e-6;
     private static final LocalDate FIRST_DAY = LocalDate.of(2026, 7, 1);
 
-    /** One random case: everything the planner and the advisor are given. */
+    /** One random case: everything the planner is given. */
     private record Case(HomeSystem system, PlanningPreferences preferences, AwayTimes away, List<ForecastStep> forecast,
-            Percent soc, Instant now) {
+            Instant now) {
     }
 
     static Stream<Long> seeds() {
@@ -52,12 +48,8 @@ class PlannerInvariantsTest {
     @MethodSource("seeds")
     void everyPlanKeepsItsRules(long seed) {
         var input = randomCase(new Random(seed));
-        var plan = new Planner(input.system(), input.preferences(), input.away())
-                .planWithDepartures(input.forecast(), input.soc(), input.now(), List.of());
-        var days = plan.days();
-        var advice = new GridAdvisor(input.system(), input.preferences(), input.away())
-                .advise(plan, input.forecast(), input.now());
-        var zone = input.system().timezone();
+        var days = new Planner(input.system(), input.preferences(), input.away())
+                .plan(input.forecast(), input.now(), List.of());
 
         var windows = days.stream().flatMap(day -> day.windows().stream()).toList();
         var awayTime = input.away().during(input.forecast(), input.system().timezone());
@@ -80,80 +72,12 @@ class PlannerInvariantsTest {
                     .isAfterOrEqualTo(sorted.get(i - 1).end());
         }
 
-        for (int i = 0; i < days.size(); i++) {
-            var day = days.get(i);
-            double start = day.startLevelPct().value();
-            double after = day.levelAfterChargingPct().value();
-            double end = day.endLevelPct().value();
-            assertThat(after).as("%s is charged to at least its start", day.date()).isGreaterThanOrEqualTo(start);
-            assertThat(after).as("%s is charged to its end or more", day.date()).isGreaterThanOrEqualTo(end);
-            assertThat(after).as("%s is charged to at most a full battery", day.date()).isLessThanOrEqualTo(100);
-            if (i > 0) {
-                assertThat(day.startLevelPct()).as("%s starts where the day before ended", day.date())
-                        .isEqualTo(days.get(i - 1).endLevelPct());
-            }
-            // the day's course: its start, the level at each departure, its solar charging, and its end
-            var departing = day.departureLevelPcts();
-            if (departing.isEmpty()) {
-                double solarPct = percentOf(input, solarKwh(day.windows()));
-                double solarLevel = Math.min(start + solarPct, Math.max(start, day.chargeToPct().value()));
-                assertThat(after).as("%s is charged to a level on its course", day.date())
-                        .isCloseTo(Math.max(solarLevel, end), within(EPS));
-                assertThat(end - day.drivingShortPct()).as("%s ends by its driving below the level after", day.date())
-                        .isCloseTo(after - day.drivingPct(), within(EPS));
-            } else {
-                double highest = departing.stream().mapToDouble(Percent::value).max().orElseThrow();
-                assertThat(after).as("%s is charged to at least its highest departure level", day.date())
-                        .isGreaterThanOrEqualTo(highest - EPS);
-            }
+        for (var day : days) {
+            assertThat(day.windows()).as("%s holds its windows in time order", day.date())
+                    .isSortedAccordingTo(Comparator.comparing(Window::start))
+                    .allSatisfy(window -> assertThat(window.start().atZone(input.system().timezone()).toLocalDate())
+                            .isEqualTo(day.date()));
         }
-
-        double minimum = input.preferences().minimumPct().value();
-        if (advice.isEmpty()) {
-            // the days of a departure are left to its advice, as the advisor leaves them
-            days.stream()
-                    .filter(day -> plan.departures().stream().noneMatch(departure -> covers(departure, day.date(),
-                            zone)))
-                    .forEach(day -> assertThat(day.endLevelPct().value() - day.drivingShortPct())
-                            .as("no advice: %s ends at most a point under the minimum", day.date())
-                            .isGreaterThanOrEqualTo(minimum - 1 - EPS));
-            return;
-        }
-        var given = advice.get();
-        if (given.departure().isPresent()) {
-            given.window().ifPresent(window -> assertThat(window.start()).isAfterOrEqualTo(input.now()));
-            return;
-        }
-        double addedPct = given.energyKwh() * input.system().charger().efficiency()
-                / input.system().car().usableBatteryKwh() * 100;
-        assertThat(given.chargedEndLevelPct()).as("the end level with the grid charge")
-                .isCloseTo(given.endLevelPct() + addedPct, within(EPS));
-        var dip = days.stream().filter(day -> day.date().equals(given.day())).findFirst().orElseThrow();
-        if (dip.drivingShortPct() > GridAdvisor.MIN_DEFICIT_PCT) {
-            // a day the car runs out on gets what a window or the room up to a full battery allows
-            assertThat(addedPct).as("a run-out's grid charge is at most what the day needs")
-                    .isBetween(GridAdvisor.MIN_DEFICIT_PCT - EPS, given.deficitPct() + EPS);
-        } else if (given.endLevelPct() + addedPct < minimum - EPS) {
-            // an ordinary dip whose whole charge fits no window gets what the free time of one can deliver
-            assertThat(given.window()).as("a grid charge short of the minimum has a window").isPresent();
-            assertThat(addedPct).as("a grid charge short of the minimum").isGreaterThanOrEqualTo(
-                    GridAdvisor.MIN_DEFICIT_PCT - EPS);
-        } else {
-            assertThat(given.endLevelPct() + addedPct).as("the grid charge brings the day up to the minimum")
-                    .isCloseTo(minimum, within(EPS));
-        }
-        given.window().ifPresent(window -> {
-            assertThat(window.start()).isAfterOrEqualTo(input.now());
-            assertThat(window.start().atZone(input.system().timezone()).toLocalDate()).isBeforeOrEqualTo(given.day());
-            assertThat(covered(input.forecast(), window.start(), window.end())).as("%s is inside the forecast", window)
-                    .isTrue();
-            assertThat(window.solarKwh() + window.importKwh()).as("%s gives the energy", window)
-                    .isCloseTo(given.energyKwh(), within(EPS));
-            assertThat(awayTime).as("%s is outside the away time", window)
-                    .noneMatch(time -> time.overlaps(window.start(), window.end()));
-            assertThat(windows).as("%s is clear of the solar windows", window)
-                    .noneMatch(solar -> solar.start().isBefore(window.end()) && window.start().isBefore(solar.end()));
-        });
     }
 
     private static Case randomCase(Random random) {
@@ -161,13 +85,10 @@ class PlannerInvariantsTest {
         var phases = random.nextBoolean() ? Phases.ONE : Phases.THREE;
         int minAmps = 6 + random.nextInt(3);
         var system = new HomeSystem(new Coordinates(51.0, 5.0), Optional.empty(), zone, List.of(Forecasts.PANELS),
-                new House(random.nextDouble() * 1.0), new Car(30 + random.nextInt(70), 14 + random.nextInt(10),
-                        random.nextInt(120)),
+                new House(random.nextDouble() * 1.0),
                 new Charger(phases, minAmps, minAmps + random.nextInt(27), 230, 0.8 + random.nextDouble() * 0.2));
-        int minimum = 10 + random.nextInt(40);
-        var preferences = new PlanningPreferences(new Percent(minimum), new Percent(minimum + 10 + random.nextInt(40)),
-                0.5 + random.nextDouble() * 0.5, random.nextDouble() * 0.5,
-                        Duration.ofMinutes(15 + random.nextInt(60)), Duration.ofMinutes(15));
+        var preferences = new PlanningPreferences(0.5 + random.nextDouble() * 0.5, random.nextDouble() * 0.5,
+                Duration.ofMinutes(15 + random.nextInt(60)), Duration.ofMinutes(15));
 
         var start = FIRST_DAY.plusDays(random.nextInt(7));
         int days = 1 + random.nextInt(3);
@@ -203,22 +124,7 @@ class PlannerInvariantsTest {
         }
 
         var now = from.plus(Duration.ofMinutes(random.nextInt(24 * 60)));
-        var soc = new Percent(random.nextInt(101));
-        // drawn last, so the cases without departures stay those of the seeds before departures were drawn
-        int departures = random.nextInt(3);
-        for (int i = 0; i < departures; i++) {
-            var departure = from.plus(Duration.ofMinutes(15L * random.nextInt(4 * 24 * days)));
-            var back = departure.plus(Duration.ofMinutes(15L + 15L * random.nextInt(4 * 30)));
-            oneOff.add(new OneOffAwayPeriod(departure, back).withDistance(5 + random.nextInt(400)));
-        }
-        return new Case(system, preferences, new AwayTimes(recurring, oneOff), List.copyOf(forecast), soc, now);
-    }
-
-    /** Whether a day is one of a departure's, as the advisor counts them. */
-    private static boolean covers(Departure departure, LocalDate day, ZoneId zone) {
-        var period = departure.away();
-        return !day.isBefore(period.start().atZone(zone).toLocalDate())
-                && !day.isAfter(period.end().minusNanos(1).atZone(zone).toLocalDate());
+        return new Case(system, preferences, new AwayTimes(recurring, oneOff), List.copyOf(forecast), now);
     }
 
     /** Whether forecast steps cover the whole time, without a gap. */
@@ -235,20 +141,11 @@ class PlannerInvariantsTest {
         return false;
     }
 
-    private static double solarKwh(List<Window> windows) {
-        return windows.stream().mapToDouble(Window::solarKwh).sum();
-    }
-
-    /** The part of the battery that wall-side energy charges. */
-    private static double percentOf(Case input, double wallKwh) {
-        return wallKwh * input.system().charger().efficiency() / input.system().car().usableBatteryKwh() * 100;
-    }
-
     /** The usable surplus over a time, from the forecast steps. */
     private static double surplusKwh(Case input, Instant from, Instant to) {
         double kwh = 0;
         for (var step : input.forecast()) {
-            var start = Hours.latest(step.start(), from);
+            var start = step.start().isAfter(from) ? step.start() : from;
             var end = Hours.earliest(step.end(), to);
             if (end.isAfter(start)) {
                 kwh += Charging.usableSurplusKw(step, input.system(), input.preferences()) * Hours.between(start, end);

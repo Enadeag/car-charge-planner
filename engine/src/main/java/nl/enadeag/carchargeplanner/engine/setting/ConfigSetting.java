@@ -25,12 +25,6 @@ public enum ConfigSetting {
     PANEL_LOSSES,
     /** The power the house uses on its own. */
     HOUSE_BASELOAD,
-    /** The usable capacity of the car's battery. */
-    CAR_BATTERY,
-    /** The energy the car uses per distance. */
-    CAR_CONSUMPTION,
-    /** The distance the car is driven on a typical day. */
-    CAR_DAILY_DISTANCE,
     /** The phases the charger charges on. */
     CHARGER_PHASES,
     /** The lowest current per phase the charger and the car accept. */
@@ -47,10 +41,6 @@ public enum ConfigSetting {
     FALLBACK_PROVIDER,
     /** A weekly away period. */
     WEEKLY_AWAY_PERIOD,
-    /** The minimum charge level of the battery. */
-    MINIMUM_CHARGE,
-    /** The target charge level of the battery. */
-    TARGET_CHARGE,
     /** The share of the forecast surplus the plan counts on. */
     PLANNING_MARGIN,
     /** The grid energy a charge window may take. */
@@ -58,7 +48,5 @@ public enum ConfigSetting {
     /** The shortest charge window. */
     MINIMUM_WINDOW,
     /** How long before a charge window the owner is told. */
-    NOTIFY_LEAD,
-    /** The hours in which the owner can start a charge. */
-    CHARGING_HOURS
+    NOTIFY_LEAD
 }

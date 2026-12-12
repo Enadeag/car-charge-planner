@@ -635,7 +635,7 @@ class ForecastAwayPagesTest {
         var view = settings.open(true, Optional.of(setUps::incrementAndGet));
 
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             button(view, TextKey.RUN_SET_UP).fire();
         });
         assertThat(setUps).hasValue(0);

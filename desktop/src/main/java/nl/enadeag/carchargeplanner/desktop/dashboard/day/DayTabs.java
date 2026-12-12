@@ -54,7 +54,7 @@ public final class DayTabs extends TabPane {
 
     private static Tab tab(DayModel day) {
         var tab = new Tab(day.tab());
-        tab.setGraphic(Glyphs.of(day.kind()));
+        tab.setGraphic(Glyphs.ofDay(day.hasWindow()));
         return tab;
     }
 }

@@ -25,7 +25,7 @@ class WindowThemeTest {
         var dashboard = Fx.call(() -> {
             var view = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION,
                     AppName.TITLE, new Messages(Language.ENGLISH));
-            view.show(Models.plan(Optional.empty()));
+            view.show(Models.threeDays());
             Scenes.theme(scheme).style(new Scene(new StackPane(view)));
             return view;
         });

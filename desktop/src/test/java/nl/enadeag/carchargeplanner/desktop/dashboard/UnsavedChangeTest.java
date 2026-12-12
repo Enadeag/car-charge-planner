@@ -30,7 +30,6 @@ class UnsavedChangeTest {
     @Test
     void eachKindHasItsOwnSentence() {
         var expected = Map.of(
-                UnsavedChange.Kind.BATTERY_LEVEL, "Not saved: the battery level could not be written.",
                 UnsavedChange.Kind.AWAY_PERIOD, "Not saved: the away time could not be written.",
                 UnsavedChange.Kind.AWAY_PERIOD_REMOVAL, "Not removed: the away time could not be written.");
 

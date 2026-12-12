@@ -2,9 +2,6 @@ package nl.enadeag.carchargeplanner.android.ui.home
 
 import kotlin.math.max
 import nl.enadeag.carchargeplanner.android.ui.ChartInk
-import nl.enadeag.carchargeplanner.engine.config.Percent
-import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DayChart
 
 /**
@@ -238,109 +235,5 @@ internal data class SolarDrawing(val plot: PlotArea, val shapes: List<Shape>, va
                 Point(0f, plot.top - lineHeight / 2), Point(0f, plot.bottom - lineHeight / 2),
                 nowX?.let { Point(minOf(it + gap / 2, plot.right - nowWidth), plot.top) })
         }
-    }
-}
-
-/**
- * @property width the bar's width in pixels, 0 or more
- * @property dp the pixels in a dp, more than 0
- * @property line the height of a line of the marks' words in pixels
- * @property levelEnd where the level at the start ends, in pixels from the bar's left
- * @property afterEnd where the level after charging ends, in pixels from the bar's left
- */
-internal data class BatteryBarLayout(val width: Float, val dp: Float, val line: Float, val levelEnd: Float,
-    val afterEnd: Float, val minimum: Mark, val target: Mark) {
-
-    /** The line under the bar that a mark's words are on. */
-    enum class Row {
-
-        /** Right under the bar. */
-        FIRST,
-
-        /** Under the first, when the words would overlap the other mark's. */
-        SECOND,
-    }
-
-    /**
-     * @property x where the mark is, in pixels from the bar's left
-     * @property labelLeft the left edge of its words, in pixels from the bar's left
-     */
-    data class Mark(val x: Float, val labelLeft: Float, val row: Row)
-
-    /** The lines of words under the bar: 1, or 2 when the marks' words would overlap on one. */
-    val rows: Int get() = maxOf(minimum.row.ordinal, target.row.ordinal) + 1
-
-    private val overhang: Float get() = OVERHANG_DP * dp
-
-    private val bar: Float get() = BAR_DP * dp
-
-    private val labelsTop: Float get() = (OVERHANG_DP * 2 + BAR_DP + GAP_DP / 2) * dp
-
-    /** The height of the bar with its marks and the lines of their words, in pixels. */
-    val height: Float get() = labelsTop + line * rows
-
-    /**
-     * @return pixels from the bar's top
-     */
-    fun labelTop(mark: Mark): Float = labelsTop + line * mark.row.ordinal
-
-    /**
-     * What is drawn, in order: the empty track with its outline, the level after charging outlined beyond the level
-     * at the start, a line of the ground between the two, and the marks across the bar.
-     */
-    val shapes: List<Shape> get() {
-        val radius = bar / 2
-        val after = if (afterEnd > 0) listOf(Shape.Rect(0f, overhang, afterEnd, bar, ChartInk.CAR_AFTER, radius),
-            Shape.Rect(0f, overhang, afterEnd, bar, ChartInk.CAR, radius, AFTER_OUTLINE_DP * dp)) else listOf()
-        val level = if (levelEnd > 0) listOf(Shape.Rect(0f, overhang, levelEnd, bar, ChartInk.CAR, radius))
-            else listOf()
-        // the two greens are too close to tell apart by contrast alone
-        val between = if (afterEnd > levelEnd && levelEnd > 0) listOf(Shape.Line(Point(levelEnd, overhang),
-            Point(levelEnd, overhang + bar), ChartInk.GROUND, LINE_DP * dp)) else listOf()
-        val marks = listOf(minimum, target).map {
-            Shape.Line(Point(it.x, 0f), Point(it.x, overhang * 2 + bar), ChartInk.TEXT, LINE_DP * dp)
-        }
-        return listOf(Shape.Rect(0f, overhang, width, bar, ChartInk.GRID_LINE, radius),
-            Shape.Rect(0f, overhang, width, bar, ChartInk.MUTED, radius, TRACK_OUTLINE_DP * dp)) +
-            after + level + between + marks
-    }
-
-    companion object {
-
-        private const val OVERHANG_DP = 4f
-        private const val BAR_DP = 16f
-        private const val GAP_DP = 8f
-        private const val LINE_DP = 2f
-        private const val AFTER_OUTLINE_DP = 1.5f
-        private const val TRACK_OUTLINE_DP = 1f
-
-        /**
-         * @param width the bar's width in pixels, 0 or more
-         * @param minimumLabel the width of the minimum's words in pixels
-         * @param targetLabel the width of the target's words in pixels
-         * @param line the height of a line of the marks' words in pixels
-         * @param dp the pixels in a dp, more than 0
-         * @return the layout; the target's words go on a second line when they would come closer than 8 dp to the
-         *     minimum's, which as the lower level are always on the first
-         */
-        fun of(battery: BatteryLevels, levels: ChargeLevels, width: Float, minimumLabel: Float, targetLabel: Float,
-            line: Float, dp: Float): BatteryBarLayout {
-            val minimumX = x(levels.minimumPct(), width)
-            val targetX = x(levels.targetPct(), width)
-            val minimumLeft = labelLeft(minimumX, minimumLabel, width)
-            val targetLeft = labelLeft(targetX, targetLabel, width)
-            val apart = minimumLeft + minimumLabel + GAP_DP * dp <= targetLeft
-            return BatteryBarLayout(width, dp, line, x(battery.startPct(), width), x(battery.afterPct(), width),
-                Mark(minimumX, minimumLeft, Row.FIRST), Mark(targetX, targetLeft, if (apart) Row.FIRST else Row.SECOND))
-        }
-
-        /**
-         * @param width the bar's width in pixels
-         * @return pixels from the bar's left
-         */
-        fun x(level: Percent, width: Float): Float = width * (level.value() / 100).toFloat()
-
-        private fun labelLeft(markX: Float, labelWidth: Float, width: Float): Float =
-            (markX - labelWidth / 2).coerceIn(0f, max(0f, width - labelWidth))
     }
 }

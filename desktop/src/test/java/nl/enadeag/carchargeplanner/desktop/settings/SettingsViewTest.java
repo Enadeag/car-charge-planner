@@ -14,9 +14,7 @@ import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
-import nl.enadeag.carchargeplanner.engine.config.ChargingHours;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.forecast.FakeProvider;
 import nl.enadeag.carchargeplanner.engine.forecast.SettingSpec;
@@ -28,7 +26,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -74,15 +71,15 @@ class SettingsViewTest {
         var view = settings.open();
 
         boolean saved = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             settings.type(view, TextKey.FIELD_MARGIN, "70");
             return SettingsFixture.save(view);
         });
 
         var after = new ConfigFile(settings.configPath, FILES, CLOCK).read();
         assertThat(saved).isTrue();
-        assertThat(after.planning()).isEqualTo(new PlanningPreferences(new Percent(30), new Percent(90), 0.7, 0.2,
-                Duration.ofMinutes(45), Duration.ofMinutes(15)));
+        assertThat(after.planning()).isEqualTo(new PlanningPreferences(0.7, 0.2, Duration.ofMinutes(90),
+                Duration.ofMinutes(15)));
         assertThat(after.system()).isEqualTo(before.system());
         assertThat(after.forecast()).isEqualTo(before.forecast());
         assertThat(after.away()).isEqualTo(before.away());
@@ -91,13 +88,13 @@ class SettingsViewTest {
     }
 
     @Test
-    void aMinimumNotBelowTheTargetIsShownAtTheMinimumAndNothingIsWritten() throws Exception {
+    void aRefusedShortestWindowIsShownAtItsFieldAndNothingIsWritten() throws Exception {
         var original = Files.readString(settings.configPath);
         var view = settings.open();
         Fx.run(() -> view.show(Category.APP));
 
         var outcome = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "85");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "0");
             settings.choose(view, TextKey.FIELD_APPEARANCE, Appearance.DARK);
             return SettingsFixture.save(view);
         });
@@ -106,8 +103,8 @@ class SettingsViewTest {
         assertThat(settings.configPath).hasContent(original);
         assertThat(settings.appSettings.path()).doesNotExist();
         assertThat(Fx.call(view::shown)).isEqualTo(Category.PLANNING);
-        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_MINIMUM_CHARGE))))
-                .startsWith(settings.messages.text(TextKey.PROBLEM_NOT_BELOW_TARGET));
+        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_MIN_WINDOW))))
+                .startsWith("Type a number more than 0.");
         assertThat(settings.saved).isZero();
     }
 
@@ -193,7 +190,7 @@ class SettingsViewTest {
         assertThat(Fx.call(() -> leadField(view).getValue())).isEqualTo(Duration.ofMinutes(20));
         assertThat(Fx.call(view::isChanged)).isFalse();
         Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             return SettingsFixture.save(view);
         });
         assertThat(storedPlanning().notifyLead()).as("kept, never rounded").isEqualTo(Duration.ofMinutes(20));
@@ -217,112 +214,15 @@ class SettingsViewTest {
         assertThat(Fx.call(() -> List.of(TextKey.FIELD_MARGIN, TextKey.FIELD_IMPORT_TOLERANCE,
                 TextKey.FIELD_MIN_WINDOW).stream().noneMatch(key -> Scenes.reallyVisible(settings.control(view, key)))))
                 .isTrue();
-        assertThat(Fx.call(() -> List.of(TextKey.FIELD_MINIMUM_CHARGE, TextKey.FIELD_TARGET_CHARGE,
-                TextKey.FIELD_CHARGING_HOURS, TextKey.FIELD_NOTIFY_LEAD).stream()
-                .allMatch(key -> Scenes.reallyVisible(settings.control(view, key))))).isTrue();
+        assertThat(Fx.call(() -> Scenes.reallyVisible(settings.control(view, TextKey.FIELD_NOTIFY_LEAD)))).isTrue();
         Fx.run(row::fire);
 
         assertThat(Fx.call(() -> Scenes.reallyVisible(margin))).isTrue();
         Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             return SettingsFixture.save(view);
         });
         assertThat(Fx.call(() -> Scenes.reallyVisible(margin))).as("closed again as the page loads").isFalse();
-    }
-
-    @Test
-    void chargingHoursThatSpanMidnightAreSaved() throws Exception {
-        var view = settings.open();
-
-        boolean saved = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CHARGING_HOURS, "20:30");
-            settings.type(view, TextKey.CHARGING_HOURS_AND, " 01:00");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(saved).isTrue();
-        var recommended = PlanningPreferences.RECOMMENDED;
-        assertThat(storedPlanning()).isEqualTo(new PlanningPreferences(recommended.minimumPct(),
-                recommended.targetPct(), recommended.margin(), recommended.importToleranceKwh(),
-                recommended.minWindow(), recommended.notifyLead(),
-                new ChargingHours(LocalTime.of(20, 30), LocalTime.of(1, 0))));
-    }
-
-    @Test
-    void chargingHoursTypedOnA12HourClockAreKeptOnA24HourClock() throws Exception {
-        var view = settings.open();
-
-        boolean saved = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CHARGING_HOURS, "8:30 pm");
-            settings.type(view, TextKey.CHARGING_HOURS_AND, "1 AM");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(saved).isTrue();
-        assertThat(storedPlanning().chargingHours()).isEqualTo(new ChargingHours(LocalTime.of(20, 30),
-                LocalTime.of(1, 0)));
-        assertThat(Files.readString(settings.configPath)).contains("\"20:30\"", "\"01:00\"").doesNotContain("pm", "AM");
-    }
-
-    @Test
-    void onA12HourClockTheChargingHoursShowWhatTheFileHoldsWithTheirMarker() throws Exception {
-        settings.close();
-        settings = new SettingsFixture(Files.createDirectory(folder.resolve("twelve")),
-                new Messages(Language.ENGLISH, Locale.US), List.of());
-        Files.writeString(settings.configPath, Files.readString(settings.configPath).replace(
-                "\"notifyLeadMinutes\": 15", "\"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"06:15\", \"end\": \"23:00\"}"));
-        var view = settings.open();
-
-        assertThat(Fx.call(() -> ((TextInputControl) settings.field(view, TextKey.FIELD_CHARGING_HOURS)).getText()))
-                .isEqualTo("6:15\u202fam");
-        assertThat(Fx.call(() -> ((TextInputControl) settings.field(view, TextKey.CHARGING_HOURS_AND))
-                .getText())).isEqualTo("11:00\u202fpm");
-        assertThat(Fx.call(view::isChanged)).isFalse();
-    }
-
-    @Test
-    void theChargingHoursShowWhatTheFileHolds() throws Exception {
-        Files.writeString(settings.configPath, Files.readString(settings.configPath).replace(
-                "\"notifyLeadMinutes\": 15", "\"notifyLeadMinutes\": 15, \"chargingHours\": {\"start\": \"06:15\", \"end\": \"23:00\"}"));
-        var view = settings.open();
-
-        assertThat(Fx.call(() -> ((TextInputControl) settings.field(view, TextKey.FIELD_CHARGING_HOURS)).getText()))
-                .isEqualTo("06:15");
-        assertThat(Fx.call(() -> ((TextInputControl) settings.field(view, TextKey.CHARGING_HOURS_AND))
-                .getText())).isEqualTo("23:00");
-        assertThat(Fx.call(view::isChanged)).isFalse();
-    }
-
-    @Test
-    void aChargingHourThatIsNotATimeIsShownAtTheChargingHoursAndNothingIsWritten() throws Exception {
-        var original = Files.readString(settings.configPath);
-        var view = settings.open();
-
-        var outcome = Fx.call(() -> {
-            settings.type(view, TextKey.CHARGING_HOURS_AND, "late");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(outcome).isFalse();
-        assertThat(settings.configPath).hasContent(original);
-        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_CHARGING_HOURS))))
-                .startsWith(settings.messages.text(TextKey.PROBLEM_NOT_A_TIME));
-    }
-
-    @Test
-    void chargingHoursThatEndAtTheirStartAreShownAtTheChargingHoursAndNothingIsWritten() throws Exception {
-        var original = Files.readString(settings.configPath);
-        var view = settings.open();
-
-        var outcome = Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CHARGING_HOURS, "22:00");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(outcome).isFalse();
-        assertThat(settings.configPath).hasContent(original);
-        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_CHARGING_HOURS))))
-                .startsWith(settings.messages.text(TextKey.PROBLEM_SAME_AS_START));
     }
 
     @Test
@@ -388,7 +288,7 @@ class SettingsViewTest {
 
         boolean saved = Fx.call(() -> {
             ((CheckBox) SettingsFixture.field(view, settings.messages.text(TextKey.FIELD_START_AT_LOGIN))).setSelected(true);
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             return SettingsFixture.save(view);
         });
 
@@ -418,7 +318,7 @@ class SettingsViewTest {
 
         Fx.run(() -> {
             ((TextInputControl) settings.field(view, TextKey.PROVIDER_API_KEY)).setText("NEW-KEY");
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             view.save(() -> { });
         });
 
@@ -450,7 +350,7 @@ class SettingsViewTest {
         var view = settings.open();
 
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             view.cancel();
         });
         assertThat(settings.closed).isZero();
@@ -458,7 +358,7 @@ class SettingsViewTest {
 
         assertThat(settings.closed).isZero();
         Fx.call(() -> SettingsFixture.save(view));
-        assertThat(storedPlanning().targetPct()).isEqualTo(new Percent(90));
+        assertThat(storedPlanning().minWindow()).isEqualTo(Duration.ofMinutes(90));
     }
 
     @Test
@@ -467,7 +367,7 @@ class SettingsViewTest {
         var view = settings.open();
 
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             view.cancel();
             settings.button(view, TextKey.SETTINGS_DISCARD).fire();
         });
@@ -484,17 +384,17 @@ class SettingsViewTest {
         var view = settings.open();
 
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "95");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "0");
             settings.button(view, TextKey.SETTINGS_SAVE_CLOSE).fire();
         });
         assertThat(settings.closed).isZero();
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "20");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "20");
             settings.button(view, TextKey.SETTINGS_SAVE_CLOSE).fire();
         });
 
         assertThat(settings.closed).isEqualTo(1);
-        assertThat(storedPlanning().minimumPct()).isEqualTo(new Percent(20));
+        assertThat(storedPlanning().minWindow()).isEqualTo(Duration.ofMinutes(20));
     }
 
     @Test

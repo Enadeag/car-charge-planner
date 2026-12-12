@@ -44,7 +44,7 @@
       </intent-filter>
     </activity>
     <!-- where a notification's tap goes: only the app itself starts it, so only its intents may take a notification
-         away or open the battery level's entry -->
+         away -->
     <activity-alias
         android:name=".NoticeTap"
         android:exported="false"

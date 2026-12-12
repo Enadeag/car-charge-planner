@@ -39,7 +39,7 @@ class StatusIconTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = StatusDot.class, names = {"SOLAR", "GRID", "ACTION"})
+    @EnumSource(value = StatusDot.class, names = {"SOLAR", "ACTION"})
     void theDotIsSetApartFromTheShapesByAClearRing(StatusDot dot) {
         var image = ICON.image(dot, 64);
 
@@ -53,11 +53,9 @@ class StatusIconTest {
     @Test
     void eachDotHasAColourOfItsOwnAndNoDotLeavesTheCornerEmpty() {
         var sun = pixel(ICON.image(StatusDot.SOLAR, 32), 52, 52);
-        var grid = pixel(ICON.image(StatusDot.GRID, 32), 52, 52);
         var action = pixel(ICON.image(StatusDot.ACTION, 32), 52, 52);
 
         assertThat(sun.getRed()).as("amber").isGreaterThan(sun.getBlue() + 100);
-        assertThat(grid.getBlue()).as("blue").isGreaterThan(grid.getRed() + 100);
         assertThat(action.getRed()).as("red").isGreaterThan(action.getGreen() + 100);
         assertThat(pixel(ICON.image(StatusDot.NONE, 32), 52, 52).getAlpha()).isZero();
     }

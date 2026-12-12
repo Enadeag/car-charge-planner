@@ -12,14 +12,12 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole;
-import nl.enadeag.carchargeplanner.engine.plan.DayPlans;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
+import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import nl.enadeag.carchargeplanner.host.AppName;
 import java.nio.file.Path;
@@ -83,23 +81,16 @@ class DashboardLanguagesTest {
      * both providers refused their key.
      */
     private static Outlook.Planned planned() {
-        var today = DayPlans.of(TODAY, new Percent(50),
+        var today = new DayPlan(TODAY,
                 List.of(new Window(at(TODAY, 10), at(TODAY, 13), 10, 2.3, 7.3, 0.6),
                         new Window(at(TODAY, 14), at(TODAY, 15), 8, 1.8, 1.8, 0)),
-                new Percent(74), new Percent(80), new Percent(62), 12, sunny(TODAY));
-        // tomorrow a departure leaves after a charge
-        var tomorrow = DayPlans.departing(TODAY.plusDays(1), new Percent(62), List.of(new Percent(99)), List.of(),
-                new Percent(100), new Percent(100), new Percent(22), 12, sunny(TODAY.plusDays(1)));
-        var friday = DayPlans.of(TODAY.plusDays(2), new Percent(22), List.of(), new Percent(22), new Percent(80),
-                new Percent(10), 12, List.of());
-        var night = new Window(at(TODAY, 22), at(TODAY.plusDays(1), 4), 16, 3.7, 0, 11.0);
+                sunny(TODAY));
+        var tomorrow = new DayPlan(TODAY.plusDays(1), List.of(), sunny(TODAY.plusDays(1)));
+        var friday = new DayPlan(TODAY.plusDays(2), List.of(), List.of());
         var source = new ForecastSource(new ProviderId("open-meteo"), "Open-Meteo", "Weather data: Open-Meteo.com (CC BY 4.0)",
                 at(TODAY, 7), Freshness.STALE, ProviderRole.FALLBACK, "Forecast.Solar", Optional.of(at(TODAY, 9)),
                 List.of(new ProviderId("forecast-solar"), new ProviderId("open-meteo")), Optional.empty());
-        return new Outlook.Planned(at(TODAY, 8), BRUSSELS, List.of(today, tomorrow, friday), new Percent(50), true,
-                Optional.of(new GridAdvice(TODAY.plusDays(1), -58, 88, 11.0, -8, Optional.of(night),
-                        Optional.of(new Percent(67)))), List.of(), source, 0.45,
-                new Percent(30), new Percent(80));
+        return new Outlook.Planned(at(TODAY, 8), BRUSSELS, List.of(today, tomorrow, friday), source, 0.45);
     }
 
     /** One of each kind: a whole day, part of a day, and a period over several days. */
@@ -121,7 +112,6 @@ class DashboardLanguagesTest {
         return Fx.call(() -> {
             var mapper = new OutlookMapper(messages, Models.PROVIDERS);
             var view = new DashboardView(() -> { }, () -> { }, Fx.REDUCED_MOTION, AppName.TITLE, messages);
-            view.onBatteryEntered(_ -> { });
             view.onOneOffAwayChange(_ -> { }, _ -> { }, Models.CLOCK);
             view.lookup(".day-tabs").setStyle("-fx-open-tab-animation: none;"); // a growing tab is narrow on purpose
             stage = scale.map(larger -> Scenes.show(view, ColorScheme.LIGHT, larger))
@@ -133,11 +123,9 @@ class DashboardLanguagesTest {
                 ((TabPane) view.lookup(".day-tabs")).getSelectionModel().select(day);
                 found.addAll(check(view));
             }
-            // today's readout and battery entry open, with their longest texts
+            // today's readout open, with its longest texts
             ((TabPane) view.lookup(".day-tabs")).getSelectionModel().select(0);
             view.lookup(".solar-chart").fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT, false, false, false, false));
-            view.lookupAll(".button").stream().map(Button.class::cast)
-                    .filter(button -> button.getText().equals(messages.text(TextKey.BATTERY_UPDATE))).findFirst().orElseThrow().fire();
             found.addAll(check(view));
             // the away entry open at part of the day, refusing an end before the start
             view.lookupAll(".button").stream().map(Button.class::cast)

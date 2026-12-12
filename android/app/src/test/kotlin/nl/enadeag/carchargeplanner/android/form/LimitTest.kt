@@ -18,7 +18,7 @@ class LimitTest {
     fun aLimitIsInTheUnitItsFieldShows() {
         assertThat(Limit.of(ConfigSetting.HOUSE_BASELOAD)).isEqualTo(Limit.atLeast(0.0))
         assertThat(Limit.of(ConfigSetting.CHARGER_EFFICIENCY)).isEqualTo(Limit.fromTo(1.0, 100.0))
-        assertThat(Limit.of(ConfigSetting.CAR_BATTERY)).isEqualTo(Limit.fromTo(1.0, 1000.0))
+        assertThat(Limit.of(ConfigSetting.CHARGER_VOLTAGE)).isEqualTo(Limit.fromTo(100.0, 400.0))
         assertThat(Limit.of(ConfigSetting.PLANNING_MARGIN)).isEqualTo(Limit(0.0, false, 100.0, true))
         assertThat(Limit.of(ConfigSetting.PANEL_LOSSES)).isEqualTo(Limit(0.0, true, 100.0, false))
         assertThat(Limit.of(ConfigSetting.MINIMUM_WINDOW))
@@ -26,7 +26,7 @@ class LimitTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ConfigSetting::class, names = ["PANEL_COUNT", "PANEL_TILT", "NOTIFY_LEAD", "CHARGING_HOURS"])
+    @EnumSource(value = ConfigSetting::class, names = ["PANEL_COUNT", "PANEL_TILT", "NOTIFY_LEAD"])
     fun aSettingThatIsNotATypedNumberHasNoLimit(setting: ConfigSetting) {
         assertThat(Limit.of(setting)).isNull()
     }

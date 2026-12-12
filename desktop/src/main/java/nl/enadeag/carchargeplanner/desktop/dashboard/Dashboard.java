@@ -10,7 +10,6 @@ import nl.enadeag.carchargeplanner.desktop.text.Messages;
 import nl.enadeag.carchargeplanner.desktop.theme.WindowTheme;
 import nl.enadeag.carchargeplanner.engine.Outlook;
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderInfo;
 import java.time.InstantSource;
 import java.util.List;
@@ -105,18 +104,12 @@ public final class Dashboard {
     }
 
     /**
-     * A click on one of the app's notifications: shows the dashboard as a window, as {@link #openWindow()} does, and
-     * for the battery check opens the entry of today's battery level with the focus in it.
+     * A click on one of the app's notifications: shows the dashboard as a window, as {@link #openWindow()} does.
      *
      * @param target what the clicked notification opens
      */
     public void notificationClicked(NotificationTarget target) {
-        Platform.runLater(() -> {
-            detach();
-            if (target == NotificationTarget.BATTERY_LEVEL) {
-                view.enterBatteryLevel();
-            }
-        });
+        Platform.runLater(this::detach);
     }
 
     /**
@@ -175,7 +168,6 @@ public final class Dashboard {
 
     private DashboardView newView() {
         var made = new DashboardView(this::detach, this::fitToContent, reducedMotion, appName, messages);
-        made.onBatteryEntered(pct -> actions.batteryEntered().accept(new Percent(pct)));
         made.onOneOffAwayChange(actions.oneOffAdded(), actions.oneOffRemoved(), clock);
         made.onWeeklyAway(actions.openWeeklyAway());
         made.onSettings(actions.settings());

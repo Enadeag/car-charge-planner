@@ -3,7 +3,6 @@ package nl.enadeag.carchargeplanner.platform.linux;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.enadeag.carchargeplanner.desktop.system.AppIcon;
-import nl.enadeag.carchargeplanner.desktop.system.NotificationTarget;
 import nl.enadeag.carchargeplanner.desktop.system.NotificationText;
 import java.io.IOException;
 import java.net.URI;
@@ -83,7 +82,7 @@ class FreedesktopNotificationsTest {
         desktop = DBusConnectionBuilder.forAddress(address).withShared(false).build();
         notifications = new FreedesktopNotifications(() -> DBusConnectionBuilder.forAddress(address).withShared(false).build(),
                 "Car charge planner", "car-charge-planner", new AppIcon(), Files.createDirectory(folder.resolve("notify")),
-                target -> target == NotificationTarget.BATTERY_LEVEL ? "Enter battery level" : openLabel.get(),
+                _ -> openLabel.get(),
                 Runnable::run);
     }
 
@@ -155,24 +154,6 @@ class FreedesktopNotificationsTest {
         assertThat(opened.tryAcquire(TIMEOUT_S, TimeUnit.SECONDS)).as("a click on the notification").isTrue();
         click(id, "open");
         assertThat(opened.tryAcquire(TIMEOUT_S, TimeUnit.SECONDS)).as("a click on its button").isTrue();
-    }
-
-    @Test
-    void aClickPassesOnWhatThatNotificationOpens() throws Exception {
-        serve();
-        var clicked = new LinkedBlockingQueue<NotificationTarget>();
-        notifications.onClick(clicked::add);
-        notifications.send(new NotificationText("Check the battery level", "Is the battery at about 50%?",
-                NotificationTarget.BATTERY_LEVEL));
-        assertThat(server.calls.poll(TIMEOUT_S, TimeUnit.SECONDS)).isNotNull();
-        var check = server.nextId;
-        var window = show();
-
-        click(check, "default");
-        click(window, "open");
-
-        assertThat(clicked.poll(TIMEOUT_S, TimeUnit.SECONDS)).isEqualTo(NotificationTarget.BATTERY_LEVEL);
-        assertThat(clicked.poll(TIMEOUT_S, TimeUnit.SECONDS)).isEqualTo(NotificationTarget.DASHBOARD);
     }
 
     @Test
@@ -255,17 +236,6 @@ class FreedesktopNotificationsTest {
         var call = server.calls.poll(TIMEOUT_S, TimeUnit.SECONDS);
         assertThat(call).isNotNull();
         assertThat(call.actions()).containsExactly("default", "Dashboard openen", "open", "Dashboard openen");
-    }
-
-    @Test
-    void theBatteryChecksButtonSaysItOpensTheBatteryLevelsEntry() throws Exception {
-        serve();
-        notifications.send(new NotificationText("Check the battery level", "Is the battery at about 50%?",
-                NotificationTarget.BATTERY_LEVEL));
-
-        var call = server.calls.poll(TIMEOUT_S, TimeUnit.SECONDS);
-        assertThat(call).isNotNull();
-        assertThat(call.actions()).containsExactly("default", "Enter battery level", "open", "Enter battery level");
     }
 
     @Test

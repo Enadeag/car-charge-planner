@@ -94,33 +94,33 @@ class SettingsKeyboardTest {
     void enterSavesAndTheFocusStaysWhereItWas() throws Exception {
         var view = open(ColorScheme.LIGHT);
         Fx.run(() -> {
-            view.show(Category.PLANNING);
-            settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90");
-            settings.control(view, TextKey.FIELD_TARGET_CHARGE).requestFocus();
+            view.show(Category.CAR_HOUSE);
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "24");
+            settings.control(view, TextKey.FIELD_HOUSEHOLD_USE).requestFocus();
         });
 
         Keyboard.press(view.getScene(), KeyCode.ENTER);
 
-        assertThat(new ConfigFile(settings.configPath, FILES, CLOCK).read().planning().targetPct().value())
-                .isEqualTo(90.0);
+        assertThat(new ConfigFile(settings.configPath, FILES, CLOCK).read().system().house().baseloadKw())
+                .isEqualTo(1.0);
         assertThat(Fx.call(() -> Scenes.visibleTexts(view))).contains(settings.messages.text(TextKey.SETTINGS_SAVED));
-        assertThat(focusedName(view)).isEqualTo(settings.messages.text(TextKey.FIELD_TARGET_CHARGE));
+        assertThat(focusedName(view)).isEqualTo(settings.messages.text(TextKey.FIELD_HOUSEHOLD_USE));
     }
 
     @Test
     void aRefusedValueTakesTheFocusToItsCategoryMarkedWithASign() throws Exception {
         var view = open(ColorScheme.LIGHT);
         Fx.run(() -> {
-            view.show(Category.PLANNING);
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "95");
-            settings.control(view, TextKey.FIELD_MINIMUM_CHARGE).requestFocus();
+            view.show(Category.CAR_HOUSE);
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "-1");
+            settings.control(view, TextKey.FIELD_HOUSEHOLD_USE).requestFocus();
         });
 
         Keyboard.press(view.getScene(), KeyCode.ENTER);
 
         var category = focused(view);
         assertThat(Fx.call(() -> VisibleNames.of(category)))
-                .isEqualTo(settings.messages.text(TextKey.CATEGORY_PLANNING));
+                .isEqualTo(settings.messages.text(TextKey.CATEGORY_CAR_HOUSE));
         assertThat(Fx.call(() -> Scenes.visibleTexts(category))).as("not by colour alone").contains("!");
     }
 
@@ -136,7 +136,7 @@ class SettingsKeyboardTest {
     @Test
     void escapeWithChangesAsksAndEscapeAgainKeepsEditing() throws Exception {
         var view = open(ColorScheme.LIGHT);
-        Fx.run(() -> settings.type(view, TextKey.FIELD_TARGET_CHARGE, "90"));
+        Fx.run(() -> settings.type(view, TextKey.FIELD_MIN_WINDOW, "90"));
 
         Keyboard.press(view.getScene(), KeyCode.ESCAPE);
         assertThat(focusedName(view)).isEqualTo(settings.messages.text(TextKey.SETTINGS_KEEP_EDITING));

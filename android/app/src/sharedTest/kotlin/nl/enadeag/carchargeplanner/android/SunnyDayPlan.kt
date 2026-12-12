@@ -8,13 +8,11 @@ import java.util.Optional
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
-import nl.enadeag.carchargeplanner.engine.config.Car
 import nl.enadeag.carchargeplanner.engine.config.Charger
 import nl.enadeag.carchargeplanner.engine.config.Coordinates
 import nl.enadeag.carchargeplanner.engine.config.HomeSystem
 import nl.enadeag.carchargeplanner.engine.config.House
 import nl.enadeag.carchargeplanner.engine.config.PanelArray
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep
 import nl.enadeag.carchargeplanner.engine.plan.AwayTimes
@@ -22,7 +20,7 @@ import nl.enadeag.carchargeplanner.engine.plan.Planner
 import nl.enadeag.carchargeplanner.engine.plan.Window
 
 /**
- * The engine's [Planner] for a made-up home (the engine's `TYPICAL` car, charger, house and panels) on a sunny day
+ * The engine's [Planner] for a made-up home (the engine's `TYPICAL` charger, house and panels) on a sunny day
  * made up here, for the tests on the JVM and on the device alike: it shows that the engine plans the same on both,
  * not what the owner's home would do.
  */
@@ -30,9 +28,6 @@ internal object SunnyDayPlan {
 
     /** The moment of the day the plan is made, so the whole sunny day is still ahead whenever the app is opened. */
     val PLANNED_AT: LocalTime = LocalTime.of(6, 0)
-
-    /** The battery level the plan starts from. */
-    val START_LEVEL = Percent(40.0)
 
     private const val SUNRISE_HOUR = 6.0
     private const val SUNSET_HOUR = 20.0
@@ -47,11 +42,11 @@ internal object SunnyDayPlan {
      */
     fun windows(today: LocalDate, zone: ZoneId): List<Window> {
         val system = HomeSystem(Coordinates.NOT_CHOSEN, Optional.empty(), zone, listOf(PanelArray.TYPICAL),
-            House.TYPICAL, Car.TYPICAL, Charger.TYPICAL)
+            House.TYPICAL, Charger.TYPICAL)
         val planner = Planner(system, PlanningPreferences.RECOMMENDED, AwayTimes.NONE)
         val forecast = forecast(today, zone) + forecast(today.plusDays(1), zone)
         val now = today.atTime(PLANNED_AT).atZone(zone).toInstant()
-        return planner.plan(forecast, START_LEVEL, now, listOf())
+        return planner.plan(forecast, now, listOf())
             .firstOrNull { it.date() == today }
             ?.windows()
             .orEmpty()

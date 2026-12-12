@@ -15,8 +15,6 @@ public record UnsavedChange(Kind kind, RuntimeException failure) {
 
     /** What the owner changed. */
     public enum Kind {
-        /** The battery level. */
-        BATTERY_LEVEL(TextKey.NOT_SAVED_BATTERY_LEVEL),
         /** A one-off away period, added. */
         AWAY_PERIOD(TextKey.NOT_SAVED_AWAY_PERIOD),
         /** A one-off away period, removed. */

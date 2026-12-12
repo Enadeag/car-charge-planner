@@ -6,15 +6,12 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Optional
 import nl.enadeag.carchargeplanner.engine.Outlook
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastStep
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan
-import nl.enadeag.carchargeplanner.engine.plan.Departure
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice
 import nl.enadeag.carchargeplanner.engine.plan.Window
 
 /** Plans made up for the home's tests, in the time zone given; only what the home shows is filled in with care. */
@@ -66,38 +63,20 @@ internal object Plans {
     }
 
     /**
-     * A plan made at a moment, with one window list per day from that moment's day on; each day starts at 40% and
-     * ends its charging 10 points higher per window, and a departure leaves at that level.
+     * A plan made at a moment, with one window list per day from that moment's day on.
      *
      * @param madeAt when it was made, in the home's time zone
      * @param days each day's windows, today first
-     * @param assumed whether the battery level is assumed
-     * @param gridAdvice the grid advice, if any
      * @param source where the forecast came from; fetched when the plan was made by default
      * @param forecast each day's forecast steps, by its date; none by default
      * @param baseloadKw the baseload in kW
-     * @param minimum the minimum charge level in percent
-     * @param target the target charge level in percent
-     * @param departures the departures with a distance, in time order
-     * @param endPct each day's level at its end, by its date; the level after its charging by default
-     * @param chargeToPct the level each day charges up to, by its date; the target by default, so a day without a
-     *     window has too little solar power, and 40 or less makes it need no charging
      */
-    fun planned(madeAt: ZonedDateTime, days: List<List<Window>>, assumed: Boolean = true,
-        gridAdvice: GridAdvice? = null, source: ForecastSource = source(madeAt.toInstant()),
-        forecast: (LocalDate) -> List<ForecastStep> = { listOf() }, baseloadKw: Double = 0.3, minimum: Double = 20.0,
-        target: Double = 80.0, departures: List<Departure> = listOf(),
-        endPct: (LocalDate) -> Double? = { null }, chargeToPct: (LocalDate) -> Double = { target }): Outlook.Planned {
-        val level = Percent(40.0)
+    fun planned(madeAt: ZonedDateTime, days: List<List<Window>>, source: ForecastSource = source(madeAt.toInstant()),
+        forecast: (LocalDate) -> List<ForecastStep> = { listOf() }, baseloadKw: Double = 0.3): Outlook.Planned {
         val plans = days.mapIndexed { index, windows ->
-            val after = Percent(40.0 + 10.0 * windows.size)
             val date = madeAt.toLocalDate().plusDays(index.toLong())
-            val leaving = departures.filter { it.away().start().atZone(madeAt.zone).toLocalDate() == date }
-                .map { after }
-            DayPlan(date, level, leaving, windows, after, Percent(chargeToPct(date)),
-                endPct(date)?.let { Percent(it) } ?: after, 0.0, 0.0, forecast(date))
+            DayPlan(date, windows, forecast(date))
         }
-        return Outlook.Planned(madeAt.toInstant(), madeAt.zone, plans, level, assumed, Optional.ofNullable(gridAdvice),
-            departures, source, baseloadKw, Percent(minimum), Percent(target))
+        return Outlook.Planned(madeAt.toInstant(), madeAt.zone, plans, source, baseloadKw)
     }
 }

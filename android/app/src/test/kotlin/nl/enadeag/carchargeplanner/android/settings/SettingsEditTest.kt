@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.ConfigForm
 import nl.enadeag.carchargeplanner.android.form.ForecastForm
 import nl.enadeag.carchargeplanner.android.form.HouseForm
@@ -25,9 +25,10 @@ import nl.enadeag.carchargeplanner.android.store.SaveOutcome
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.store.StoredKeys
-import nl.enadeag.carchargeplanner.engine.config.Car
+import nl.enadeag.carchargeplanner.engine.config.Charger
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.config.House
+import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.HttpGet
 import nl.enadeag.carchargeplanner.engine.forecast.Providers
@@ -77,12 +78,12 @@ class SettingsEditTest {
 
     @Test
     fun saveLaysOnlyTheScreensPartOverTheFileAsItIsThen() = runTest {
-        val car = CarForm(SavedStateHandle(), numbers).apply { load(shown) }
+        val charger = ChargerForm(SavedStateHandle(), numbers).apply { load(shown) }
         val house = HouseForm(SavedStateHandle(), numbers).apply { load(shown) }
-        val edit = SettingsEdit(listOf(car, house), Saves(access, backgroundScope), screen())
+        val edit = SettingsEdit(listOf(charger, house), Saves(access, backgroundScope), screen())
         house.edit(HouseForm.Field.BASELOAD, "18")
-        val elsewhere = shown.withSystem(shown.system().withHouseAndCar(House.TYPICAL, Car(77.0, 18.0, 40.0)),
-            shown.typical())
+        val elsewhere = shown.withSystem(shown.system().withHouse(House.TYPICAL)
+            .withCharger(Charger(Phases.ONE, 6, 20, 230.0, 0.9)), shown.typical())
         access.settings = StartState.Ready(elsewhere)
 
         edit.save(shown)
@@ -90,21 +91,21 @@ class SettingsEditTest {
 
         val saved = (access.settings as StartState.Ready).config.system()
         assertThat(saved.house()).isEqualTo(House(0.75))
-        assertThat(saved.car().usableBatteryKwh()).isEqualTo(77.0)
+        assertThat(saved.charger().maxAmps()).isEqualTo(20)
     }
 
     @Test
     fun aRefusedValueOnTheScreenSavesNothingAndEveryFormShowsItsProblems() = runTest {
-        val car = CarForm(SavedStateHandle(), numbers).apply { load(shown) }
+        val charger = ChargerForm(SavedStateHandle(), numbers).apply { load(shown) }
         val house = HouseForm(SavedStateHandle(), numbers).apply { load(shown) }
-        val edit = SettingsEdit(listOf(car, house), Saves(access, backgroundScope), screen())
-        car.edit(CarForm.Field.BATTERY, "x")
+        val edit = SettingsEdit(listOf(charger, house), Saves(access, backgroundScope), screen())
+        charger.edit(ChargerForm.Field.VOLTAGE, "x")
         house.edit(HouseForm.Field.BASELOAD, "-1")
 
         assertThat(edit.save(shown)).isNull()
         runCurrent()
 
-        assertThat(car.problems.value).containsOnlyKeys(CarForm.Field.BATTERY)
+        assertThat(charger.problems.value).containsOnlyKeys(ChargerForm.Field.VOLTAGE)
         assertThat(house.problems.value).containsOnlyKeys(HouseForm.Field.BASELOAD)
         assertThat(access.written).isEmpty()
         assertThat(edit.isEdited()).isTrue()
@@ -129,12 +130,12 @@ class SettingsEditTest {
 
     @Test
     fun oneRefusedValueAmongAcceptedFormsSavesNothing() = runTest {
-        val car = CarForm(SavedStateHandle(), numbers).apply { load(shown) }
+        val charger = ChargerForm(SavedStateHandle(), numbers).apply { load(shown) }
         val house = HouseForm(SavedStateHandle(), numbers).apply { load(shown) }
         val planning = PlanningForm(SavedStateHandle(), numbers).apply { load(shown) }
         val saves = Saves(access, backgroundScope)
-        val edit = SettingsEdit(listOf(car, house, planning), saves, screen())
-        car.edit(CarForm.Field.BATTERY, "77")
+        val edit = SettingsEdit(listOf(charger, house, planning), saves, screen())
+        charger.edit(ChargerForm.Field.VOLTAGE, "235")
         house.edit(HouseForm.Field.BASELOAD, "x")
 
         assertThat(edit.save(shown)).isNull()

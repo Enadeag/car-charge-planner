@@ -42,19 +42,4 @@ class OneOffAwayMapperTest {
                 .containsExactly(today, tomorrow, nextWeek, overDays);
         assertThat(model.coming()).extracting(OneOffAwayModel.Listed::period).containsExactlyElementsOf(periods);
     }
-
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-        "ENGLISH | Tomorrow, all day · 300 km there and back | Sun 5 Jul, 10:00 – 16:30",
-        "DUTCH | Morgen, hele dag · 300 km heen en terug | Zo 5 jul, 10:00 – 16:30",
-    })
-    void aPeriodWithADistanceTellsItAndOneWithoutDoesNot(Language language, String withDistance, String without) {
-        var periods = List.of(OneOffAwayPeriod.allDay(TODAY.plusDays(1), BRUSSELS).withDistance(300),
-                part(TODAY.plusDays(2), 10, 16));
-        var coming = periods.stream().map(period -> ComingAway.describe(period, BRUSSELS, TODAY)).toList();
-
-        var model = new OneOffAwayMapper(BRUSSELS, new Messages(language)).map(coming);
-
-        assertThat(model.coming()).extracting(OneOffAwayModel.Listed::text).containsExactly(withDistance, without);
-    }
 }

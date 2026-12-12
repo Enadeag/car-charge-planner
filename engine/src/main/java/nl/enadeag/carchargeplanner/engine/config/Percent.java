@@ -4,7 +4,7 @@ import nl.enadeag.carchargeplanner.engine.setting.ConfigSetting;
 import nl.enadeag.carchargeplanner.engine.setting.InvalidSetting;
 
 /**
- * A percentage from {@link #MIN} to {@link #MAX}, such as a charge level of the battery.
+ * A percentage from {@link #MIN} to {@link #MAX}, such as the solar share of a charge window.
  *
  * @param value the percentage, from 0 to 100
  */
@@ -31,7 +31,7 @@ public record Percent(double value) {
      * A percentage the owner set, refused as that setting's value when it is out of range, so a client can show the
      * problem at its field.
      *
-     * @param setting the setting the percentage is the value of, such as the minimum charge level
+     * @param setting the setting the percentage is the value of
      * @param value the percentage, from 0 to 100
      * @return the percentage
      * @throws InvalidSetting with {@link InvalidSetting.Rule#OUT_OF_RANGE} when the value is below 0, above 100 or

@@ -10,15 +10,15 @@ import java.util.Set;
  * (see "Typical value" in CONTEXT.md), until the owner enters their own. Planning preferences are choices and never
  * typical.
  *
- * @param system the typical values of the house, the car and the charger
+ * @param system the typical values of the house and the charger
  * @param panels per panel array, in the order of the system's arrays, its typical values; an array past the end of
  *     the list has none
  */
 public record TypicalValues(Set<ConfigSetting> system, List<Set<ConfigSetting>> panels) {
 
-    /** The settings of the house, the car and the charger that can hold a typical value. */
+    /** The settings of the house and the charger that can hold a typical value. */
     public static final Set<ConfigSetting> SYSTEM_SETTINGS = Set.copyOf(EnumSet.of(ConfigSetting.HOUSE_BASELOAD,
-            ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION, ConfigSetting.CAR_DAILY_DISTANCE, ConfigSetting.CHARGER_PHASES,
+            ConfigSetting.CHARGER_PHASES,
             ConfigSetting.CHARGER_MIN_CURRENT, ConfigSetting.CHARGER_MAX_CURRENT, ConfigSetting.CHARGER_VOLTAGE,
             ConfigSetting.CHARGER_EFFICIENCY));
 

@@ -5,18 +5,14 @@ import java.time.ZoneId
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.ComingAway
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardView
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer
-import nl.enadeag.carchargeplanner.engine.dashboard.GridAdviceView
-import nl.enadeag.carchargeplanner.engine.dashboard.StartLevel
 
 /**
  * What the dashboard shows of a plan with days: the engine's dashboard, made once from the plan with the stored
- * one-off away periods, with its days, today first, and charge levels; today's grid advice, the coming one-off away
- * periods and the footer.
+ * one-off away periods, with its days, today first, the coming one-off away periods and the footer.
  *
  * @property planned the plan the dashboard is made from, kept so a change of the away periods can make the engine's
  *     dashboard again at once
@@ -46,28 +42,11 @@ data class Dashboard(val planned: Outlook.Planned, val storedAway: List<OneOffAw
     /** The plan's days, today first; never empty. */
     val days: List<DashboardDay> get() = view.days()
 
-    /** The minimum and target charge levels, which every day's battery bar marks. */
-    val levels: ChargeLevels get() = view.levels()
-
-    /** The battery level the plan starts from, and whether it is assumed. */
-    val startLevel: StartLevel get() = view.startLevel()
-
-    /** The plan's grid advice; null when there is none. */
-    val gridAdvice: GridAdviceView? get() = view.gridAdvice().orElse(null)
-
     /** The one-off away periods that had not ended when the plan was made, in their stored order. */
     val away: List<ComingAway> get() = view.away()
 
     /** The forecast's credit, source and freshness. */
     val footer: Footer get() = view.footer()
-
-    /**
-     * The grid advice a day's tab shows, as the engine's dashboard says.
-     *
-     * @param day one of [days]
-     * @return the grid advice on today's tab; null on any other, or when there is none
-     */
-    fun adviceOn(day: DashboardDay): GridAdviceView? = view.gridAdviceOn(day).orElse(null)
 
     /**
      * The same dashboard with the one-off away periods as they are stored now, such as after the owner added or

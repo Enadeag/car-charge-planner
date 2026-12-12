@@ -133,14 +133,14 @@ class SettingsWindowLanguageTest {
     void anUnsavedEditStaysAndSettingsSpeaksTheNewLanguageWhenItOpensAgain() throws Exception {
         open(Category.PLANNING);
         var before = view();
-        Fx.run(() -> settings.type(before, TextKey.FIELD_TARGET_CHARGE, "90"));
+        Fx.run(() -> settings.type(before, TextKey.FIELD_MIN_WINDOW, "90"));
 
         language.choose(Language.DUTCH);
         Fx.settle();
 
         assertThat(view()).isSameAs(before);
         assertThat(Fx.call(before::isChanged)).isTrue();
-        assertThat(Fx.call(() -> ((TextField) settings.field(before, TextKey.FIELD_TARGET_CHARGE)).getText()))
+        assertThat(Fx.call(() -> ((TextField) settings.field(before, TextKey.FIELD_MIN_WINDOW)).getText()))
                 .isEqualTo("90");
 
         var closed = stage();

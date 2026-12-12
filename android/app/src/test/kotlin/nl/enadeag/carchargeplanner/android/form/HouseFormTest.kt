@@ -16,7 +16,7 @@ class HouseFormTest {
     private val form = HouseForm(SavedStateHandle(), NumberText(Locale.ENGLISH))
 
     private fun withHouse(kw: Double): EngineConfig =
-        DRAFT.withSystem(DRAFT.system().withHouseAndCar(House(kw), DRAFT.system().car()), TypicalValues.NONE)
+        DRAFT.withSystem(DRAFT.system().withHouse(House(kw)), TypicalValues.NONE)
 
     @Test
     fun theTypicalUseShowsAsTwelveKwhPerDayMarkedUntilTheOwnerEntersTheirs() {
@@ -30,7 +30,7 @@ class HouseFormTest {
         val read = form.check(DRAFT)!!
         assertThat(read.system().house().baseloadKw()).isEqualTo(8.4 / 24)
         assertThat(read.typical().system()).doesNotContain(ConfigSetting.HOUSE_BASELOAD)
-            .contains(ConfigSetting.CAR_BATTERY)
+            .contains(ConfigSetting.CHARGER_VOLTAGE)
     }
 
     @Test

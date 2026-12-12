@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "system": {
     "latitude": 51.0,
     "longitude": 5.0,
@@ -12,12 +12,9 @@
       }
     ],
     "house": { "baseloadKw": 0.5 },
-    "car": { "usableBatteryKwh": 60, "consumptionKwhPer100km": 18, "kmPerDay": 40 },
     "charger": { "phases": 1, "minAmps": 6, "maxAmps": 16, "volts": 230, "efficiency": 0.9 }
   },
   "planning": {
-    "minimumPct": 30,
-    "targetPct": 80,
     "margin": 0.85,
     "importToleranceKwh": 0.2,
     "minWindowMinutes": 45,

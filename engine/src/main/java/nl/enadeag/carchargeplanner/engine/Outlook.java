@@ -2,15 +2,12 @@ package nl.enadeag.carchargeplanner.engine;
 
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import nl.enadeag.carchargeplanner.engine.config.ConfigProblem;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardView;
 import nl.enadeag.carchargeplanner.engine.dashboard.Footer;
 import nl.enadeag.carchargeplanner.engine.dashboard.PlanParts;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.plan.DayPlan;
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice;
-import nl.enadeag.carchargeplanner.engine.plan.Departure;
 import nl.enadeag.carchargeplanner.engine.plan.Window;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -29,33 +26,18 @@ public sealed interface Outlook {
      * @param madeAt when the plan was made
      * @param zone the time zone of the owner's home, in which the days and times are meant
      * @param days the plan of each day, today first
-     * @param batteryLevelPct the battery level the owner entered, or the assumed one; the plan starts from it, less
-     *     the drives with a distance that left since it was entered (#624)
-     * @param batteryAssumed true while the battery level is a placeholder, not a reading
-     * @param gridAdvice present when the battery would end a day below the minimum charge level and a grid charge can
-     *     help
-     * @param departures each departure with a distance after now and before the plan ends, with its level, in time
-     *     order; possibly none
      * @param forecastSource where the forecast came from
      * @param baseloadKw the power the house uses on its own in kW, 0 or more, as an average over the whole day
-     * @param minimumPct the minimum charge level of the battery
-     * @param targetPct the target charge level of the battery
      */
     record Planned(
             Instant madeAt,
             ZoneId zone,
             List<DayPlan> days,
-            Percent batteryLevelPct,
-            boolean batteryAssumed,
-            Optional<GridAdvice> gridAdvice,
-            List<Departure> departures,
             ForecastSource forecastSource,
-            double baseloadKw,
-            Percent minimumPct,
-            Percent targetPct) implements Outlook {
+            double baseloadKw) implements Outlook {
 
         /**
-         * Copies the days and the departures, and checks the baseload.
+         * Copies the days, and checks the baseload.
          *
          * @throws IllegalArgumentException when the baseload is negative or not a number
          */
@@ -64,7 +46,6 @@ public sealed interface Outlook {
                 throw new IllegalArgumentException("baseloadKw must not be negative, not " + baseloadKw);
             }
             days = List.copyOf(days);
-            departures = List.copyOf(departures);
         }
 
         /**
@@ -99,8 +80,7 @@ public sealed interface Outlook {
          */
         public DashboardView dashboard(List<OneOffAwayPeriod> away) {
             Objects.requireNonNull(away, "away");
-            return DashboardView.of(new PlanParts(madeAt, zone, days, baseloadKw, batteryLevelPct, batteryAssumed,
-                    gridAdvice, minimumPct, targetPct, away, forecastSource));
+            return DashboardView.of(new PlanParts(madeAt, zone, days, baseloadKw, away, forecastSource));
         }
 
         /**

@@ -12,7 +12,6 @@ import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.ChargePowerChoice;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
 import nl.enadeag.carchargeplanner.engine.config.CompassPoint;
@@ -50,6 +49,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
@@ -318,16 +318,16 @@ class SystemPagesTest {
     @Test
     void enteringAValueOfOnesOwnTakesItsTypicalMarkAway() throws Exception {
         var view = openWith(config -> config.withSystem(config.system(),
-                new TypicalValues(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION), List.of())));
+                new TypicalValues(Set.of(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CHARGER_VOLTAGE), List.of())));
 
         Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "6");
             return SettingsFixture.save(view);
         });
 
         var config = stored();
-        assertThat(config.system().car().usableBatteryKwh()).isEqualTo(75);
-        assertThat(config.typical().system()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
+        assertThat(config.system().house()).isEqualTo(new House(0.25));
+        assertThat(config.typical().system()).containsExactly(ConfigSetting.CHARGER_VOLTAGE);
     }
 
     /** The example config with this charger, nothing typical, written back before Settings opens on its page. */
@@ -572,28 +572,6 @@ class SystemPagesTest {
         assertThat(Fx.call(() -> chargerFoldOpen(view))).isTrue();
     }
 
-    /** The ends of the car's fields lie within the engine's bounds, so each is saved as typed. */
-    @Test
-    void theEndsOfTheCarsFieldsAreSaved() throws Exception {
-        var view = open();
-
-        assertThat(Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "1");
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "5");
-            settings.type(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "1000");
-            return SettingsFixture.save(view);
-        })).isTrue();
-        assertThat(stored().system().car()).isEqualTo(new Car(1, 5, 1000));
-
-        assertThat(Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "200");
-            settings.type(view, TextKey.FIELD_CAR_CONSUMPTION, "60");
-            settings.type(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "0");
-            return SettingsFixture.save(view);
-        })).isTrue();
-        assertThat(stored().system().car()).isEqualTo(new Car(200, 60, 0));
-    }
-
     /** The ends of the charger's fields lie within the engine's bounds, so each is saved as typed. */
     @Test
     void theEndsOfTheChargersFieldsAreSaved() throws Exception {
@@ -782,11 +760,11 @@ class SystemPagesTest {
 
         Fx.call(() -> {
             view.show(Category.CAR_HOUSE);
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "64");
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "6");
             return SettingsFixture.save(view);
         });
 
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(64);
+        assertThat(stored().system().house()).isEqualTo(new House(0.25));
         assertThat(stored().system().place()).contains(new PlaceName("Zonnedorp, Belgium"));
         assertThat(stored().system().location()).isEqualTo(new Coordinates(51.0, 5.0));
     }
@@ -837,26 +815,26 @@ class SystemPagesTest {
     @Test
     void retypingATypicalValueChangesNothingShownButMakesItTheOwnersSoClosingAsksFirst() throws Exception {
         var view = openWith(config -> config.withSystem(config.system(),
-                new TypicalValues(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION), List.of())));
-        var car = stored().system().car();
-        var value = Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_CAR_BATTERY)).getText());
+                new TypicalValues(Set.of(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CHARGER_VOLTAGE), List.of())));
+        var house = stored().system().house();
+        var value = Fx.call(() -> ((TextField) settings.field(view, TextKey.FIELD_HOUSEHOLD_USE)).getText());
         var before = texts(view);
-        var help = Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_CAR_BATTERY)));
+        var help = Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_HOUSEHOLD_USE)));
 
         Fx.run(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "");
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, value);
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "");
+            settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, value);
         });
 
         assertThat(texts(view)).isEqualTo(before);
-        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_CAR_BATTERY))))
+        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_HOUSEHOLD_USE))))
                 .isEqualTo(help);
         assertThat(Fx.call(view::isChanged)).isTrue();
         assertThat(Fx.call(() -> settings.button(view, TextKey.SETTINGS_CANCEL).getText()))
                 .isEqualTo(settings.messages.text(TextKey.SETTINGS_CANCEL));
         Fx.call(() -> SettingsFixture.save(view));
-        assertThat(stored().system().car()).isEqualTo(car);
-        assertThat(stored().typical().system()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
+        assertThat(stored().system().house()).isEqualTo(house);
+        assertThat(stored().typical().system()).containsExactly(ConfigSetting.CHARGER_VOLTAGE);
     }
 
     /** The example config with this house's use, nothing typical, written back before Settings opens. */
@@ -864,24 +842,17 @@ class SystemPagesTest {
         settings = new SettingsFixture(folder, language);
         var file = new ConfigFile(settings.configPath, FILES, CLOCK);
         var example = file.read();
-        file.write(example.withSystem(example.system().withHouseAndCar(new House(kw), example.system().car()),
+        file.write(example.withSystem(example.system().withHouse(new House(kw)),
                 TypicalValues.NONE));
         var view = settings.open();
         Fx.run(() -> view.show(Category.CAR_HOUSE));
         return view;
     }
 
-    /** The row of the fold on the Car and house page. */
-    private Button houseFoldRow(SettingsView view) {
-        var name = settings.messages.text(TextKey.MORE_SETTINGS);
-        return view.pages().stream().filter(page -> page.category() == Category.CAR_HOUSE)
-                .flatMap(page -> Scenes.all(page.view()).stream())
-                .filter(node -> node instanceof Button button && button.getText().endsWith(" " + name))
-                .map(Button.class::cast).findFirst().orElseThrow();
-    }
-
-    private boolean houseUseShown(SettingsView view) {
-        return Scenes.reallyVisible(settings.control(view, TextKey.FIELD_HOUSEHOLD_USE));
+    /** The Car and house page. */
+    private static Node housePage(SettingsView view) {
+        return view.pages().stream().filter(page -> page.category() == Category.CAR_HOUSE).findFirst().orElseThrow()
+                .view();
     }
 
     private String houseUseText(SettingsView view) {
@@ -889,66 +860,17 @@ class SystemPagesTest {
     }
 
     @Test
-    void theHouseholdUseIsFoldedAwayWithoutAHeadingAlsoWhenItIsNotTheTypicalOne() throws Exception {
-        var view = openWithHouse(Language.ENGLISH, 0.35);
-
-        assertThat(Fx.call(() -> houseFoldRow(view).getText())).isEqualTo("\u25B8 More settings");
-        assertThat(Fx.call(() -> houseUseShown(view))).isFalse();
-        assertThat(texts(view)).doesNotContain("House");
-        Fx.run(() -> houseFoldRow(view).fire());
-
-        assertThat(Fx.call(() -> houseUseShown(view))).isTrue();
-        assertThat(Fx.call(() -> houseUseText(view))).isEqualTo("8.4");
-        assertThat(texts(view)).contains("Household use", "kWh per day");
-        assertThat(Fx.call(() -> SettingsFixture.shownWith(settings.control(view, TextKey.FIELD_HOUSEHOLD_USE))))
-                .contains("kWh per day, without charging the car. Your energy supplier shows your use per day.");
-        assertThat(Fx.call(view::isChanged)).isFalse();
-    }
-
-    @Test
-    void theHouseholdUseIsFoldedUnderOneMoreSettingsAndTheDailyDistanceIsNot() throws Exception {
-        var view = openWithHouse(Language.ENGLISH, 0.35);
-
-        assertThat(Fx.call(() -> houseUseShown(view))).isFalse();
-        assertThat(Fx.call(() -> Scenes.all(view).stream().filter(node -> node instanceof Button button
-                && button.getText().endsWith(" " + settings.messages.text(TextKey.MORE_SETTINGS))).count()))
-                .isEqualTo(1);
-        assertThat(Fx.call(() -> Scenes.reallyVisible(settings.control(view, TextKey.FIELD_CAR_DAILY_DISTANCE))))
-                .isTrue();
-        Fx.run(() -> houseFoldRow(view).fire());
-
-        assertThat(Fx.call(() -> houseUseShown(view))).isTrue();
-    }
-
-    @Test
     void anUntouchedHouseholdUseIsSavedBackAsStoredNotRecomputedFromTheShownField() throws Exception {
         var view = openWithHouse(Language.ENGLISH, 0.35);
-        Fx.run(() -> houseFoldRow(view).fire());
         assertThat(Fx.call(() -> houseUseText(view))).isEqualTo("8.4");
 
         Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "90");
             return SettingsFixture.save(view);
         });
 
         assertThat(stored().system().house()).isEqualTo(new House(0.35));
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(75);
-    }
-
-    @Test
-    void savingLoadsThePageAgainSoAnOpenHouseholdUseFoldClosesAfterwards() throws Exception {
-        var view = openWithHouse(Language.ENGLISH, 0.35);
-        Fx.run(() -> houseFoldRow(view).fire());
-        assertThat(Fx.call(() -> houseUseShown(view))).isTrue();
-
-        Fx.call(() -> {
-            settings.type(view, TextKey.FIELD_CAR_BATTERY, "75");
-            return SettingsFixture.save(view);
-        });
-
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(75);
-        assertThat(Fx.call(() -> houseUseShown(view))).isFalse();
-        assertThat(Fx.call(() -> houseFoldRow(view).getText())).isEqualTo("\u25B8 More settings");
+        assertThat(stored().planning().minWindow()).isEqualTo(Duration.ofMinutes(90));
     }
 
     @Test
@@ -980,7 +902,6 @@ class SystemPagesTest {
     void inDutchTheHouseholdUseIsWrittenAndReadWithADecimalComma() throws Exception {
         var view = openWithHouse(Language.DUTCH, 0.35);
         assertThat(Fx.call(() -> houseUseText(view))).isEqualTo("8,4");
-        Fx.run(() -> houseFoldRow(view).fire());
         assertThat(texts(view)).contains("Verbruik van het huis", "kWh per dag");
 
         Fx.call(() -> {
@@ -992,13 +913,12 @@ class SystemPagesTest {
     }
 
     @Test
-    void theTypicalHouseholdUseInsideTheFoldPutsTwelveKwhPerDayBackMarked() throws Exception {
+    void theTypicalHouseholdUsePutsTwelveKwhPerDayBackMarked() throws Exception {
         var view = openWithHouse(Language.ENGLISH, 0.35);
-        Fx.run(() -> houseFoldRow(view).fire());
         var typical = settings.messages.text(TextKey.USE_TYPICAL);
 
         Fx.call(() -> {
-            Scenes.all(houseFoldRow(view).getParent()).stream()
+            Scenes.all(housePage(view)).stream()
                     .filter(node -> node instanceof Button button && typical.equals(button.getText()))
                     .map(Button.class::cast).findFirst().orElseThrow().fire();
             return SettingsFixture.save(view);

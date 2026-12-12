@@ -32,7 +32,7 @@ public record EngineConfig(HomeSystem system, PlanningPreferences planning, Fore
     }
 
     /**
-     * The config set-up starts from when there is none yet: one panel array, a house, a car and a charger with
+     * The config set-up starts from when there is none yet: one panel array, a house and a charger with
      * typical values, all listed as typical; no place chosen yet; the recommended planning preferences; one forecast
      * provider without a fallback; and no away periods.
      *
@@ -43,7 +43,7 @@ public record EngineConfig(HomeSystem system, PlanningPreferences planning, Fore
      */
     public static EngineConfig setUpDraft(ZoneId timezone, ProviderId primary) {
         var system = new HomeSystem(Coordinates.NOT_CHOSEN, Optional.empty(), timezone, List.of(PanelArray.TYPICAL),
-                House.TYPICAL, Car.TYPICAL, Charger.TYPICAL);
+                House.TYPICAL, Charger.TYPICAL);
         return new EngineConfig(system, PlanningPreferences.RECOMMENDED,
                 new ForecastSelection(primary, Optional.empty(), Map.of()), WeeklyAwaySchedule.NONE,
                 new TypicalValues(TypicalValues.SYSTEM_SETTINGS, List.of(TypicalValues.PANEL_SETTINGS)));

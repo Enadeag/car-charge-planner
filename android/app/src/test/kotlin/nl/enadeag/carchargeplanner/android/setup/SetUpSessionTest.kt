@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.CarForm
+import nl.enadeag.carchargeplanner.android.form.ChargerForm
 import nl.enadeag.carchargeplanner.android.form.LocationForm
 import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.form.fillIn
@@ -50,7 +50,7 @@ class SetUpSessionTest {
         session.choose(PlaceSearch.Result(utrecht, "Utrecht, Netherlands"))
         session.flow.panels.fillIn()
         session.flow.charger.choose(HomeChargePower.KW_11)
-        repeat(5) { assertThat(session.next()).isTrue() }
+        repeat(4) { assertThat(session.next()).isTrue() }
         assertThat(session.flow.step.value).isEqualTo(SetUpStep.CHECK)
         runCurrent()
     }
@@ -120,14 +120,14 @@ class SetUpSessionTest {
     fun backKeepsWhatWasEnteredAndLeavesSetUpOnlyOnTheWelcome() = runTest {
         val session = session()
         toTheCheck(session)
-        repeat(3) { session.back() }
-        session.flow.car.edit(CarForm.Field.BATTERY, "75")
+        repeat(2) { session.back() }
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "235")
 
         repeat(3) { assertThat(session.back()).isTrue() }
         assertThat(session.back()).isFalse()
 
         assertThat(session.flow.step.value).isEqualTo(SetUpStep.WELCOME)
-        assertThat(session.flow.car.text(CarForm.Field.BATTERY)).isEqualTo("75")
+        assertThat(session.flow.charger.text(ChargerForm.Field.VOLTAGE)).isEqualTo("235")
     }
 
     @Test
@@ -215,17 +215,17 @@ class SetUpSessionTest {
     fun aRefusedValueAtFinishGoesBackToItsStepAndSaysWhyUntilTheOwnerLeavesIt() = runTest {
         val session = session()
         toTheCheck(session)
-        session.flow.car.edit(CarForm.Field.CONSUMPTION, "0")
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "0")
 
         session.finish()
         runCurrent()
 
-        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CAR)
+        assertThat(session.flow.step.value).isEqualTo(SetUpStep.CHARGER)
         assertThat(session.refused.value).isTrue()
         assertThat(session.problemsShown.value).isEqualTo(1)
         assertThat(session.finishing.value).isEqualTo(SetUpSession.Finishing.Idle)
         assertThat(access.written).isEmpty()
-        session.flow.car.edit(CarForm.Field.CONSUMPTION, "18")
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "230")
         session.next()
         assertThat(session.refused.value).isFalse()
     }
@@ -234,7 +234,7 @@ class SetUpSessionTest {
     fun afterARefusedValueAtFinishBackWorksAndTakesTheLineAway() = runTest {
         val session = session()
         toTheCheck(session)
-        session.flow.car.edit(CarForm.Field.CONSUMPTION, "0")
+        session.flow.charger.edit(ChargerForm.Field.VOLTAGE, "0")
         session.finish()
         runCurrent()
 

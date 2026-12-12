@@ -40,7 +40,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,17 +58,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.Locale
-import java.util.Optional
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import nl.enadeag.carchargeplanner.android.R
-import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
-import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.CardMemory
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
@@ -79,19 +74,15 @@ import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
 import nl.enadeag.carchargeplanner.android.store.Saves
 import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.ui.home.AxisLabels
-import nl.enadeag.carchargeplanner.android.ui.home.BATTERY_BAR
 import nl.enadeag.carchargeplanner.android.ui.home.HomeScreen
 import nl.enadeag.carchargeplanner.engine.Outlook
 import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
 import nl.enadeag.carchargeplanner.engine.config.House
-import nl.enadeag.carchargeplanner.engine.config.Percent
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness
 import nl.enadeag.carchargeplanner.engine.forecast.ProviderRole
-import nl.enadeag.carchargeplanner.engine.plan.GridAdvice
-import nl.enadeag.carchargeplanner.engine.plan.Window
 import nl.enadeag.carchargeplanner.engine.secrets.KeyChanges
 import nl.enadeag.carchargeplanner.engine.secrets.Secrets
 import org.assertj.core.api.Assertions.assertThat
@@ -144,14 +135,10 @@ class HomeScreenTest {
     private var settingsOpened = 0
     private lateinit var focus: FocusManager
 
-    /** The home's saved state, which the battery entry keeps its texts in. */
+    /** The home's saved state, which the away entry keeps its texts in. */
     private val handle = SavedStateHandle()
-    private lateinit var battery: BatteryEntry
     private lateinit var away: AwayEntry
     private lateinit var shownOutlook: HomeOutlook
-
-    /** A battery entry of its own, for a home a test sets up itself. */
-    private fun entry() = BatteryEntry(SavedStateHandle(), NumberText(Locale.ENGLISH), access, scope) { }
 
     /** Changes to the away periods of their own, for a home a test sets up itself. */
     private fun awayEntry() = AwayEntry(SavedStateHandle(), access, scope, clock) { }
@@ -172,7 +159,6 @@ class HomeScreenTest {
         kept: SavedStateHandle = handle, card: NotificationCard = noCard): HomeOutlook {
         val outlook = HomeOutlook(access, scope, clock) { }
         shownOutlook = outlook
-        battery = BatteryEntry(kept, NumberText(Locale.ENGLISH), access, scope) { outlook.planAgain() }
         away = AwayEntry(kept, access, scope, clock, outlook::awayChanged)
         val notice = HomeNotice(saves, scope) { }
         compose.setContent {
@@ -180,10 +166,10 @@ class HomeScreenTest {
                 focus = LocalFocusManager.current
                 if (fontScaleTwo) {
                     AtFontScaleTwo {
-                        HomeScreen(outlook, notice, battery, away, { phoneZone }, card) { settingsOpened++ }
+                        HomeScreen(outlook, notice, away, { phoneZone }, card) { settingsOpened++ }
                     }
                 } else {
-                    HomeScreen(outlook, notice, battery, away, { phoneZone }, card) { settingsOpened++ }
+                    HomeScreen(outlook, notice, away, { phoneZone }, card) { settingsOpened++ }
                 }
             }
         }
@@ -201,18 +187,15 @@ class HomeScreenTest {
 
     private val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
-    /**
-     * Monday in Lisbon, with two windows today, none on Tuesday and one on Wednesday; the minimum charge level is 20%
-     * unless given.
-     */
-    private fun lisbonWeek(gridAdvice: GridAdvice? = null, freshness: Freshness = Freshness.FRESH,
-        keyRefusedBy: List<ProviderId> = listOf(), minimum: Double = 20.0, staleReason: String? = null) = Plans.planned(
+    /** Monday in Lisbon, with two windows today, none on Tuesday and one on Wednesday. */
+    private fun lisbonWeek(freshness: Freshness = Freshness.FRESH, keyRefusedBy: List<ProviderId> = listOf(),
+        staleReason: String? = null) = Plans.planned(
         today.atTime(9, 0).atZone(lisbon), listOf(
             listOf(Plans.window(lisbon, today, 13, 15), Plans.window(lisbon, today, 16, 17)),
             listOf(),
             listOf(Plans.window(lisbon, today.plusDays(2), 11, 12, importKwh = 0.3))),
-        gridAdvice = gridAdvice, source = Plans.source(today.atTime(8, 51).atZone(lisbon).toInstant(), freshness,
-            keyRefusedBy = keyRefusedBy, staleReason = staleReason), minimum = minimum)
+        source = Plans.source(today.atTime(8, 51).atZone(lisbon).toInstant(), freshness,
+            keyRefusedBy = keyRefusedBy, staleReason = staleReason))
 
     /** Sun from 07:00 to 18:00 on every day, at most 3.2 kW at noon. */
     private val sun = DoubleArray(24) { hour -> if (hour == 12) 3.2 else if (hour in 7..17) 2.0 else 0.0 }
@@ -249,10 +232,8 @@ class HomeScreenTest {
         compose.onNodeWithText(text(R.string.day_set, 6, "1.4")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.day_energy, "2.8")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.day_solar_share, "100")).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_battery, "40", "60")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.day_from_grid, "0.0")).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.day_later_windows, "16:00 – 17:00 at 6 A") + " " +
-            text(R.string.day_battery_assumed, "40")).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.day_later_windows, "16:00 – 17:00 at 6 A")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.home_zone, "Europe/Lisbon")).assertIsDisplayed()
     }
 
@@ -268,7 +249,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aDayThatCouldUseAChargeWithoutAWindowSaysThereIsTooLittleSolarPowerWithoutABatteryChip() {
+    fun aDayWithoutAWindowSaysThereIsTooLittleSolarPower() {
         show(lisbonWeek())
 
         tab("Tomorrow").performClick()
@@ -276,20 +257,6 @@ class HomeScreenTest {
 
         compose.onNodeWithText(text(R.string.day_none)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.day_too_little_solar)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_battery, "40", "40"), useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.battery_heading)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun aDayThatNeedsNoChargingSaysOnlySoAndTodayStillNotesTheAssumedLevel() {
-        show(Plans.planned(today.atTime(9, 0).atZone(lisbon), listOf(listOf(), listOf()), chargeToPct = { 40.0 }))
-
-        compose.onNodeWithText(text(R.string.day_not_needed)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_battery_assumed, "40"), substring = true).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_too_little_solar)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.day_none)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.day_battery, "40", "40"), useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.battery_heading)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -310,29 +277,6 @@ class HomeScreenTest {
         tab("Wednesday").assertIsSelected()
         compose.onNodeWithText("11:00 – 12:00").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.day_from_grid, "0.3")).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_battery_assumed, "40"), substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun gridAdviceShowsOnTodaysTabOnlyAndItsDayWithoutAWindowSaysWhy() {
-        clock("24")
-        val window = Window(today.atTime(20, 0).atZone(lisbon).toInstant(),
-            today.atTime(22, 0).atZone(lisbon).toInstant(), 16, 3.7, 0.0, 7.4)
-        val advice = GridAdvice(today.plusDays(1), 12.0, 18.0, 7.4, 30.0, Optional.of(window),
-            Optional.of(Percent(60.0)))
-        show(lisbonWeek(advice, minimum = 30.0))
-
-        compose.onNodeWithText(text(R.string.advice_label)).performScrollTo().assertExists()
-        compose.onNodeWithText(text(R.string.advice_title_window, "7.4", "today", "20:00 – 22:00")).assertExists()
-        compose.onNodeWithText(text(R.string.advice_ends_low, "tomorrow", "12", "30") + " " +
-            text(R.string.advice_set, 16, "3.7", "60")).assertExists()
-
-        tab("Tomorrow").performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(text(R.string.day_grid)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.day_grid_why)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.advice_label)).assertDoesNotExist()
     }
 
     @Test
@@ -484,8 +428,7 @@ class HomeScreenTest {
     @Test
     fun aSaveNoScreenShowedShowsWithItsEnglishDetailsUntilClosed() {
         access.writeFails = true
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
         show(lisbonWeek())
         compose.waitForIdle()
 
@@ -500,8 +443,7 @@ class HomeScreenTest {
 
     @Test
     fun aSavedNoticeSaysSo() {
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
         show(lisbonWeek())
         compose.waitForIdle()
 
@@ -523,8 +465,7 @@ class HomeScreenTest {
     @Test
     fun theHomesControlsAreNamedAndLargeEnoughAtTheNormalFontSize() {
         access.writeFails = true
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
         show(lisbonWeek())
         compose.waitForIdle()
 
@@ -543,21 +484,17 @@ class HomeScreenTest {
     fun theHomeIsInDutch() {
         clock("24")
         access.away = listOf(OneOffAwayPeriod.allDay(today.plusDays(1), lisbon))
-        show(lisbonWeek(GridAdvice(today.plusDays(1), 0.0, 20.0, 6.0, 20.0, Optional.empty(), Optional.empty()),
-            Freshness.STALE))
+        show(lisbonWeek(Freshness.STALE))
 
         tab("Vandaag").assertIsSelected()
         compose.onNodeWithText(text(R.string.chart_sentence_no_solar, "Vandaag")).assertExists()
-        compose.onNodeWithText(text(R.string.advice_runs_empty, "morgen", "20") + " " + text(R.string.advice_no_room))
-            .assertExists()
         compose.assertShowsNoneOf(englishOnlyTexts())
     }
 
     @Test
     fun theDaysScrollAndTheControlsAreNamedAndLargeEnoughAtTwiceTheFontSize() {
         access.writeFails = true
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
         show(lisbonWeek(freshness = Freshness.STALE), fontScaleTwo = true)
 
         compose.assertEveryControlIsNamedAndLargeEnough()
@@ -571,8 +508,7 @@ class HomeScreenTest {
     @Config(qualifiers = "w480dp-h320dp-land")
     fun onASmallPhoneOnItsSideAtTwiceTheFontSizeTheDayKeepsRoomAndScrolls() {
         access.writeFails = true
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
         show(lisbonWeek(freshness = Freshness.STALE), fontScaleTwo = true)
 
         compose.assertScrollsToShow(hasText(Plans.CREDIT, substring = true))
@@ -949,21 +885,10 @@ class HomeScreenTest {
     }
 
     @Test
-    fun gridAdviceForALaterDayNamesItsWeekday() {
-        show(lisbonWeek(GridAdvice(today.plusDays(2), 12.0, 18.0, 7.4, 30.0, Optional.empty(), Optional.empty()),
-            minimum = 30.0))
-
-        compose.onNodeWithText(text(R.string.advice_title_no_window, "7.4", "Wednesday")).performScrollTo()
-            .assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.advice_ends_low, "Wednesday", "12", "30") + " " +
-            text(R.string.advice_no_room)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
     fun aDaysLaterWindowsAreListedInItsNote() {
         clock("24")
         show(Plans.planned(today.atTime(9, 0).atZone(lisbon), listOf(listOf(Plans.window(lisbon, today, 10, 11),
-            Plans.window(lisbon, today, 13, 14), Plans.window(lisbon, today, 16, 17))), assumed = false))
+            Plans.window(lisbon, today, 13, 14), Plans.window(lisbon, today, 16, 17)))))
 
         compose.onNodeWithText(text(R.string.day_later_windows,
             "13:00 – 14:00 at 6 A, 16:00 – 17:00 at 6 A")).assertIsDisplayed()
@@ -1000,8 +925,7 @@ class HomeScreenTest {
 
     private fun failedSave() {
         access.writeFails = true
-        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouseAndCar(House(0.9), it.system().car()),
-            it.typical()) }
+        saves.update(KeyChanges.NONE) { it.withSystem(it.system().withHouse(House(0.9)), it.typical()) }
     }
 
     private fun warningWords() = text(R.string.stale_warning, "08:51")
@@ -1100,14 +1024,13 @@ class HomeScreenTest {
         var twice by mutableStateOf(false)
         val outlook = HomeOutlook(access, scope, clock) { }
         val notice = HomeNotice(saves, scope) { }
-        val battery = entry()
         val away = awayEntry()
         compose.setContent {
             AppTheme {
                 if (twice) {
-                    AtFontScaleTwo { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
+                    AtFontScaleTwo { HomeScreen(outlook, notice, away, { amsterdam }, noCard) { } }
                 } else {
-                    HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { }
+                    HomeScreen(outlook, notice, away, { amsterdam }, noCard) { }
                 }
             }
         }
@@ -1124,43 +1047,17 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theBatteryCardShowsTheLevelsAndTheBarWithItsMarks() {
-        show(lisbonWeek())
-
-        compose.onNodeWithTag(BATTERY_BAR, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText(text(R.string.battery_heading))).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.battery_levels, "40", "60")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.battery_minimum, "20")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.battery_target, "80")).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun onAnotherDayTheBatteryCardShowsTheLevelsOfThatDay() {
-        show(lisbonWeek())
-
-        tab("Wednesday").performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(text(R.string.battery_levels, "40", "50")).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
     @Config(qualifiers = "w480dp-h320dp-land")
-    fun onASmallPhoneOnItsSideAtTwiceTheFontSizeTheChartAndTheBatteryBarCanBeScrolledTo() {
+    fun onASmallPhoneOnItsSideAtTwiceTheFontSizeTheChartCanBeScrolledTo() {
         show(sunnyDays(), fontScaleTwo = true)
 
         compose.onNode(SemanticsMatcher.keyIsDefined(AxisLabels), useUnmergedTree = true).performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithTag(BATTERY_BAR, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.battery_target, "80")).performScrollTo().assertIsDisplayed()
         compose.assertScrollsToShow(hasText(Plans.CREDIT, substring = true))
     }
 
     private fun chart(): SemanticsNode =
         compose.onNode(SemanticsMatcher.keyIsDefined(AxisLabels), useUnmergedTree = true).fetchSemanticsNode()
-
-    private fun bar(): Rect =
-        compose.onNodeWithTag(BATTERY_BAR, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
     private fun shown(words: String): Rect =
         compose.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -1194,56 +1091,16 @@ class HomeScreenTest {
     }
 
     @Test
-    fun marksCloseTogetherHaveTheirWordsOnTwoLinesBothWithinTheBar() {
-        show(Plans.planned(today.atTime(9, 0).atZone(lisbon), listOf(listOf()), minimum = 70.0, target = 75.0))
-        compose.onNodeWithText(text(R.string.battery_target, "75"), useUnmergedTree = true).performScrollTo()
-
-        val bar = bar()
-        val minimum = shown(text(R.string.battery_minimum, "70"))
-        val target = shown(text(R.string.battery_target, "75"))
-        assertThat(minimum.overlaps(target)).`as`("the marks' words %s and %s overlap", minimum, target).isFalse()
-        listOf(minimum, target).forEach {
-            assertThat(it.left).isGreaterThanOrEqualTo(bar.left - 0.5f)
-            assertThat(it.right).isLessThanOrEqualTo(bar.right + 0.5f)
-            assertThat(it.top).isGreaterThanOrEqualTo(bar.top - 0.5f)
-            assertThat(it.bottom).isLessThanOrEqualTo(bar.bottom + 0.5f)
-        }
-    }
-
-    @Test
-    fun rightToLeftTheBatteryBarRunsLeftToRightWithEachMarksWordsUnderIt() {
-        val outlook = HomeOutlook(access, scope, clock) { }
-        val notice = HomeNotice(saves, scope) { }
-        val battery = entry()
-        val away = awayEntry()
-        compose.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                AppTheme { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
-            }
-        }
-        compose.waitForIdle()
-        answer(lisbonWeek())
-        compose.onNodeWithText(text(R.string.battery_target, "80"), useUnmergedTree = true).performScrollTo()
-
-        val bar = bar()
-        assertThat(shown(text(R.string.battery_minimum, "20")).center.x)
-            .isCloseTo(bar.left + bar.width * 0.2f, within(1f))
-        assertThat(shown(text(R.string.battery_target, "80")).center.x)
-            .isCloseTo(bar.left + bar.width * 0.8f, within(1f))
-    }
-
-    @Test
     fun rightToLeftTheSolarChartIsDrawnAsLeftToRightWithItsWordsWhereTheyWere() {
         clock("24")
         var rtl by mutableStateOf(false)
         val outlook = HomeOutlook(access, scope, clock) { }
         val notice = HomeNotice(saves, scope) { }
-        val battery = entry()
         val away = awayEntry()
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides
                 if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                AppTheme { HomeScreen(outlook, notice, battery, away, { amsterdam }, noCard) { } }
+                AppTheme { HomeScreen(outlook, notice, away, { amsterdam }, noCard) { } }
             }
         }
         compose.waitForIdle()
@@ -1261,16 +1118,6 @@ class HomeScreenTest {
             .`as`("the chart as drawn right to left").isTrue()
     }
 
-    @Test
-    fun theSolarChartComesBeforeTheBatteryBar() {
-        show(sunnyDays())
-
-        val chart = compose.onNode(hasText(text(R.string.chart_heading))).fetchSemanticsNode()
-        val battery = compose.onNode(hasText(text(R.string.battery_heading))).fetchSemanticsNode()
-        // the positions, unlike the bounds, are not cut off where the page ends
-        assertThat(chart.positionInRoot.y).isLessThan(battery.positionInRoot.y)
-    }
-
     /** The colour on the card in its padding, left of its heading, once scrolled to, as the screen draws it. */
     private fun groundBeside(heading: Int): Color {
         val node = compose.onNode(hasText(text(heading))).performScrollTo().fetchSemanticsNode()
@@ -1281,20 +1128,18 @@ class HomeScreenTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun inLightTheChartAndTheBatteryBarAreOnTheirOwnGroundNotTheWallpapers() {
+    fun inLightTheChartIsOnItsOwnGroundNotTheWallpapers() {
         show(sunnyDays())
 
         assertThat(groundBeside(R.string.chart_heading)).isEqualTo(SourceColours.LIGHT.chart.ground)
-        assertThat(groundBeside(R.string.battery_heading)).isEqualTo(SourceColours.LIGHT.chart.ground)
     }
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "night")
-    fun inDarkTheChartAndTheBatteryBarAreOnTheirOwnGroundNotTheWallpapers() {
+    fun inDarkTheChartIsOnItsOwnGroundNotTheWallpapers() {
         show(sunnyDays())
 
         assertThat(groundBeside(R.string.chart_heading)).isEqualTo(SourceColours.DARK.chart.ground)
-        assertThat(groundBeside(R.string.battery_heading)).isEqualTo(SourceColours.DARK.chart.ground)
     }
 }

@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -18,7 +17,6 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -50,9 +48,9 @@ class AwayFileTest {
     void periodsAreKeptInOrderOfTheirStartAndEachOnce() throws IOException {
         var later = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
         var sooner = OneOffAwayPeriod.on(LocalDate.of(2026, 7, 4), LocalTime.of(10, 0), LocalTime.of(16, 0), TZ);
-        file().add(later, NOW, Optional.empty());
-        file().add(sooner, NOW, Optional.empty());
-        file().add(sooner, NOW, Optional.empty());
+        file().add(later, NOW);
+        file().add(sooner, NOW);
+        file().add(sooner, NOW);
 
         assertThat(file().periods()).containsExactly(sooner, later);
     }
@@ -79,8 +77,7 @@ class AwayFileTest {
         return () -> {
             start.await();
             for (int day = 1; day <= PERIODS_PER_THREAD; day++) {
-                shared.add(OneOffAwayPeriod.on(DAY.plusDays(day), from, from.plusHours(2), TZ), NOW,
-                        Optional.empty());
+                shared.add(OneOffAwayPeriod.on(DAY.plusDays(day), from, from.plusHours(2), TZ), NOW);
             }
             return null;
         };
@@ -96,10 +93,10 @@ class AwayFileTest {
             afternoons.add(OneOffAwayPeriod.on(DAY.plusDays(day), LocalTime.of(14, 0), LocalTime.of(16, 0), TZ));
         }
         for (var period : mornings) {
-            shared.add(period, NOW, Optional.empty());
+            shared.add(period, NOW);
         }
         for (var period : afternoons) {
-            shared.add(period, NOW, Optional.empty());
+            shared.add(period, NOW);
         }
 
         atOnce(removing(shared, mornings), removing(shared, afternoons));
@@ -141,7 +138,7 @@ class AwayFileTest {
     @Test
     void aRemovedPeriodIsGone() throws IOException {
         var period = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ);
-        file().add(period, NOW, Optional.empty());
+        file().add(period, NOW);
 
         assertThat(file().remove(period)).isEmpty();
         assertThat(file().periods()).isEmpty();
@@ -150,27 +147,12 @@ class AwayFileTest {
     @Test
     void periodsThatEndedMoreThanADayAgoAreDroppedWhenOneIsAdded() throws IOException {
         var old = OneOffAwayPeriod.allDay(LocalDate.of(2026, 6, 20), TZ);
-        file().add(old, LocalDate.of(2026, 6, 19).atTime(7, 0).atZone(TZ).toInstant(), Optional.empty());
+        file().add(old, LocalDate.of(2026, 6, 19).atTime(7, 0).atZone(TZ).toInstant());
         var yesterday = OneOffAwayPeriod.on(DAY.minusDays(1), LocalTime.of(9, 0), LocalTime.of(17, 0), TZ);
-        file().add(yesterday, NOW, Optional.empty());
+        file().add(yesterday, NOW);
         var next = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ);
 
-        assertThat(file().add(next, NOW, Optional.empty())).containsExactly(yesterday, next);
-    }
-
-    @Test
-    void aDriveThatLeftAfterTheEnteredLevelIsKeptUntilALevelIsEnteredAfterIt() throws IOException {
-        // the plan takes the drive off a level entered before it, so it must stay until a later level holds it (#624)
-        var drive = OneOffAwayPeriod.on(DAY.minusDays(3), LocalTime.of(9, 0), LocalTime.of(17, 0), TZ)
-                .withDistance(400);
-        var dayOff = OneOffAwayPeriod.on(DAY.minusDays(3), LocalTime.of(18, 0), LocalTime.of(20, 0), TZ);
-        file().add(drive, NOW.minus(Duration.ofDays(4)), Optional.empty());
-        file().add(dayOff, NOW.minus(Duration.ofDays(4)), Optional.empty());
-        var next = OneOffAwayPeriod.allDay(DAY.plusDays(1), TZ);
-        var enteredBefore = Optional.of(drive.start().minus(Duration.ofDays(1)));
-
-        assertThat(file().add(next, NOW, enteredBefore)).containsExactly(drive, next);
-        assertThat(file().add(next, NOW, Optional.of(drive.end()))).containsExactly(next);
+        assertThat(file().add(next, NOW)).containsExactly(yesterday, next);
     }
 
     @Test
@@ -202,14 +184,14 @@ class AwayFileTest {
         assertThat(new AwayFile(path, FILES, CLOCK).periods()).containsExactly(kept);
 
         var added = OneOffAwayPeriod.allDay(DAY, TZ);
-        assertThat(new AwayFile(path, FILES, CLOCK).add(added, NOW, Optional.empty())).containsExactly(added, kept);
+        assertThat(new AwayFile(path, FILES, CLOCK).add(added, NOW)).containsExactly(added, kept);
         assertThat(Files.readString(path)).doesNotContain(entry.substring(10, 20));
     }
 
     @Test
     void aChangeKeepsACopyOfAFileWithADamagedRowBeforeItDropsTheRow() throws IOException {
         var content = """
-                {"periods": [{"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T08:00:00Z", "distanceKm": 20001},
+                {"periods": [{"start": "2026-07-04T06:00:00Z", "end": "junk"},
                   {"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T08:00:00Z"}]}
                 """;
         var path = Files.writeString(folder.resolve("away.json"), content);
@@ -218,11 +200,11 @@ class AwayFileTest {
         assertThat(file.periods()).containsExactly(kept);
 
         var added = OneOffAwayPeriod.allDay(DAY, TZ);
-        file.add(added, NOW, Optional.empty());
+        file.add(added, NOW);
         file.remove(added);
 
         assertThat(file.periods()).containsExactly(kept);
-        assertThat(Files.readString(path)).doesNotContain("20001");
+        assertThat(Files.readString(path)).doesNotContain("junk");
         try (var files = Files.list(folder)) {
             assertThat(files.filter(other -> !other.equals(path)).toList())
                     .singleElement()
@@ -232,15 +214,21 @@ class AwayFileTest {
     }
 
     @Test
-    void aDistanceIsKeptWithItsPeriodAndAPeriodWithoutOneHasNone() throws IOException {
-        var drive = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ).withDistance(320);
-        var away = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
+    void aDistanceThatAnOlderVersionWroteIsIgnoredAndDroppedByTheNextChange() throws IOException {
+        var path = Files.writeString(folder.resolve("away.json"), """
+                {"version": 1, "periods": [
+                  {"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T16:00:00Z", "distanceKm": 320},
+                  {"start": "2026-07-05T06:00:00Z", "end": "2026-07-05T16:00:00Z", "distanceKm": "far"}]}
+                """);
+        var drive = new OneOffAwayPeriod(Instant.parse("2026-07-04T06:00:00Z"), Instant.parse("2026-07-04T16:00:00Z"));
+        var other = new OneOffAwayPeriod(Instant.parse("2026-07-05T06:00:00Z"), Instant.parse("2026-07-05T16:00:00Z"));
+        var file = new AwayFile(path, FILES, CLOCK);
+        assertThat(file.periods()).containsExactly(drive, other);
 
-        file().add(drive, NOW, Optional.empty());
-        file().add(away, NOW, Optional.empty());
+        file.remove(other);
 
-        assertThat(file().periods()).containsExactly(drive, away);
-        assertThat(file().periods().get(1).distanceKm()).isEmpty();
+        assertThat(file.periods()).containsExactly(drive);
+        assertThat(Files.readString(path)).doesNotContain("distanceKm");
     }
 
     @Test
@@ -261,12 +249,12 @@ class AwayFileTest {
         "9999-12-31T06:00:00Z | +10000-01-01T00:00:00Z"})
     void aPeriodOutsideTheRangeOfMomentsIsNotAdded(String entered) throws IOException {
         var path = folder.resolve("away.json");
-        new AwayFile(path, FILES, CLOCK).add(OneOffAwayPeriod.allDay(DAY, TZ), NOW, Optional.empty());
+        new AwayFile(path, FILES, CLOCK).add(OneOffAwayPeriod.allDay(DAY, TZ), NOW);
         var before = Files.readString(path);
         var ends = entered.split(" \\| ");
         var period = new OneOffAwayPeriod(Instant.parse(ends[0]), Instant.parse(ends[1]));
 
-        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW, Optional.empty()))
+        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW))
                 .isInstanceOf(IOException.class).message().doesNotContain(period.start().toString());
         assertThat(Files.readString(path)).isEqualTo(before);
     }
@@ -279,7 +267,7 @@ class AwayFileTest {
         var ends = entered.split(" \\| ");
         var period = new OneOffAwayPeriod(Instant.parse(ends[0]), Instant.parse(ends[1]));
 
-        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW, Optional.empty()))
+        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW))
                 .isInstanceOf(IOException.class).message()
                 .doesNotContain(period.start().toString()).doesNotContain(period.end().toString());
     }
@@ -291,8 +279,8 @@ class AwayFileTest {
         var last = new OneOffAwayPeriod(Instant.parse("9999-12-31T06:00:00Z"),
                 Instant.parse("9999-12-31T23:59:59.999999999Z"));
 
-        assertThat(file().add(first, now, Optional.empty())).containsExactly(first);
-        assertThat(file().add(last, now, Optional.empty())).containsExactly(first, last);
+        assertThat(file().add(first, now)).containsExactly(first);
+        assertThat(file().add(last, now)).containsExactly(first, last);
         assertThat(file().periods()).containsExactly(first, last);
     }
 
@@ -301,7 +289,7 @@ class AwayFileTest {
         Files.writeString(folder.resolve("data"), "a file where the folder should be");
         var period = OneOffAwayPeriod.allDay(DAY, TZ);
 
-        assertThatThrownBy(() -> file().add(period, NOW, Optional.empty())).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> file().add(period, NOW)).isInstanceOf(IOException.class);
     }
 
     @ParameterizedTest
@@ -310,7 +298,7 @@ class AwayFileTest {
         var path = Files.writeString(folder.resolve("away.json"), content);
         var period = OneOffAwayPeriod.allDay(DAY, TZ);
 
-        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW, Optional.empty()))
+        assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).add(period, NOW))
                 .isInstanceOf(IOException.class)
                 .hasMessageContaining("left as it is");
         assertThatThrownBy(() -> new AwayFile(path, FILES, CLOCK).remove(period)).isInstanceOf(IOException.class);
@@ -325,7 +313,7 @@ class AwayFileTest {
         assertThat(new AwayFile(path, FILES, CLOCK).periods()).containsExactly(stored);
 
         var added = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
-        new AwayFile(path, FILES, CLOCK).add(added, NOW, Optional.empty());
+        new AwayFile(path, FILES, CLOCK).add(added, NOW);
 
         assertThat(StoredJson.parse(Files.readString(path)).path("version").intValue()).isEqualTo(1);
         assertThat(new AwayFile(path, FILES, CLOCK).periods()).containsExactly(stored, added);
@@ -335,9 +323,9 @@ class AwayFileTest {
     void addingGivesThePeriodsInOrderOfTheirStart() throws IOException {
         var later = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
         var sooner = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ);
-        file().add(later, NOW, Optional.empty());
+        file().add(later, NOW);
 
-        assertThat(file().add(sooner, NOW, Optional.empty())).containsExactly(sooner, later);
+        assertThat(file().add(sooner, NOW)).containsExactly(sooner, later);
     }
 
     @Test
@@ -356,8 +344,8 @@ class AwayFileTest {
     void removingGivesThePeriodsThatAreLeftAndAnUnknownOneChangesNothing() throws IOException {
         var first = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 4), TZ);
         var second = OneOffAwayPeriod.allDay(LocalDate.of(2026, 7, 5), TZ);
-        file().add(first, NOW, Optional.empty());
-        file().add(second, NOW, Optional.empty());
+        file().add(first, NOW);
+        file().add(second, NOW);
 
         assertThat(file().remove(first)).containsExactly(second);
         assertThat(file().remove(first)).containsExactly(second);
@@ -368,11 +356,11 @@ class AwayFileTest {
     @ValueSource(longs = {-1, 0})
     void aPeriodIsKeptUntilItEndedADayAgo(long secondsLater) throws IOException {
         var period = OneOffAwayPeriod.on(DAY.minusDays(1), LocalTime.of(9, 0), LocalTime.of(17, 0), TZ);
-        file().add(period, NOW, Optional.empty());
+        file().add(period, NOW);
         var now = period.end().plus(AwayFile.KEEP_AFTER_END).plusSeconds(secondsLater);
         var next = OneOffAwayPeriod.allDay(DAY.plusDays(1), TZ);
 
-        assertThat(file().add(next, now, Optional.empty()))
+        assertThat(file().add(next, now))
                 .isEqualTo(secondsLater < 0 ? List.of(period, next) : List.of(next));
     }
 }

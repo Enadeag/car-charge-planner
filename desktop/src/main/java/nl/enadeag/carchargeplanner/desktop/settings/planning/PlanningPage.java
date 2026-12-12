@@ -4,7 +4,6 @@ import nl.enadeag.carchargeplanner.desktop.settings.field.ChoiceInput;
 import nl.enadeag.carchargeplanner.desktop.settings.field.FieldRow;
 import nl.enadeag.carchargeplanner.desktop.settings.field.Input;
 import nl.enadeag.carchargeplanner.desktop.settings.field.NumberInput;
-import nl.enadeag.carchargeplanner.desktop.settings.field.TimeSpanInput;
 import nl.enadeag.carchargeplanner.desktop.settings.form.ChoiceNames;
 import nl.enadeag.carchargeplanner.desktop.settings.form.Limit;
 import nl.enadeag.carchargeplanner.desktop.settings.form.NumberRange;
@@ -30,8 +29,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * The planning preferences: the charge levels, when the owner can start a charge and when the owner is told, then
- * folded under "More settings" how cautious the plan is: the margin, the import tolerance and the shortest window. The
+ * The planning preferences: when the owner is told, then folded under "More settings" how cautious the plan is: the margin, the import tolerance and the shortest window. The
  * lead is chosen from a few; a stored lead that is none of them is offered too while it is the one chosen. The fold is
  * closed each time the page loads, and opens while one of its fields shows a problem.
  */
@@ -39,13 +37,10 @@ public final class PlanningPage implements ConfigPage {
 
     private final Messages messages;
     private final PageView view;
-    private final NumberInput minimum;
-    private final NumberInput target;
     private final NumberInput margin;
     private final NumberInput importTolerance;
     private final NumberInput minWindow;
     private final ChoiceInput<Duration> notifyLead;
-    private final TimeSpanInput chargingHours;
     private final ProblemRows problems;
     private final Fold more;
     private final Region[] cards;
@@ -58,8 +53,6 @@ public final class PlanningPage implements ConfigPage {
     public PlanningPage(Messages messages) {
         this.messages = messages;
         this.view = new PageView(messages.text(Category.PLANNING.title()));
-        minimum = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.MINIMUM_CHARGE), 5, 0), "%", messages);
-        target = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.TARGET_CHARGE), 5, 0), "%", messages);
         margin = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.PLANNING_MARGIN), 5, 0), "%", messages);
         importTolerance = new NumberInput(NumberRange.of(Limit.of(ConfigSetting.IMPORT_TOLERANCE), 0.05, 2), "kWh",
                 messages);
@@ -68,7 +61,6 @@ public final class PlanningPage implements ConfigPage {
         problems = new ProblemRows(messages);
         notifyLead = new ChoiceInput<>(NotifyLeadChoices.STANDARD, new ChoiceNames(messages)::notifyLead);
         notifyLead.onChange(() -> notifyLead.offer(NotifyLeadChoices.offered(notifyLead.value())));
-        chargingHours = new TimeSpanInput(messages.text(TextKey.CHARGING_HOURS_AND), messages);
         more = new Fold(messages.text(TextKey.MORE_SETTINGS),
                 row(ConfigSetting.PLANNING_MARGIN, TextKey.FIELD_MARGIN, TextKey.FIELD_MARGIN_HINT, margin),
                 row(ConfigSetting.IMPORT_TOLERANCE, TextKey.FIELD_IMPORT_TOLERANCE,
@@ -78,14 +70,6 @@ public final class PlanningPage implements ConfigPage {
         var moreCard = new VBox(more);
         moreCard.getStyleClass().addAll("card", "settings-card");
         cards = new Region[] {
-            new CardView(messages.text(TextKey.CARD_CHARGE_LEVELS), messages.text(TextKey.CARD_CHARGE_LEVELS_HINT),
-                    row(ConfigSetting.MINIMUM_CHARGE, TextKey.FIELD_MINIMUM_CHARGE, TextKey.FIELD_MINIMUM_CHARGE_HINT,
-                            minimum),
-                    row(ConfigSetting.TARGET_CHARGE, TextKey.FIELD_TARGET_CHARGE, TextKey.FIELD_TARGET_CHARGE_HINT,
-                            target)),
-            new CardView(messages.text(TextKey.CARD_CHARGING_HOURS), "",
-                    row(ConfigSetting.CHARGING_HOURS, TextKey.FIELD_CHARGING_HOURS, TextKey.FIELD_CHARGING_HOURS_HINT,
-                            chargingHours)),
             new CardView(messages.text(TextKey.CARD_NOTIFICATIONS), messages.text(TextKey.CARD_NOTIFICATIONS_HINT),
                     new FieldRow(messages.text(TextKey.FIELD_NOTIFY_LEAD),
                             messages.text(TextKey.FIELD_NOTIFY_LEAD_HINT), notifyLead)),
@@ -107,27 +91,22 @@ public final class PlanningPage implements ConfigPage {
     public void onChange(Runnable action) {
         fields().forEach(field -> field.onChange(action));
         notifyLead.onChange(action);
-        chargingHours.onChange(action);
     }
 
     @Override
     public boolean isChanged() {
-        return fields().stream().anyMatch(NumberInput::isChanged) || notifyLead.isChanged()
-                || chargingHours.isChanged();
+        return fields().stream().anyMatch(NumberInput::isChanged) || notifyLead.isChanged();
     }
 
     @Override
     public void load(EngineConfig config) {
-        var shown = PlanningEntry.of(config.planning(), messages);
-        minimum.load(shown.minimumPct());
-        target.load(shown.targetPct());
+        var shown = PlanningEntry.of(config.planning());
         margin.load(shown.marginPct());
         importTolerance.load(shown.importToleranceKwh());
         minWindow.load(shown.minWindowMinutes());
         var lead = config.planning().notifyLead();
         notifyLead.offer(NotifyLeadChoices.offered(lead));
         notifyLead.load(lead);
-        chargingHours.load(config.planning().chargingHours().start(), config.planning().chargingHours().end());
         problems.clear();
         more.holdOpen(false);
         more.setOpen(false);
@@ -171,9 +150,9 @@ public final class PlanningPage implements ConfigPage {
      * shortest window is a whole number in an int's range, as its field takes no other.
      */
     private Optional<PlanningPreferences> planning(Consumer<PlanningEntry.Checked.Refused> refused) {
-        var entry = new PlanningEntry(minimum.value(), target.value(), margin.value(), importTolerance.value(),
-                (long) minWindow.value(), notifyLead.value(), chargingHours.startText(), chargingHours.endText());
-        return switch (entry.check(messages, problems::text)) {
+        var entry = new PlanningEntry(margin.value(), importTolerance.value(), (long) minWindow.value(),
+                notifyLead.value());
+        return switch (entry.check(problems::text)) {
             case PlanningEntry.Checked.Accepted accepted -> Optional.of(accepted.planning());
             case PlanningEntry.Checked.Refused problem -> {
                 refused.accept(problem);
@@ -183,7 +162,7 @@ public final class PlanningPage implements ConfigPage {
     }
 
     private List<NumberInput> fields() {
-        return List.of(minimum, target, margin, importTolerance, minWindow);
+        return List.of(margin, importTolerance, minWindow);
     }
 
     private FieldRow row(ConfigSetting setting, TextKey name, TextKey hint, Input input) {

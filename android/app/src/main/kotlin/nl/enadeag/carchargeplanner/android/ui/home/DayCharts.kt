@@ -2,7 +2,6 @@ package nl.enadeag.carchargeplanner.android.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,9 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,7 +36,6 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -48,25 +43,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import kotlin.math.max
-import kotlin.math.roundToInt
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.ui.LocalSourceColours
 import nl.enadeag.carchargeplanner.android.ui.SourceColours
-import nl.enadeag.carchargeplanner.android.ui.components.AppButton
-import nl.enadeag.carchargeplanner.engine.dashboard.ChargeLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.DashboardDay
 
 /** The tick labels the chart's time axis shows, for the tests: what is drawn has no semantics of its own. */
 internal val AxisLabels = SemanticsPropertyKey<List<String>>("AxisLabels")
 private var SemanticsPropertyReceiver.axisLabels by AxisLabels
-
-/** The battery bar's drawing, for the tests, which measure its words against it. */
-internal const val BATTERY_BAR = "battery bar"
 
 /** The least height of the chart, so that a narrow column still shows its curve. */
 private val MIN_CHART_HEIGHT = 160.dp
@@ -85,42 +72,6 @@ internal fun SolarCard(day: DashboardDay, words: DashboardWords) {
         Legend(colours)
         SolarCanvas(day, words, colours)
         Text(words.chart(day), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-/** Today's way into the entry of the battery level, at the end of its battery card. */
-internal class BatteryAction(val open: () -> Unit, val focus: FocusRequester)
-
-/**
- * A day's battery, as the desktop's bar: the level at the start, the level after charging outlined beyond it, and
- * marks at the minimum and target charge levels with their words under them; the levels in words above it. Today's
- * card has one more line on a day with a departure with a distance, the level at the departure, and today's one ends
- * with the button that opens the entry of the level the car shows.
- *
- * @param update the button that opens the entry of the level; null on a day whose level cannot be entered, any but
- *     today
- */
-@Composable
-internal fun BatteryCard(day: DashboardDay, levels: ChargeLevels, words: DashboardWords,
-    update: BatteryAction? = null) {
-    val colours = LocalSourceColours.current.chart
-    ChartCard(colours) {
-        Text(stringResource(R.string.battery_heading), style = MaterialTheme.typography.titleMedium)
-        Text(words.batteryLevels(day.battery()), style = MaterialTheme.typography.titleMedium, color = colours.carText)
-        BatteryBar(day, levels, words, colours)
-        val departure = words.departure(day.battery())
-        if (departure.isNotEmpty()) {
-            Text(departure, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (update != null) {
-            // filled, so its words stand on Material's own button colours, whatever the card's fixed ground; it may
-            // take the focus also in touch mode, where a button takes none, so the focus comes back to it when the
-            // entry closes
-            AppButton(onClick = update.open,
-                modifier = Modifier.focusProperties { canFocus = true }.focusRequester(update.focus)) {
-                Text(stringResource(R.string.battery_update))
-            }
-        }
     }
 }
 
@@ -196,54 +147,12 @@ private fun SolarPlot(day: DashboardDay, words: DashboardWords, colours: SourceC
     }
 }
 
-/** The bar, as wide as the column, with the words of its marks under it, on a second line when they would overlap. */
-@Composable
-private fun BatteryBar(day: DashboardDay, levels: ChargeLevels, words: DashboardWords, colours: SourceColours.Chart) {
-    LeftToRight {
-        BatteryBarDrawing(day, levels, words, colours)
-    }
-}
-
-@Composable
-private fun BatteryBarDrawing(day: DashboardDay, levels: ChargeLevels, words: DashboardWords,
-    colours: SourceColours.Chart) {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelSmall.copy(color = colours.muted)
-    val minimumText = words.minimum(levels)
-    val targetText = words.target(levels)
-    val minimum = remember(measurer, style, minimumText) { measurer.measure(minimumText, style) }
-    val target = remember(measurer, style, targetText) { measurer.measure(targetText, style) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val width = constraints.maxWidth.toFloat()
-        val layout = remember(day.battery(), levels, width, minimum, target, density.density) {
-            BatteryBarLayout.of(day.battery(), levels, width, minimum.size.width.toFloat(),
-                target.size.width.toFloat(), max(minimum.size.height, target.size.height).toFloat(),
-                density.density)
-        }
-        val height = with(density) { layout.height.toDp() }
-        Box(Modifier.fillMaxWidth().height(height)) {
-            Spacer(Modifier.fillMaxWidth().height(height).testTag(BATTERY_BAR).drawn(layout.shapes, colours))
-            MarkLabel(minimumText, layout.minimum, layout.labelTop(layout.minimum), style.color)
-            MarkLabel(targetText, layout.target, layout.labelTop(layout.target), style.color)
-        }
-    }
-}
-
 /**
- * The charts' drawings run left to right in every language, as their hours and levels do, so the words placed over
- * them are too.
+ * The chart's drawing runs left to right in every language, as its hours do, so the words placed over it are too.
  */
 @Composable
 private fun LeftToRight(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
-}
-
-/** A mark's words, shown as text over the bar's drawing. */
-@Composable
-private fun MarkLabel(text: String, mark: BatteryBarLayout.Mark, top: Float, colour: Color) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = colour, maxLines = 1, softWrap = false,
-        modifier = Modifier.offset { IntOffset(mark.labelLeft.roundToInt(), top.roundToInt()) })
 }
 
 /**

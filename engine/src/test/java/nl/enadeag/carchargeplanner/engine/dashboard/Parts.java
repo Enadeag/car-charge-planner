@@ -1,6 +1,5 @@
 package nl.enadeag.carchargeplanner.engine.dashboard;
 
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.ProviderId;
 import nl.enadeag.carchargeplanner.engine.forecast.ForecastSource;
 import nl.enadeag.carchargeplanner.engine.forecast.Freshness;
@@ -11,15 +10,14 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
-/** A plan's parts for the tests that need only its days: an entered level, no advice and no away periods. */
+/** A plan's parts for the tests that need only its days: no away periods. */
 final class Parts {
 
     private Parts() {
     }
 
     static PlanParts of(Instant madeAt, ZoneId zone, List<DayPlan> days, double baseloadKw) {
-        return new PlanParts(madeAt, zone, days, baseloadKw, new Percent(50), false, Optional.empty(),
-                new Percent(20), new Percent(80), List.of(), source(madeAt));
+        return new PlanParts(madeAt, zone, days, baseloadKw, List.of(), source(madeAt));
     }
 
     /** A fresh forecast of the primary provider, fetched at a moment, which no provider refused a key for. */

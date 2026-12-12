@@ -4,9 +4,9 @@ import java.time.ZoneId;
 
 /**
  * Something the engine tells the owner, which the desktop app shows as a notification: a charge window that starts
- * soon, or the battery check before a departure with a distance.
+ * soon.
  */
-public sealed interface Notice permits Announcement, BatteryCheck {
+public sealed interface Notice permits Announcement {
 
     /**
      * The time zone the notice's times are meant in.

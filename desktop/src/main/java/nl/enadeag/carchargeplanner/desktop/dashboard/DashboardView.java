@@ -1,9 +1,7 @@
 package nl.enadeag.carchargeplanner.desktop.dashboard;
 
-import nl.enadeag.carchargeplanner.desktop.dashboard.advice.GridAdviceCard;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.away.OneOffAwayCard;
-import nl.enadeag.carchargeplanner.desktop.dashboard.battery.BatteryCard;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayModel;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayScroll;
 import nl.enadeag.carchargeplanner.desktop.dashboard.day.DayTabs;
@@ -17,7 +15,6 @@ import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod;
 import java.time.InstantSource;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.Scene;
@@ -39,7 +36,6 @@ final class DashboardView extends VBox {
     private final Button detach = new Button();
     private final Runnable contentChanged;
     private final SolarCard solar;
-    private final BatteryCard battery;
     private final OneOffAwayCard away;
     private final String appName;
     private List<DayModel> days = List.of();
@@ -53,7 +49,6 @@ final class DashboardView extends VBox {
     /** The tallest day at {@code measuredWidth}; stale after a new plan. */
     private double tallest;
     private double measuredWidth = -1;
-    private boolean batteryEnters;
     /** Tells the clock once the away card accepts changes; null before. */
     private InstantSource awayClock;
     private Runnable setUp = () -> { };
@@ -76,7 +71,6 @@ final class DashboardView extends VBox {
         this.footer = new DashboardFooter(messages);
         this.contentChanged = contentChanged;
         this.solar = new SolarCard(reducedMotion, messages);
-        this.battery = new BatteryCard(reducedMotion, messages);
         this.away = new OneOffAwayCard(contentChanged, messages);
         var title = new Label(appName);
         title.getStyleClass().add("app-title");
@@ -166,14 +160,6 @@ final class DashboardView extends VBox {
     }
 
     /**
-     * @param handler gets the level the owner saved, in percent from 0 to 100, on the JavaFX thread
-     */
-    void onBatteryEntered(IntConsumer handler) {
-        batteryEnters = true;
-        battery.onEntered(handler);
-    }
-
-    /**
      * Lets the owner add and remove away periods for specific days, on the away card below each day; without this
      * the card is not shown.
      *
@@ -252,8 +238,8 @@ final class DashboardView extends VBox {
     }
 
     /**
-     * Above the day card come the warnings about refused API keys, if any. Below the day card comes the grid advice
-     * the day carries. The charts follow, and the away periods last. Another day does not resize the popup or window:
+     * Above the day card come the warnings about refused API keys, if any. The chart follows the day card, and the away
+     * periods come last. Another day does not resize the popup or window:
      * see {@link #tallestHeight}.
      */
     private void showDay(int index) {
@@ -264,10 +250,8 @@ final class DashboardView extends VBox {
         }
         var day = days.get(Math.clamp(index, 0, days.size() - 1));
         var page = page(new DayCard(day));
-        day.gridAdvice().ifPresent(grid -> page.getChildren().add(new GridAdviceCard(grid)));
         solar.show(day.curve());
-        battery.show(day.battery());
-        page.getChildren().addAll(solar, battery);
+        page.getChildren().add(solar);
         if (away.acceptsChanges() && awayPeriods != null) {
             away.show(day, awayPeriods);
             page.getChildren().add(away);
@@ -296,9 +280,6 @@ final class DashboardView extends VBox {
 
     private double measureDays(double width) {
         var copy = new DashboardView(() -> { }, () -> { }, new SimpleBooleanProperty(true), appName, messages);
-        if (batteryEnters) {
-            copy.onBatteryEntered(_ -> { });
-        }
         if (awayClock != null) {
             copy.onOneOffAwayChange(_ -> { }, _ -> { }, awayClock);
         }
@@ -316,15 +297,6 @@ final class DashboardView extends VBox {
             most = Math.max(most, copy.prefHeight(width));
         }
         return most;
-    }
-
-    /**
-     * Shows today with the entry of the battery level open and the focus in it; only today, as the level is today's.
-     * Nothing opens while the dashboard cannot send the level anywhere, or shows no plan.
-     */
-    void enterBatteryLevel() {
-        selectDay(0);
-        battery.enterLevel();
     }
 
     /** The day's or the message's page: the warnings about refused API keys first, if any, then the card. */

@@ -2,30 +2,22 @@ package nl.enadeag.carchargeplanner.desktop.settings.car;
 
 import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.settings.page.ConfigPage;
-import nl.enadeag.carchargeplanner.desktop.settings.page.Fold;
 import nl.enadeag.carchargeplanner.desktop.settings.page.NoConfigCard;
 import nl.enadeag.carchargeplanner.desktop.settings.page.PageView;
 import nl.enadeag.carchargeplanner.desktop.text.Messages;
-import nl.enadeag.carchargeplanner.desktop.text.TextKey;
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
 import java.util.Optional;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/**
- * The car, with typical values on request, and under "More settings" the house's own use, with a typical value of its
- * own. The fold is closed each time the page loads, and opens while one of its fields
- * shows a problem.
- */
+/** The house's own use, with a typical value on request. */
 public final class CarHousePage implements ConfigPage {
 
     private final Messages messages;
     private final PageView view;
-    private final CarCard car;
     private final HouseCard house;
-    private final Fold more;
-    private final VBox moreCard;
+    private final VBox houseCard;
 
     /**
      * Makes the page, empty until {@link #load(EngineConfig)}.
@@ -35,11 +27,9 @@ public final class CarHousePage implements ConfigPage {
     public CarHousePage(Messages messages) {
         this.messages = messages;
         this.view = new PageView(messages.text(Category.CAR_HOUSE.title()));
-        car = new CarCard(messages);
         house = new HouseCard(messages);
-        more = new Fold(messages.text(TextKey.MORE_SETTINGS), house.rows().toArray(Node[]::new));
-        moreCard = new VBox(more);
-        moreCard.getStyleClass().addAll("card", "settings-card");
+        houseCard = new VBox(house.rows().toArray(Node[]::new));
+        houseCard.getStyleClass().addAll("card", "settings-card");
     }
 
     @Override
@@ -54,22 +44,18 @@ public final class CarHousePage implements ConfigPage {
 
     @Override
     public void onChange(Runnable action) {
-        car.onChange(action);
         house.onChange(action);
     }
 
     @Override
     public boolean isChanged() {
-        return car.isChanged() || house.isChanged();
+        return house.isChanged();
     }
 
     @Override
     public void load(EngineConfig config) {
         house.load(config);
-        car.load(config);
-        more.holdOpen(false);
-        more.setOpen(false);
-        view.show(car.view(), moreCard);
+        view.show(houseCard);
     }
 
     @Override
@@ -79,15 +65,11 @@ public final class CarHousePage implements ConfigPage {
 
     @Override
     public Optional<EngineConfig> read(EngineConfig config) {
-        return car.read(config).flatMap(house::read);
+        return house.read(config);
     }
 
-    /** Both cards are checked, so each shows its own problems; the fold opens to show one of its fields'. */
     @Override
     public boolean showProblems() {
-        var carRefused = car.showProblems();
-        var houseRefused = house.showProblems();
-        more.holdOpen(houseRefused);
-        return carRefused || houseRefused;
+        return house.showProblems();
     }
 }

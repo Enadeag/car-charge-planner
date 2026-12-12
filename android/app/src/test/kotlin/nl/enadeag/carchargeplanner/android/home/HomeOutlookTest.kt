@@ -348,7 +348,7 @@ class HomeOutlookTest {
         runCurrent()
         assertThat(home.state.value).isEqualTo(shown)
         assertThat(home.refreshing.value).isTrue()
-        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()), assumed = false)
+        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()))
         answer(1, later)
 
         assertThat(home.state.value).isEqualTo(HomeOutlook.State.Planned(Dashboard.of(later, listOf())))
@@ -370,7 +370,7 @@ class HomeOutlookTest {
         answer(1, Plans.planned(today.atTime(8, 30).atZone(zone), listOf(listOf())))
         assertThat(home.state.value).isEqualTo(shown)
         assertThat(home.refreshing.value).isTrue()
-        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()), assumed = false)
+        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()))
         answer(2, later)
         assertThat(home.state.value).isEqualTo(HomeOutlook.State.Planned(Dashboard.of(later, listOf())))
     }
@@ -403,7 +403,7 @@ class HomeOutlookTest {
         assertThat(home.refreshing.value).isTrue()
         assertThat(access.outlooks).hasSize(2)
         access.away = listOf(tomorrow)
-        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()), assumed = false)
+        val later = Plans.planned(today.atTime(9, 0).atZone(zone), listOf(listOf()))
         answer(1, later)
         assertThat(home.state.value).isEqualTo(HomeOutlook.State.Planned(Dashboard.of(later, listOf(tomorrow))))
     }

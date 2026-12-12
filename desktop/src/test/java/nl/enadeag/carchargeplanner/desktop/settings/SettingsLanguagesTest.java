@@ -77,7 +77,7 @@ class SettingsLanguagesTest {
 
         var problems = Fx.call(() -> {
             var found = everyCategory(view);
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "95");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "0");
             SettingsFixture.save(view);
             view.cancel();
             found.addAll(everyCategory(view));
@@ -139,7 +139,7 @@ class SettingsLanguagesTest {
 
         var problems = Fx.call(() -> {
             var found = everyCategory(view);
-            settings.type(view, TextKey.FIELD_MINIMUM_CHARGE, "95");
+            settings.type(view, TextKey.FIELD_MIN_WINDOW, "0");
             SettingsFixture.save(view);
             view.cancel();
             found.addAll(everyCategory(view));

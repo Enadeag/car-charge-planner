@@ -5,12 +5,9 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,11 +24,11 @@ import nl.enadeag.carchargeplanner.android.store.StartState
 import nl.enadeag.carchargeplanner.android.ui.notify.Notifications
 import nl.enadeag.carchargeplanner.android.ui.notify.createNoticeChannels
 import nl.enadeag.carchargeplanner.android.ui.text
-import nl.enadeag.carchargeplanner.engine.away.OneOffAwayPeriod
 import nl.enadeag.carchargeplanner.engine.config.EngineConfig
-import nl.enadeag.carchargeplanner.engine.config.Percent
+import nl.enadeag.carchargeplanner.engine.config.Phases
 import nl.enadeag.carchargeplanner.engine.config.ProviderId
-import nl.enadeag.carchargeplanner.engine.notify.BatteryCheck
+import nl.enadeag.carchargeplanner.engine.notify.Announcement
+import nl.enadeag.carchargeplanner.engine.plan.Window
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Rule
@@ -68,14 +65,11 @@ class MainActivityTapsTest {
         scenario?.close()
     }
 
-    private fun tap(action: String?) = Intent().setComponent(MainActivity.noticeTap(app)).setAction(action)
+    private fun tap() = Intent().setComponent(MainActivity.noticeTap(app)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** What any app may send: the activity the launcher starts, with a notification's data. */
+    private fun forged(tag: String) = Intent(app, MainActivity::class.java).setData(MainActivity.noticeUri(tag))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    /** What any app may send: the activity the launcher starts, with a notification's data and action. */
-    private fun forged(tag: String) = Intent(app, MainActivity::class.java).setAction(MainActivity.OPEN_BATTERY_ENTRY)
-        .setData(MainActivity.noticeUri(tag)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    private fun battery() = tap(MainActivity.OPEN_BATTERY_ENTRY)
 
     private fun launch(intent: Intent) {
         scenario = ActivityScenario.launch(intent)
@@ -91,138 +85,82 @@ class MainActivityTapsTest {
         compose.onAllNodesWithText(text(R.string.day_window)).onFirst().assertExists()
     }
 
-    private fun entry() = compose.onNode(isDialog())
-
-    /** Posts a battery check for a departure, as the engine would, and gives back its notification. */
-    private fun batteryCheck(departure: Instant): Notification {
+    /** Announces a solar window that starts then, as the engine would, and gives back its notification. */
+    private fun announced(start: Instant): Notification {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         createNoticeChannels(app)
-        val away = OneOffAwayPeriod(departure, departure.plus(Duration.ofHours(8))).withDistance(240)
-        Notifications(app, Clock.fixed(departure.minus(Duration.ofHours(2)), ZoneOffset.UTC))
-            .announce(BatteryCheck(away, Percent(40.0), zone))
-        return shadowOf(manager).getNotification("battery_check:${departure.epochSecond}", 0)
+        val window = Window(start, start.plus(Duration.ofHours(2)), 10, 2.3, 4.6, 0.0)
+        Notifications(app, Clock.fixed(start.minus(Duration.ofMinutes(15)), ZoneOffset.UTC))
+            .announce(Announcement(window, zone, Phases.ONE))
+        return shadowOf(manager).getNotification(tagOf(start), 0)
     }
 
-    private fun actionOf(notification: Notification): Intent =
-        shadowOf(notification.actions[0].actionIntent).savedIntent
+    private fun tagOf(start: Instant) = "solar_window:${start.epochSecond}"
+
+    private fun intentOf(notification: Notification): Intent = shadowOf(notification.contentIntent).savedIntent
 
     @Test
-    fun aBatteryChecksTapFromAClosedAppOpensTheBatteryEntryOnTheHome() {
-        launch(battery())
-        planned()
-
-        entry().assertExists()
-        compose.onNodeWithText(text(R.string.battery_entry_title)).assertExists()
-    }
-
-    @Test
-    fun theTapIsFollowedOnceNotAgainWhenThePhoneTurns() {
-        launch(battery())
-        planned()
-        compose.onNodeWithText(text(R.string.action_cancel)).performClick()
-        compose.waitForIdle()
-        entry().assertDoesNotExist()
-
-        scenario!!.recreate()
-        compose.waitForIdle()
-
-        entry().assertDoesNotExist()
-    }
-
-    @Test
-    fun theAppOpenedFromTheRecentAppsWithTheTapsIntentOpensNoEntry() {
-        launch(battery().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY))
-        planned()
-
-        entry().assertDoesNotExist()
-    }
-
-    @Test
-    fun aBatteryChecksActionTakesItsNotificationAwayAndNoOther() {
+    fun aTapTakesItsNotificationAwayAndNoOther() {
         val first = Instant.parse("2026-06-07T12:00:00Z")
         val second = first.plus(Duration.ofDays(1))
-        val tapped = batteryCheck(first)
-        batteryCheck(second)
+        val tapped = announced(first)
+        announced(second)
 
-        launch(actionOf(tapped))
+        launch(intentOf(tapped))
         planned()
 
-        entry().assertExists()
-        assertThat(shadowOf(manager).getNotification("battery_check:${first.epochSecond}", 0)).isNull()
-        assertThat(shadowOf(manager).getNotification("battery_check:${second.epochSecond}", 0)).isNotNull()
+        assertThat(shadowOf(manager).getNotification(tagOf(first), 0)).isNull()
+        assertThat(shadowOf(manager).getNotification(tagOf(second), 0)).isNotNull()
     }
 
     @Test
     fun theAppOpenedFromTheRecentAppsLeavesANewerNotificationUnderTheSameTag() {
-        val departure = Instant.parse("2026-06-07T12:00:00Z")
-        val intent = actionOf(batteryCheck(departure))
+        val start = Instant.parse("2026-06-07T12:00:00Z")
+        val intent = intentOf(announced(start))
 
         launch(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY))
         planned()
 
-        assertThat(shadowOf(manager).getNotification("battery_check:${departure.epochSecond}", 0)).isNotNull()
+        assertThat(shadowOf(manager).getNotification(tagOf(start), 0)).isNotNull()
     }
 
     @Test
     fun anIntentWhoseDataIsNoNoticeTakesNoNotificationAway() {
-        val departure = Instant.parse("2026-06-07T12:00:00Z")
-        val tag = "battery_check:${departure.epochSecond}"
-        batteryCheck(departure)
+        val start = Instant.parse("2026-06-07T12:00:00Z")
+        announced(start)
 
         // the same words as a notice's tag, under another scheme
-        launch(tap(null).setData(Uri.fromParts("other", tag, null)))
+        launch(tap().setData(Uri.fromParts("other", tagOf(start), null)))
         planned()
 
-        assertThat(shadowOf(manager).getNotification(tag, 0)).isNotNull()
+        assertThat(shadowOf(manager).getNotification(tagOf(start), 0)).isNotNull()
     }
 
     @Test
-    fun aBatteryChecksIntentToTheLaunchersActivityTakesNoNotificationAwayAndOpensNoEntry() {
-        val departure = Instant.parse("2026-06-07T12:00:00Z")
-        val tag = "battery_check:${departure.epochSecond}"
-        batteryCheck(departure)
+    fun anIntentToTheLaunchersActivityTakesNoNotificationAway() {
+        val start = Instant.parse("2026-06-07T12:00:00Z")
+        announced(start)
 
-        launch(forged(tag))
+        launch(forged(tagOf(start)))
         planned()
 
-        entry().assertDoesNotExist()
-        assertThat(shadowOf(manager).getNotification(tag, 0)).isNotNull()
+        assertThat(shadowOf(manager).getNotification(tagOf(start), 0)).isNotNull()
     }
 
     @Test
-    fun aBatteryChecksIntentToTheLaunchersActivityWhileTheHomeIsShownOpensNoEntry() {
-        val departure = Instant.parse("2026-06-07T12:00:00Z")
-        val tag = "battery_check:${departure.epochSecond}"
-        batteryCheck(departure)
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+    fun aTapWhileTheHomeIsShownTakesItsNotificationAwayInTheActivityShown() {
+        val start = Instant.parse("2026-06-07T12:00:00Z")
+        val intent = intentOf(announced(start))
+        val controller = Robolectric.buildActivity(MainActivity::class.java, tap()).setup()
         planned()
 
-        controller.newIntent(forged(tag))
+        controller.newIntent(forged(tagOf(start)))
         compose.waitForIdle()
+        assertThat(shadowOf(manager).getNotification(tagOf(start), 0)).isNotNull()
 
-        entry().assertDoesNotExist()
-        assertThat(shadowOf(manager).getNotification(tag, 0)).isNotNull()
-        controller.pause().stop().destroy()
-    }
-
-    @Test
-    fun aDashboardsTapOpensNoEntry() {
-        launch(tap(null))
-        planned()
-
-        entry().assertDoesNotExist()
-    }
-
-    @Test
-    fun aBatteryChecksTapWhileTheHomeIsShownOpensTheEntryInTheActivityShown() {
-        val controller = Robolectric.buildActivity(MainActivity::class.java, tap(null)).setup()
-        planned()
-        entry().assertDoesNotExist()
-
-        controller.newIntent(battery())
+        controller.newIntent(intent)
         compose.waitForIdle()
-
-        entry().assertExists()
+        assertThat(shadowOf(manager).getNotification(tagOf(start), 0)).isNull()
         controller.pause().stop().destroy()
     }
 }

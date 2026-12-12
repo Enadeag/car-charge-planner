@@ -15,16 +15,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import nl.enadeag.carchargeplanner.android.R
 import nl.enadeag.carchargeplanner.android.afterTheSystemEndedTheApp
-import nl.enadeag.carchargeplanner.android.form.NumberText
 import nl.enadeag.carchargeplanner.android.home.AwayEntry
-import nl.enadeag.carchargeplanner.android.home.BatteryEntry
 import nl.enadeag.carchargeplanner.android.home.HomeNotice
 import nl.enadeag.carchargeplanner.android.home.HomeOutlook
 import nl.enadeag.carchargeplanner.android.store.FakeEngineAccess
@@ -72,11 +69,10 @@ class SavedBeforeAnyPlanScreenTest {
     private fun show(kept: SavedStateHandle) {
         Settings.System.putString(compose.activity.contentResolver, Settings.System.TIME_12_24, "24")
         val outlook = HomeOutlook(access, scope, clock) { }
-        val battery = BatteryEntry(kept, NumberText(Locale.ENGLISH), access, scope) { }
         val away = AwayEntry(kept, access, scope, clock, outlook::awayChanged)
         val notice = HomeNotice(Saves(access, scope), scope) { }
         compose.setContent {
-            AppTheme { HomeScreen(outlook, notice, battery, away, { tokyo }, allowedCard(scope)) { } }
+            AppTheme { HomeScreen(outlook, notice, away, { tokyo }, allowedCard(scope)) { } }
         }
         compose.waitForIdle()
     }

@@ -166,7 +166,7 @@ final class ConfigFields {
 
     /**
      * Makes a value from what was read, giving a check that refuses it the place of this object, as in
-     * {@code system.car: usableBatteryKwh must be more than 0}.
+     * {@code system.charger: maxAmps must be at least minAmps}.
      *
      * @param make makes the value; its {@link IllegalArgumentException} says what is wrong
      */
@@ -180,7 +180,7 @@ final class ConfigFields {
 
     /**
      * Makes a value from one of the values read, giving a check that refuses it the place of that value, as in
-     * {@code planning.minimumPct: a percentage must be from 0 to 100, not -1.0}.
+     * {@code system.house.baseloadKw: baseloadKw must not be negative}.
      *
      * @param make makes the value; its {@link IllegalArgumentException} says what is wrong
      */

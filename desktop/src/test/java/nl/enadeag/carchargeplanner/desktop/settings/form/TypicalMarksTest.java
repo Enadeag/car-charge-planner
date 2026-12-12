@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 class TypicalMarksTest {
 
-    private static final Set<ConfigSetting> FOLLOWED = Set.of(ConfigSetting.CAR_BATTERY,
-            ConfigSetting.CAR_CONSUMPTION, ConfigSetting.CAR_DAILY_DISTANCE);
+    private static final Set<ConfigSetting> FOLLOWED = Set.of(ConfigSetting.CHARGER_VOLTAGE,
+            ConfigSetting.CHARGER_EFFICIENCY, ConfigSetting.CHARGER_PHASES);
 
     private final TypicalMarks typicalMarks = new TypicalMarks();
     private final StringBuilder filled = new StringBuilder();
@@ -29,30 +29,30 @@ class TypicalMarksTest {
 
     @Test
     void loadingMarksTheStoredTypicalValuesOfThisCardOnly() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.HOUSE_BASELOAD), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.HOUSE_BASELOAD), fill("stored"));
 
         assertThat(filled).hasToString("stored");
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CAR_BATTERY);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_VOLTAGE);
         assertThat(typicalMarks.isChanged()).isFalse();
     }
 
     @Test
     void anEditOfTheOwnersTakesItsMarkAway() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.CAR_CONSUMPTION), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
 
-        typicalMarks.edited(ConfigSetting.CAR_BATTERY);
+        typicalMarks.edited(ConfigSetting.CHARGER_VOLTAGE);
 
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_EFFICIENCY);
         assertThat(typicalMarks.isChanged()).isTrue();
     }
 
     @Test
     void anEditOfAnUnmarkedFieldChangesNoMark() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_CONSUMPTION), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
 
-        typicalMarks.edited(ConfigSetting.CAR_BATTERY);
+        typicalMarks.edited(ConfigSetting.CHARGER_VOLTAGE);
 
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CAR_CONSUMPTION);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_EFFICIENCY);
         assertThat(typicalMarks.isChanged()).isFalse();
     }
 
@@ -69,48 +69,48 @@ class TypicalMarksTest {
 
     @Test
     void askingForSomeTypicalValuesMarksTheFollowedOnesOfThemAndKeepsTheOtherMarks() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_DAILY_DISTANCE), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_PHASES), fill("stored"));
 
-        typicalMarks.useTypical(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.HOUSE_BASELOAD), fill(", typical"));
+        typicalMarks.useTypical(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.HOUSE_BASELOAD), fill(", typical"));
 
         assertThat(filled).hasToString("stored, typical");
-        assertThat(typicalMarks.marked()).containsExactlyInAnyOrder(ConfigSetting.CAR_BATTERY,
-                ConfigSetting.CAR_DAILY_DISTANCE);
+        assertThat(typicalMarks.marked()).containsExactlyInAnyOrder(ConfigSetting.CHARGER_VOLTAGE,
+                ConfigSetting.CHARGER_PHASES);
     }
 
     @Test
     void afterAFailedFillAnEditCountsAgain() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_CONSUMPTION), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_EFFICIENCY), fill("stored"));
 
         assertThatIllegalStateException().isThrownBy(() -> typicalMarks.useTypical(() -> {
             throw new IllegalStateException("failed");
         }));
-        typicalMarks.edited(ConfigSetting.CAR_CONSUMPTION);
+        typicalMarks.edited(ConfigSetting.CHARGER_EFFICIENCY);
 
         assertThat(typicalMarks.marked()).isEmpty();
     }
 
     @Test
     void theStoredTypicalSettingsTakeThisCardsMarksInPlaceOfItsOwn() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_BATTERY), fill("stored"));
-        typicalMarks.edited(ConfigSetting.CAR_BATTERY);
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE), fill("stored"));
+        typicalMarks.edited(ConfigSetting.CHARGER_VOLTAGE);
         typicalMarks.useTypical(fill(", typical"));
-        typicalMarks.edited(ConfigSetting.CAR_DAILY_DISTANCE);
+        typicalMarks.edited(ConfigSetting.CHARGER_PHASES);
 
-        var applied = typicalMarks.appliedTo(Set.of(ConfigSetting.CAR_BATTERY, ConfigSetting.HOUSE_BASELOAD));
+        var applied = typicalMarks.appliedTo(Set.of(ConfigSetting.CHARGER_VOLTAGE, ConfigSetting.HOUSE_BASELOAD));
 
-        assertThat(applied).containsExactlyInAnyOrder(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CAR_BATTERY,
-                ConfigSetting.CAR_CONSUMPTION);
+        assertThat(applied).containsExactlyInAnyOrder(ConfigSetting.HOUSE_BASELOAD, ConfigSetting.CHARGER_VOLTAGE,
+                ConfigSetting.CHARGER_EFFICIENCY);
     }
 
     @Test
     void loadingAgainMakesTheNewMarksTheStoredOnes() {
-        typicalMarks.load(Set.of(ConfigSetting.CAR_BATTERY), fill("stored"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_VOLTAGE), fill("stored"));
         typicalMarks.useTypical(fill(", typical"));
 
-        typicalMarks.load(Set.of(ConfigSetting.CAR_DAILY_DISTANCE), fill(", saved"));
+        typicalMarks.load(Set.of(ConfigSetting.CHARGER_PHASES), fill(", saved"));
 
         assertThat(typicalMarks.isChanged()).isFalse();
-        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CAR_DAILY_DISTANCE);
+        assertThat(typicalMarks.marked()).containsExactly(ConfigSetting.CHARGER_PHASES);
     }
 }

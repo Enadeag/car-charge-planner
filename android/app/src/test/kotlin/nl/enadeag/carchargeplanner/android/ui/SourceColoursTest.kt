@@ -1,9 +1,7 @@
 package nl.enadeag.carchargeplanner.android.ui
 
-import java.util.Optional
 import nl.enadeag.carchargeplanner.android.ui.home.SourceFigure
 import nl.enadeag.carchargeplanner.engine.config.Percent
-import nl.enadeag.carchargeplanner.engine.dashboard.BatteryLevels
 import nl.enadeag.carchargeplanner.engine.dashboard.EnergySource
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
@@ -45,8 +43,6 @@ class SourceColoursTest {
         val colours = SourceColours.of(dark)
 
         assertThat(colours.of(SourceFigure.SolarShare(Percent(92.0)))).isEqualTo(colours.solar)
-        assertThat(colours.of(SourceFigure.Battery(
-            BatteryLevels(Percent(50.0), Percent(74.0), Optional.empty())))).isEqualTo(colours.car)
         assertThat(colours.of(SourceFigure.FromGrid(0.4))).isEqualTo(colours.grid)
     }
 

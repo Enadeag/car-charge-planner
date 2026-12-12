@@ -9,7 +9,6 @@ import nl.enadeag.carchargeplanner.desktop.settings.page.Category;
 import nl.enadeag.carchargeplanner.desktop.system.PosixFilePrivacy;
 import nl.enadeag.carchargeplanner.desktop.text.Language;
 import nl.enadeag.carchargeplanner.desktop.text.TextKey;
-import nl.enadeag.carchargeplanner.engine.config.Car;
 import nl.enadeag.carchargeplanner.engine.config.Charger;
 import nl.enadeag.carchargeplanner.engine.config.ConfigFile;
 import nl.enadeag.carchargeplanner.engine.config.Coordinates;
@@ -17,7 +16,6 @@ import nl.enadeag.carchargeplanner.engine.config.EngineConfig;
 import nl.enadeag.carchargeplanner.engine.config.House;
 import nl.enadeag.carchargeplanner.engine.config.PanelArray;
 import nl.enadeag.carchargeplanner.engine.config.PanelSize;
-import nl.enadeag.carchargeplanner.engine.config.Percent;
 import nl.enadeag.carchargeplanner.engine.config.Phases;
 import nl.enadeag.carchargeplanner.engine.config.PlanningPreferences;
 import nl.enadeag.carchargeplanner.engine.config.TypicalValues;
@@ -73,8 +71,8 @@ class EngineRulesTest {
         return new ConfigFile(settings.configPath, FILES, CLOCK).read();
     }
 
-    private static UnaryOperator<EngineConfig> car(Car car, House house) {
-        return config -> config.withSystem(config.system().withHouseAndCar(house, car), config.typical());
+    private static UnaryOperator<EngineConfig> house(House house) {
+        return config -> config.withSystem(config.system().withHouse(house), config.typical());
     }
 
     private String text(SettingsView view, TextKey field) throws Exception {
@@ -102,31 +100,27 @@ class EngineRulesTest {
     }
 
     @Test
-    void aCarAndAHouseBeyondTheDesktopsOldRangesShowAndAreSavedAsTheyAre() throws Exception {
-        var view = openWith(Language.ENGLISH, car(new Car(250, 100, 999), new House(25)));
+    void aHouseBeyondTheDesktopsOldRangeShowsAndIsSavedAsItIs() throws Exception {
+        var view = openWith(Language.ENGLISH, house(new House(25)));
 
-        assertThat(text(view, TextKey.FIELD_CAR_BATTERY)).isEqualTo("250.0");
-        assertThat(text(view, TextKey.FIELD_CAR_CONSUMPTION)).isEqualTo("100.0");
         assertThat(text(view, TextKey.FIELD_HOUSEHOLD_USE)).isEqualTo("600.0");
         assertThat(Fx.call(view::isChanged)).isFalse();
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_DAILY_DISTANCE, "998")).isTrue();
+        assertThat(typeAndSave(view, TextKey.FIELD_MIN_WINDOW, "30")).isTrue();
 
-        assertThat(stored().system().car()).isEqualTo(new Car(250, 100, 998));
         assertThat(stored().system().house()).isEqualTo(new House(25));
     }
 
     @Test
     void planningPreferencesBeyondTheDesktopsOldRangesAreSavedAsTheyAre() throws Exception {
-        var planning = new PlanningPreferences(new Percent(30), new Percent(80), 0.005, 150, Duration.ofMinutes(2000),
-                Duration.ofMinutes(15));
+        var planning = new PlanningPreferences(0.005, 150, Duration.ofMinutes(2000), Duration.ofMinutes(15));
         var view = openWith(Language.ENGLISH, config -> config.withPlanning(planning));
 
         assertThat(text(view, TextKey.FIELD_MIN_WINDOW)).isEqualTo("2000");
         assertThat(text(view, TextKey.FIELD_IMPORT_TOLERANCE)).isEqualTo("150.00");
-        assertThat(typeAndSave(view, TextKey.FIELD_TARGET_CHARGE, "85")).isTrue();
+        assertThat(typeAndSave(view, TextKey.FIELD_MIN_WINDOW, "1999")).isTrue();
 
-        assertThat(stored().planning()).isEqualTo(new PlanningPreferences(new Percent(30), new Percent(85), 0.005, 150,
-                Duration.ofMinutes(2000), Duration.ofMinutes(15)));
+        assertThat(stored().planning()).isEqualTo(new PlanningPreferences(0.005, 150, Duration.ofMinutes(1999),
+                Duration.ofMinutes(15)));
     }
 
     @Test
@@ -135,7 +129,7 @@ class EngineRulesTest {
         var view = openWith(Language.ENGLISH,
                 config -> config.withSystem(config.system().withPanels(List.of(array)), config.typical()));
 
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "61")).isTrue();
+        assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "12")).isTrue();
 
         assertThat(stored().system().panels()).containsExactly(array);
     }
@@ -183,9 +177,9 @@ class EngineRulesTest {
         var view = openWith(Language.DUTCH, config -> config);
         var before = Files.readString(settings.configPath);
 
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "1.000")).isFalse();
+        assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "1.000")).isFalse();
 
-        assertThat(help(view, TextKey.FIELD_CAR_BATTERY))
+        assertThat(help(view, TextKey.FIELD_HOUSEHOLD_USE))
                 .startsWith("Typ het getal zonder scheidingsteken voor duizendtallen.");
         assertThat(settings.configPath).hasContent(before);
     }
@@ -193,15 +187,16 @@ class EngineRulesTest {
     @Test
     void aValueTheEngineRefusesIsShownWithItsLimitAndNothingIsWritten() throws Exception {
         var view = open();
+        Fx.run(() -> view.show(Category.CHARGER));
         var before = Files.readString(settings.configPath);
 
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "1001")).isFalse();
+        assertThat(typeAndSave(view, TextKey.FIELD_VOLTAGE, "401")).isFalse();
 
-        assertThat(help(view, TextKey.FIELD_CAR_BATTERY)).startsWith("Type a number from 1 to 1000.");
-        assertThat(text(view, TextKey.FIELD_CAR_BATTERY)).isEqualTo("1001.0");
+        assertThat(help(view, TextKey.FIELD_VOLTAGE)).startsWith("Type a number from 100 to 400.");
+        assertThat(text(view, TextKey.FIELD_VOLTAGE)).isEqualTo("401");
         assertThat(settings.configPath).hasContent(before);
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "1000")).isTrue();
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(1000);
+        assertThat(typeAndSave(view, TextKey.FIELD_VOLTAGE, "400")).isTrue();
+        assertThat(stored().system().charger().volts()).isEqualTo(400);
     }
 
     @Test
@@ -217,10 +212,10 @@ class EngineRulesTest {
     void aTextThatIsNotANumberIsRefusedRatherThanTakenForTheValueBefore() throws Exception {
         var view = open();
 
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "sixty")).isFalse();
+        assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "sixty")).isFalse();
 
-        assertThat(help(view, TextKey.FIELD_CAR_BATTERY)).startsWith("Type a number.");
-        assertThat(text(view, TextKey.FIELD_CAR_BATTERY)).as("left as typed").isEqualTo("sixty");
+        assertThat(help(view, TextKey.FIELD_HOUSEHOLD_USE)).startsWith("Type a number.");
+        assertThat(text(view, TextKey.FIELD_HOUSEHOLD_USE)).as("left as typed").isEqualTo("sixty");
     }
 
     @Test
@@ -240,40 +235,28 @@ class EngineRulesTest {
     void aCommaIsADecimalMarkInEnglishToo() throws Exception {
         var view = open();
 
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "62,5")).isTrue();
+        assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "12,5")).isTrue();
 
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(62.5);
+        assertThat(stored().system().house().baseloadKw()).isEqualTo(12.5 / 24);
     }
 
     @Test
     void aPointIsADecimalMarkInDutchToo() throws Exception {
         var dutch = openWith(Language.DUTCH, config -> config);
 
-        assertThat(typeAndSave(dutch, TextKey.FIELD_CAR_BATTERY, "0.5")).isFalse();
-        assertThat(help(dutch, TextKey.FIELD_CAR_BATTERY)).as("read as 0.5, not 5")
-                .startsWith("Typ een getal van 1 tot en met 1000.");
-        assertThat(typeAndSave(dutch, TextKey.FIELD_CAR_BATTERY, "64.5")).isTrue();
-        assertThat(stored().system().car().usableBatteryKwh()).isEqualTo(64.5);
+        assertThat(typeAndSave(dutch, TextKey.FIELD_HOUSEHOLD_USE, "0.5")).isTrue();
+        assertThat(stored().system().house().baseloadKw()).as("read as 0.5, not 5").isEqualTo(0.5 / 24);
     }
 
     @Test
     void aProblemGoesAsSoonAsItsFieldIsEdited() throws Exception {
         var view = open();
-        assertThat(typeAndSave(view, TextKey.FIELD_CAR_BATTERY, "0")).isFalse();
-        assertThat(help(view, TextKey.FIELD_CAR_BATTERY)).startsWith("Type a number from 1 to 1000.");
-
-        Fx.run(() -> settings.type(view, TextKey.FIELD_CAR_BATTERY, "1"));
-
-        assertThat(help(view, TextKey.FIELD_CAR_BATTERY)).doesNotContain("Type a number");
-    }
-
-    @Test
-    void aFoldedFieldThatIsRefusedOpensItsFoldWithItsLimit() throws Exception {
-        var view = open();
-
         assertThat(typeAndSave(view, TextKey.FIELD_HOUSEHOLD_USE, "-1")).isFalse();
         assertThat(help(view, TextKey.FIELD_HOUSEHOLD_USE)).startsWith("Type a number of 0 or more.");
-        assertThat(visible(view, TextKey.FIELD_HOUSEHOLD_USE)).isTrue();
+
+        Fx.run(() -> settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "1"));
+
+        assertThat(help(view, TextKey.FIELD_HOUSEHOLD_USE)).doesNotContain("Type a number");
     }
 
     @Test
@@ -305,15 +288,16 @@ class EngineRulesTest {
 
     @Test
     void theArrowsStopAtTheEnginesEndAndGoOnWhereItHasNone() throws Exception {
-        var view = openWith(Language.ENGLISH, car(new Car(999.5, 18, 40), new House(25)));
+        var view = openWith(Language.ENGLISH, config -> house(new House(25)).apply(config).withPlanning(
+                new PlanningPreferences(0.98, 0.2, Duration.ofMinutes(45), Duration.ofMinutes(15))));
 
         Fx.run(() -> {
-            spinner(view, TextKey.FIELD_CAR_BATTERY).increment();
-            spinner(view, TextKey.FIELD_CAR_BATTERY).increment();
+            spinner(view, TextKey.FIELD_MARGIN).increment();
+            spinner(view, TextKey.FIELD_MARGIN).increment();
             spinner(view, TextKey.FIELD_HOUSEHOLD_USE).increment();
         });
 
-        assertThat(text(view, TextKey.FIELD_CAR_BATTERY)).isEqualTo("1000.0");
+        assertThat(text(view, TextKey.FIELD_MARGIN)).isEqualTo("100");
         assertThat(text(view, TextKey.FIELD_HOUSEHOLD_USE)).isEqualTo("601.0");
         Fx.run(() -> {
             settings.type(view, TextKey.FIELD_MARGIN, "5");

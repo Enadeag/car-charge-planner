@@ -32,17 +32,9 @@ public final class OneOffAwayMapper {
      */
     public OneOffAwayModel map(List<ComingAway> coming) {
         var listed = coming.stream()
-                .map(away -> new OneOffAwayModel.Listed(away.period(), describe(away)))
+                .map(away -> new OneOffAwayModel.Listed(away.period(), times(away)))
                 .toList();
         return new OneOffAwayModel(zone, listed);
-    }
-
-    private String describe(ComingAway away) {
-        var text = times(away);
-        return away.period().distanceKm().isPresent()
-                ? messages.text(TextKey.ONE_OFF_LISTED_WITH_DISTANCE, text,
-                        messages.whole(away.period().distanceKm().getAsInt()))
-                : text;
     }
 
     private String times(ComingAway away) {
