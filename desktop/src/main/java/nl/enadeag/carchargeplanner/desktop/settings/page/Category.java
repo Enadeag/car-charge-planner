@@ -9,7 +9,7 @@ public enum Category {
     /** Where the home is, and its time zone. */
     LOCATION(TextKey.CATEGORY_LOCATION),
     /** The house's own use of power. */
-    CAR_HOUSE(TextKey.CATEGORY_CAR_HOUSE),
+    HOUSE(TextKey.CATEGORY_HOUSE),
     /** The wall charger. */
     CHARGER(TextKey.CATEGORY_CHARGER),
     /** The forecast providers and their API keys. */

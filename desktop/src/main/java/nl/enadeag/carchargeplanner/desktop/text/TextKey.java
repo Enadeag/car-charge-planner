@@ -383,8 +383,8 @@ public enum TextKey {
     CATEGORY_SOLAR,
     /** The category of the home's place and time zone. */
     CATEGORY_LOCATION,
-    /** The category of the car and the house's use. */
-    CATEGORY_CAR_HOUSE,
+    /** The category of the house's use. */
+    CATEGORY_HOUSE,
     /** The category of the charger. */
     CATEGORY_CHARGER,
     /** A highest current below the lowest. */

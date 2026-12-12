@@ -1,4 +1,4 @@
-package nl.enadeag.carchargeplanner.desktop.settings.car;
+package nl.enadeag.carchargeplanner.desktop.settings.house;
 
 import nl.enadeag.carchargeplanner.desktop.settings.field.FieldRow;
 import nl.enadeag.carchargeplanner.desktop.settings.field.NumberInput;

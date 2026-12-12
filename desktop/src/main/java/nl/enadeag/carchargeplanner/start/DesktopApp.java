@@ -32,7 +32,7 @@ import nl.enadeag.carchargeplanner.engine.store.PrivateFiles;
 import nl.enadeag.carchargeplanner.host.AppName;
 import nl.enadeag.carchargeplanner.host.DataLocation;
 import nl.enadeag.carchargeplanner.host.Host;
-import nl.enadeag.carchargeplanner.host.SecretsLocation;
+import nl.enadeag.carchargeplanner.host.Os;
 import nl.enadeag.carchargeplanner.instance.InstanceCommand;
 import nl.enadeag.carchargeplanner.instance.SingleInstance;
 import nl.enadeag.carchargeplanner.logging.AppLog;
@@ -163,8 +163,10 @@ public final class DesktopApp {
         closing.add("the notifications", notifications::close);
         var trayPresenter = new TrayPresenter(tray, language);
 
-        var secretsFile = new SecretsFile(SecretsLocation.moveFromOldPlace(host.os(), configPath, dataFolder, files),
-                files, Clock.systemUTC());
+        // on Windows in the local data folder, as a roaming profile would copy the roaming one to other computers
+        var secretsPath = host.os() == Os.WINDOWS ? dataFolder.resolve("secrets.json")
+                : configPath.resolveSibling("secrets.json");
+        var secretsFile = new SecretsFile(secretsPath, files, Clock.systemUTC());
         // folders made before the app made its folders private; a folder named with --config= stays as it is
         files.tighten(appSettingsFile.path().toAbsolutePath().getParent());
         var texts = new AnnouncementTexts(language);

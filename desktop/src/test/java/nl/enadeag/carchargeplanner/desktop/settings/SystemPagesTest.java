@@ -756,7 +756,7 @@ class SystemPagesTest {
         var view = openFinding(UTRECHT);
 
         Fx.call(() -> {
-            view.show(Category.CAR_HOUSE);
+            view.show(Category.HOUSE);
             settings.type(view, TextKey.FIELD_HOUSEHOLD_USE, "6");
             return SettingsFixture.save(view);
         });
@@ -842,13 +842,13 @@ class SystemPagesTest {
         file.write(example.withSystem(example.system().withHouse(new House(kw)),
                 TypicalValues.NONE));
         var view = settings.open();
-        Fx.run(() -> view.show(Category.CAR_HOUSE));
+        Fx.run(() -> view.show(Category.HOUSE));
         return view;
     }
 
     /** The House page. */
     private static Node housePage(SettingsView view) {
-        return view.pages().stream().filter(page -> page.category() == Category.CAR_HOUSE).findFirst().orElseThrow()
+        return view.pages().stream().filter(page -> page.category() == Category.HOUSE).findFirst().orElseThrow()
                 .view();
     }
 

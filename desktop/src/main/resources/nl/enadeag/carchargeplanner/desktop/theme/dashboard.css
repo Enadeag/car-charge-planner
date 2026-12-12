@@ -21,11 +21,11 @@
     -grid: #2f6fd0;
     -grid-text: #2a62b8;
     -grid-soft: #dbe7fa;
-    -car: #1f8f5c;
+    -window: #1f8f5c;
 
     /* the charts: the solar area and the charge windows' band are see-through fills; their edges are the marks */
     -solar-area: rgba(184, 115, 0, 0.22);
-    -car-area: rgba(31, 143, 92, 0.14);
+    -window-area: rgba(31, 143, 92, 0.14);
     -baseload: -muted;
 
     -danger-text: #b42318;
@@ -49,10 +49,10 @@
     -grid: #6aa2f5;
     -grid-text: #6aa2f5;
     -grid-soft: #17283f;
-    -car: #4cc78c;
+    -window: #4cc78c;
 
     -solar-area: rgba(242, 179, 61, 0.26);
-    -car-area: rgba(76, 199, 140, 0.16);
+    -window-area: rgba(76, 199, 140, 0.16);
     -baseload: -muted;
 
     -danger-text: #ff9b8f;
@@ -243,19 +243,19 @@
 }
 
 .window-band {
-    -fx-fill: -car-area;
+    -fx-fill: -window-area;
     -fx-arc-width: 6;
     -fx-arc-height: 6;
 }
 
 .window-mark {
-    -fx-stroke: -car;
+    -fx-stroke: -window;
     -fx-stroke-width: 4;
     -fx-stroke-line-cap: round;
 }
 
 .legend-window {
-    -fx-fill: -car;
+    -fx-fill: -window;
 }
 
 .now-line {
@@ -577,18 +577,6 @@
 }
 
 .away-line .label {
-    -fx-text-fill: -fg;
-}
-
-/* at least as wide as a number field with its unit, so the first time lines up with the numbers above it; wider
-   when its times and the word between them need it (TimeFields sizes the times) */
-.time-span-input {
-    -fx-alignment: center-left;
-    -fx-spacing: 0.5em;
-    -fx-min-width: 14.4em;
-}
-
-.time-span-word {
     -fx-text-fill: -fg;
 }
 
