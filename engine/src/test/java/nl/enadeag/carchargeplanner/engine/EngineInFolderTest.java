@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -186,6 +187,8 @@ class EngineInFolderTest {
         Files.writeString(folder.resolve("battery.json"),
                 "{\"version\": 1, \"levelPct\": 64.5, \"enteredAt\": \"2026-10-05T19:00:00Z\"}");
         Files.writeString(folder.resolve("battery-checks.json"), "{\"version\": 1, \"checked\": []}");
+        Files.writeString(folder.resolve("trips.json"), "{\"version\": 1, \"trips\": []}");
+        Files.writeString(folder.resolve("trip-notices.json"), "{\"version\": 1, \"told\": []}");
         var engine = inFolder();
 
         var outlook = engine.round(ForecastUse.ASK_PROVIDERS);
@@ -202,7 +205,8 @@ class EngineInFolderTest {
         assertThat(Files.readString(folder.resolve("engine.json"))).contains("\"version\" : 3")
                 .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "efficiency", "CAR_");
         assertThat(engine.config()).isEqualTo(config);
-        assertThat(folder.resolve("battery.json")).doesNotExist();
-        assertThat(folder.resolve("battery-checks.json")).doesNotExist();
+        for (var gone : List.of("battery.json", "battery-checks.json", "trips.json", "trip-notices.json")) {
+            assertThat(folder.resolve(gone)).doesNotExist();
+        }
     }
 }

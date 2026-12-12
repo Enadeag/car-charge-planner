@@ -103,8 +103,8 @@ public final class Engine {
 
     /**
      * The engine on the files of one data folder, with the settings file {@value #CONFIG_FILE_NAME} in it too, and the
-     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The battery
-     * files of 0.9 are removed, as {@link #inFolder(Path, Path, HttpGet, PrivateFiles, ApiKeys, Notifier, Clock)}
+     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The files
+     * of older versions that nothing reads any more are removed, as {@link #inFolder(Path, Path, HttpGet, PrivateFiles, ApiKeys, Notifier, Clock)}
      * says.
      *
      * @param dataFolder the folder that holds the settings file, the away periods, the forecast cache and what was
@@ -123,9 +123,9 @@ public final class Engine {
 
     /**
      * The engine on the files of one data folder and a settings file kept elsewhere, with the
-     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The battery
-     * level and battery checks that 0.9 kept in the data folder are removed; one that cannot be removed is logged and
-     * left.
+     * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The files
+     * of older versions that nothing reads any more are removed from the data folder: the battery level and battery
+     * checks of 0.9, and the trips and what was told about them; one that cannot be removed is logged and left.
      *
      * @param dataFolder the folder that holds the away periods, the forecast cache and what was told; it need not exist yet; never null
      * @param configFile the owner's settings file, where the platform keeps it outside the data folder, such as in its
@@ -139,7 +139,7 @@ public final class Engine {
      */
     public static Engine inFolder(Path dataFolder, Path configFile, HttpGet http, PrivateFiles files,
             ApiKeys apiKeys, Notifier notifier, Clock clock) {
-        removeBatteryFiles(dataFolder);
+        removeDroppedFiles(dataFolder);
         var providers = Providers.standard(http);
         var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock), notifier);
         return new Engine(new ConfigFile(configFile, files, clock),
@@ -148,9 +148,12 @@ public final class Engine {
                 providers, apiKeys, new AwayFile(dataFolder.resolve("away.json"), files, clock), clock, announcer);
     }
 
-    /** Removes the battery level and the battery checks that 0.9 kept, which nothing reads since ADR 0013. */
-    private static void removeBatteryFiles(Path dataFolder) {
-        for (var name : List.of("battery.json", "battery-checks.json")) {
+    /**
+     * Removes the files of older versions that nothing reads any more (ADR 0013): the battery level and the battery
+     * checks of 0.9, and the trips and what was told about them from before 0.9, which hold old travel times.
+     */
+    private static void removeDroppedFiles(Path dataFolder) {
+        for (var name : List.of("battery.json", "battery-checks.json", "trips.json", "trip-notices.json")) {
             try {
                 Files.deleteIfExists(dataFolder.resolve(name));
             } catch (IOException e) {
