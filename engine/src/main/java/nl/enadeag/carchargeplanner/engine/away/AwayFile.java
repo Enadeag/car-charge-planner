@@ -25,12 +25,13 @@ import tools.jackson.databind.node.ObjectNode;
  * The away periods the owner entered by hand for specific days, in a JSON file the engine keeps:
  * {@code {"version": 1, "periods": [{"start": "2026-07-04T06:00:00Z", "end": "2026-07-04T16:00:00Z"}]}}, where a
  * file without a version is version 1. The {@code distanceKm} of a period and the {@code tripsConverted} that a
- * version before ADR 0013 wrote are ignored, whatever they hold, and left out by the next change. A file that is missing or cannot be used holds none,
- * and a damaged entry is left out, so a bad file never stops planning; an entry that starts or ends outside the
- * engine's {@linkplain Moments range of moments}, or that is not a valid {@link OneOffAwayPeriod}, counts as damaged. A
- * change keeps a copy of the file as {@code <name>.damaged-<time>} first, then drops the damaged entries, so one
- * bad entry never blocks the others (#534) and a hand-edited entry is never lost. Nothing is added to or removed from a file
- * that cannot be used at all, as that would lose what it holds. The periods are kept in memory until the file changes
+ * version before ADR 0013 wrote are ignored, whatever they hold, and left out by the next change. A file that is
+ * missing or cannot be used holds none, and a damaged entry is left out, so a bad file never stops planning; an entry
+ * that starts or ends outside the engine's {@linkplain Moments range of moments}, or that is not a valid
+ * {@link OneOffAwayPeriod}, counts as damaged. A change keeps a copy of the file as {@code <name>.damaged-<time>}
+ * first, then drops the damaged entries, so one bad entry never blocks the others (#534) and a hand-edited entry is
+ * never lost. Nothing is added to or removed from a file that cannot be used at all, as that would lose what it
+ * holds. The periods are kept in memory until the file changes
  * on disk. Every method may be called from any thread: a change reads, changes and writes the file as one step, so
  * two changes at the same time both count.
  */

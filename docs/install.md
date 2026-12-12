@@ -10,7 +10,7 @@ Download `car-charge-planner-<version>.exe` and `SHA256SUMS`, and [check the dow
 
 **"Windows protected your PC".** The installer is not code-signed, so Microsoft Defender SmartScreen warns about a new download from an unknown publisher. Once the checksum matches, click **More info**, then **Run anyway**.
 
-**Update:** quit the app (tray icon, **Quit**), then run the new installer. It replaces the old version and keeps your settings.
+**Update:** quit the app (tray icon, **Quit**), then run the new installer. It replaces the old version and keeps your settings. A `secrets.json` beside the settings file, from a version before 0.4, is no longer used: you can delete it.
 
 **Uninstall:** in Settings, Apps, Installed apps. This removes the program and its shortcuts. It keeps your settings, data and API keys: the folders are listed under [What is kept, and where](privacy.md#what-is-kept-and-where), and the keys are in Credential Manager. Delete them if you want them gone.
 

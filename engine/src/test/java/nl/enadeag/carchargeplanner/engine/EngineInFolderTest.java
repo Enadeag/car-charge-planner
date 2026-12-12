@@ -155,7 +155,7 @@ class EngineInFolderTest {
     }
 
     /**
-     * The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours, the efficiency and the car's
+     * The settings file as 0.9.2 wrote it: the car, the charge levels, charging hours, the efficiency and their
      * typical values.
      */
     private static final String SETTINGS_OF_0_9_2 = """
@@ -174,7 +174,8 @@ class EngineInFolderTest {
                            "chargingHours": {"start": "06:30", "end": "23:00"}},
               "forecast": {"primary": "open-meteo", "fallback": "", "settings": {}},
               "away": {"recurring": [{"weekday": "THURSDAY", "start": "06:00", "end": "19:00"}]},
-              "typical": {"system": ["CAR_CONSUMPTION", "CAR_DAILY_DISTANCE", "HOUSE_BASELOAD"], "panels": [[]]}
+              "typical": {"system": ["CAR_CONSUMPTION", "CAR_DAILY_DISTANCE", "CHARGER_EFFICIENCY", "HOUSE_BASELOAD"],
+                          "panels": [[]]}
             }
             """;
 
@@ -203,10 +204,15 @@ class EngineInFolderTest {
         engine.saveConfig(config);
 
         assertThat(Files.readString(folder.resolve("engine.json"))).contains("\"version\" : 3")
-                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "efficiency", "CAR_");
+                .doesNotContain("car\"", "minimumPct", "targetPct", "chargingHours", "efficiency", "EFFICIENCY", "CAR_");
         assertThat(engine.config()).isEqualTo(config);
         for (var gone : List.of("battery.json", "battery-checks.json", "trips.json", "trip-notices.json")) {
             assertThat(folder.resolve(gone)).doesNotExist();
         }
+
+        engine.addAwayPeriod(new OneOffAwayPeriod(DEPARTURE.plus(Duration.ofDays(1)),
+                DEPARTURE.plus(Duration.ofDays(1)).plus(Duration.ofHours(8))));
+
+        assertThat(Files.readString(folder.resolve("away.json"))).doesNotContain("tripsConverted", "distanceKm");
     }
 }

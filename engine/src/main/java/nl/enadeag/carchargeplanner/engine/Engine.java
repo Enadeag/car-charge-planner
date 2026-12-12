@@ -104,8 +104,8 @@ public final class Engine {
     /**
      * The engine on the files of one data folder, with the settings file {@value #CONFIG_FILE_NAME} in it too, and the
      * {@linkplain Providers#standard(HttpGet) built-in providers}; nothing is read, created or fetched yet. The files
-     * of older versions that nothing reads any more are removed, as {@link #inFolder(Path, Path, HttpGet, PrivateFiles, ApiKeys, Notifier, Clock)}
-     * says.
+     * of older versions that nothing reads any more are removed, as
+     * {@link #inFolder(Path, Path, HttpGet, PrivateFiles, ApiKeys, Notifier, Clock)} says.
      *
      * @param dataFolder the folder that holds the settings file, the away periods, the forecast cache and what was
      *     told; it need not exist yet; never null
@@ -127,7 +127,8 @@ public final class Engine {
      * of older versions that nothing reads any more are removed from the data folder: the battery level and battery
      * checks of 0.9, and the trips and what was told about them; one that cannot be removed is logged and left.
      *
-     * @param dataFolder the folder that holds the away periods, the forecast cache and what was told; it need not exist yet; never null
+     * @param dataFolder the folder that holds the away periods, the forecast cache and what was told; it need not
+     *     exist yet; never null
      * @param configFile the owner's settings file, where the platform keeps it outside the data folder, such as in its
      *     own settings folder or where the owner named it; it need not exist yet; never null
      * @param http the way to the network the providers ask through; never null
@@ -141,7 +142,8 @@ public final class Engine {
             ApiKeys apiKeys, Notifier notifier, Clock clock) {
         removeDroppedFiles(dataFolder);
         var providers = Providers.standard(http);
-        var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock), notifier);
+        var announcer = new Announcer(new AnnouncedWindows(dataFolder.resolve("announced.json"), files, clock),
+                notifier);
         return new Engine(new ConfigFile(configFile, files, clock),
                 new ForecastService(providers, new ForecastCache(dataFolder.resolve("forecasts"), files, clock),
                         apiKeys),
